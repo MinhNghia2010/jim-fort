@@ -1,25 +1,10 @@
-import { ClipboardList } from "lucide-react"
-
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
 import {
   ManagerRequestsTable,
   type ManagerRequestTableRow,
 } from "@/components/screens/manager/requests/ManagerRequestsTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
 import { createClient } from "@/lib/supabase/server"
 
 export async function ManagerRequestsPage() {
@@ -33,44 +18,34 @@ export async function ManagerRequestsPage() {
     .order("created_at", { ascending: false })
 
   const requests = (data ?? []) as unknown as ManagerRequestTableRow[]
+  const pendingPtSetup = requests.filter(
+    (request) => request.status === "pending_pt_setup"
+  ).length
 
   return (
     <PageShell
-      eyebrow="Manager"
       title="Requests"
-      description="Review PT setup requests and subscriptions waiting for payment."
+      description="Review subscriptions waiting for payment or a trainer assignment."
     >
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>Requests could not be loaded</AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
-      ) : null}
-
-      {requests.length ? (
-        <Card className="gap-0 overflow-hidden py-0">
-          <CardHeader className="border-b py-4">
-            <CardTitle>Request queue</CardTitle>
-            <CardDescription>
-              Showing {requests.length} pending request records.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-0">
-            <ManagerRequestsTable requests={requests} />
-          </CardContent>
-        </Card>
       ) : (
-        <Empty className="min-h-80 border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ClipboardList />
-            </EmptyMedia>
-            <EmptyTitle>No pending requests</EmptyTitle>
-            <EmptyDescription>
-              PT setup and pending payment requests will appear here.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <>
+          <MetricStrip
+            label="Pending requests by type"
+            items={[
+              { label: "Awaiting PT setup", value: pendingPtSetup },
+              {
+                label: "Awaiting payment",
+                value: requests.length - pendingPtSetup,
+              },
+            ]}
+          />
+          <ManagerRequestsTable requests={requests} />
+        </>
       )}
     </PageShell>
   )

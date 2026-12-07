@@ -81,9 +81,17 @@ export function ScheduleCalendarCard({
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="rounded-lg border">
-          <div className="w-full" role="table">
+      <CardContent className="@container/calendar">
+        <p className="mb-2 text-sm text-muted-foreground @min-[40rem]/calendar:hidden">
+          Scroll horizontally to see the full week.
+        </p>
+        <div
+          aria-label="Monthly training calendar"
+          className="overflow-x-auto rounded-lg border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          role="region"
+          tabIndex={0}
+        >
+          <div className="w-full min-w-[40rem]" role="table">
             <ScheduleCalendarHeader />
             <div role="rowgroup">
               {calendarWeeks.map((week) => (

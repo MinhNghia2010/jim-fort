@@ -1,3 +1,4 @@
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
 import {
   ManagerSubscriptionsTable,
@@ -26,21 +27,38 @@ export async function ManagerSubscriptionsPage() {
   const rows = sortManagerSubscriptionRows(
     (data ?? []) as unknown as ManagerSubscriptionTableRow[]
   )
+  const activeCount = rows.filter((row) => row.status === "active").length
+  const pendingPaymentCount = rows.filter(
+    (row) => row.status === "pending_payment"
+  ).length
+  const pendingPtSetupCount = rows.filter(
+    (row) => row.status === "pending_pt_setup"
+  ).length
 
   return (
     <PageShell
-      eyebrow="Manager"
       title="Subscriptions"
-      description="Monitor member subscriptions across setup, payment, and activation."
+      description="Check membership status, final prices, and payment history."
     >
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>Subscriptions could not be loaded</AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
-      ) : null}
-
-      <ManagerSubscriptionsTable rows={rows} />
+      ) : (
+        <>
+          <MetricStrip
+            label="Subscription totals"
+            items={[
+              { label: "Total subscriptions", value: rows.length },
+              { label: "Active", value: activeCount },
+              { label: "Awaiting payment", value: pendingPaymentCount },
+              { label: "Awaiting PT setup", value: pendingPtSetupCount },
+            ]}
+          />
+          <ManagerSubscriptionsTable rows={rows} />
+        </>
+      )}
     </PageShell>
   )
 }

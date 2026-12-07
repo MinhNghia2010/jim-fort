@@ -1,18 +1,17 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { CalendarDays, Dumbbell, Phone, UserRound } from "lucide-react"
+import { Phone, UserRound } from "lucide-react"
 
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import { getScheduleSessionStatus } from "@/lib/features/shared/schedule/utils"
 import { createClient } from "@/lib/supabase/server"
@@ -95,9 +94,8 @@ export async function MemberTrainerDetailPage({
   return (
     <PageShell
       backHref="/trainers"
-      eyebrow={trainer?.gym_facilities?.name ?? "Member trainer"}
       title={trainer?.users?.full_name ?? "Trainer"}
-      description="Trainer profile, assignment status, and your upcoming PT sessions."
+      description={trainer?.gym_facilities?.name ?? "Personal trainer"}
     >
       {error ? (
         <Alert variant="destructive">
@@ -108,122 +106,130 @@ export async function MemberTrainerDetailPage({
 
       {trainer ? (
         <>
-          <Card>
-            <CardHeader>
-              <div className="flex items-start gap-4">
-                <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                  <UserRound className="size-7" />
-                </div>
-                <div className="min-w-0">
-                  <CardTitle>{trainer.users?.full_name ?? "Trainer"}</CardTitle>
-                  <CardDescription>
-                    {trainer.gym_facilities?.name ?? "Facility trainer"}
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary">
-                  <Dumbbell className="size-3" />
-                  Personal trainer
-                </Badge>
-                {trainer.users?.phone ? (
-                  <Badge variant="outline">
-                    <Phone className="size-3" />
-                    {trainer.users.phone}
-                  </Badge>
-                ) : null}
-              </div>
-              <Button asChild>
-                <Link href="/memberships">Choose PT package</Link>
-              </Button>
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             <Card>
               <CardHeader>
-                <CardTitle>Assignments</CardTitle>
-                <CardDescription>
-                  Your PT assignment history with this trainer.
-                </CardDescription>
+                <h2 className="font-heading text-lg font-semibold">Sessions</h2>
               </CardHeader>
-              <CardContent className="grid gap-3">
-                {assignments.length ? (
-                  assignments.map((assignment) => (
-                    <div
-                      key={assignment.id}
-                      className="rounded-lg border p-3 text-sm"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <StatusBadge status={assignment.status} showDot />
-                        <span className="text-muted-foreground">
-                          {assignment.schedule_starts_on
-                            ? dateFormatter.format(
-                                new Date(assignment.schedule_starts_on)
-                              )
-                            : "No start date"}
-                        </span>
-                      </div>
-                      {assignment.schedule_note ? (
-                        <p className="mt-2 text-muted-foreground">
-                          {assignment.schedule_note}
-                        </p>
-                      ) : null}
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No assignment history with this trainer yet.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CalendarDays className="size-5" />
-                  Sessions
-                </CardTitle>
-                <CardDescription>
-                  Your generated sessions with this trainer.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-3">
+              <CardContent>
                 {sessions.length ? (
-                  sessions.map((session) => {
-                    const startsAt = new Date(session.starts_at)
-                    const endsAt = new Date(session.ends_at)
-                    const status = getScheduleSessionStatus(session)
+                  <ul className="divide-y divide-border">
+                    {sessions.map((session) => {
+                      const startsAt = new Date(session.starts_at)
+                      const endsAt = new Date(session.ends_at)
 
-                    return (
-                      <div
-                        key={session.id}
-                        className="flex items-center justify-between gap-3 rounded-lg border p-3"
-                      >
-                        <div>
-                          <p className="font-medium">
-                            Session {session.session_number}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {dateFormatter.format(startsAt)} -{" "}
-                            {timeFormatter.format(startsAt)}-
-                            {timeFormatter.format(endsAt)}
-                          </p>
-                        </div>
-                        <StatusBadge status={status} showDot />
-                      </div>
-                    )
-                  })
+                      return (
+                        <li
+                          key={session.id}
+                          className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                        >
+                          <div className="min-w-0">
+                            <Link
+                              href={`/schedule/sessions/${session.id}`}
+                              className="font-semibold hover:underline"
+                            >
+                              Session {session.session_number}
+                            </Link>
+                            <p className="text-sm text-muted-foreground">
+                              <time dateTime={session.starts_at}>
+                                {dateFormatter.format(startsAt)},{" "}
+                                {timeFormatter.format(startsAt)}
+                              </time>
+                              {"–"}
+                              <time dateTime={session.ends_at}>
+                                {timeFormatter.format(endsAt)}
+                              </time>
+                            </p>
+                          </div>
+                          <StatusBadge
+                            status={getScheduleSessionStatus(session)}
+                            showDot
+                          />
+                        </li>
+                      )
+                    })}
+                  </ul>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    No generated sessions with this trainer yet.
+                    No sessions with this trainer yet.
                   </p>
                 )}
               </CardContent>
             </Card>
+
+            <div className="grid min-w-0 gap-4">
+              <Card>
+                <CardHeader className="flex items-center gap-3">
+                  <Avatar size="lg">
+                    {trainer.users?.avatar_url ? (
+                      <AvatarImage src={trainer.users.avatar_url} alt="" />
+                    ) : null}
+                    <AvatarFallback>
+                      <UserRound aria-hidden="true" className="size-4" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <h2 className="font-heading text-lg font-semibold">
+                      Trainer information
+                    </h2>
+                    {trainer.users?.phone ? (
+                      <CardDescription className="flex items-center gap-1.5 wrap-break-word">
+                        <Phone
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0"
+                        />
+                        {trainer.users.phone}
+                      </CardDescription>
+                    ) : null}
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Button asChild>
+                    <Link href="/memberships">Choose a training plan</Link>
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <h2 className="font-heading text-lg font-semibold">
+                    Assignments
+                  </h2>
+                </CardHeader>
+                <CardContent>
+                  {assignments.length ? (
+                    <ul className="divide-y divide-border">
+                      {assignments.map((assignment) => (
+                        <li
+                          key={assignment.id}
+                          className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <StatusBadge status={assignment.status} showDot />
+                            <span className="text-muted-foreground">
+                              {assignment.schedule_starts_on
+                                ? dateFormatter.format(
+                                    new Date(assignment.schedule_starts_on)
+                                  )
+                                : "No start date"}
+                            </span>
+                          </div>
+                          {assignment.schedule_note ? (
+                            <p className="text-sm wrap-break-word whitespace-pre-wrap text-muted-foreground">
+                              {assignment.schedule_note}
+                            </p>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No assignments with this trainer yet.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </>
       ) : null}

@@ -24,9 +24,9 @@ export function ManagerSubscriptionNotFound({
   return (
     <PageShell
       backHref="/subscriptions"
-      eyebrow="Manager"
+      backLabel="Subscriptions"
       title="Subscription not found"
-      description="No accessible membership subscription matched this record."
+      description="Return to the directory to find a subscription."
     >
       {errorMessage ? (
         <Alert variant="destructive">
@@ -39,15 +39,16 @@ export function ManagerSubscriptionNotFound({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <SearchX className="size-5 text-muted-foreground" />
-            No matching subscription
+            Requested record
           </CardTitle>
           <CardDescription>
-            No accessible subscription matched{" "}
-            <span className="font-mono text-foreground">{subscriptionId}</span>.
+            <span className="font-mono wrap-anywhere text-foreground">
+              {subscriptionId}
+            </span>
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button asChild>
+          <Button asChild variant="outline">
             <Link href="/subscriptions">Return to subscriptions</Link>
           </Button>
         </CardContent>

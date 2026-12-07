@@ -1,3 +1,4 @@
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
 import {
   MemberSubscriptionsTable,
@@ -57,15 +58,36 @@ export async function MemberSubscriptionsPage() {
 
   return (
     <PageShell
-      eyebrow="Member"
       title="Subscriptions"
-      description="Track package setup, payment, activation, and expiry."
+      description="Check your memberships and pick up where you left off with setup or payment."
     >
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>Subscriptions could not be loaded</AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
+      ) : null}
+
+      {rows.length > 0 ? (
+        <MetricStrip
+          label="Subscription status"
+          items={[
+            {
+              label: "Active",
+              value: rows.filter((row) => row.status === "active").length,
+            },
+            {
+              label: "Trainer setup",
+              value: rows.filter((row) => row.status === "pending_pt_setup")
+                .length,
+            },
+            {
+              label: "Awaiting payment",
+              value: rows.filter((row) => row.status === "pending_payment")
+                .length,
+            },
+          ]}
+        />
       ) : null}
 
       <MemberSubscriptionsTable subscriptions={rows} />

@@ -10,10 +10,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { getScheduleSessionStatus } from "@/lib/features/shared/schedule/utils"
+import {
+  getScheduleSessionStatus,
+  scheduleTimeZone,
+} from "@/lib/features/shared/schedule/utils"
 import { createClient } from "@/lib/supabase/server"
 
 type Props = {
@@ -39,6 +47,7 @@ type FeedbackRow = {
 const date = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: scheduleTimeZone,
 })
 
 export async function PtScheduleSessionPage({ sessionId }: Props) {
@@ -61,14 +70,13 @@ export async function PtScheduleSessionPage({ sessionId }: Props) {
   const session = sessionResult.data as unknown as SessionRow | null
   const feedback = feedbackResult.data as unknown as FeedbackRow | null
   const error = sessionResult.error ?? feedbackResult.error
-  const sessionStatus = session ? getScheduleSessionStatus(session) : null
 
   return (
     <PageShell
-      eyebrow="PT"
-      title={`Session ${session?.session_number ?? ""}`}
-      description="Review session details and send member feedback."
+      title={session ? `Session ${session.session_number}` : "Session details"}
+      description="Review the appointment and share feedback with the member."
       backHref="/schedule"
+      backLabel="Back to schedule"
     >
       {error ? (
         <Alert variant="destructive">
@@ -78,96 +86,112 @@ export async function PtScheduleSessionPage({ sessionId }: Props) {
       ) : null}
 
       {session ? (
-        <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
-          <div className="grid gap-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>{session.users?.full_name ?? "Member"}</CardTitle>
-                <CardDescription>
-                  {date.format(new Date(session.starts_at))} -{" "}
-                  {date.format(new Date(session.ends_at))}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <p className="text-sm text-muted-foreground">Session</p>
-                  <p className="font-medium">#{session.session_number}</p>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle>
+                <h2 className="wrap-break-word">
+                  {session.users?.full_name ?? "Member"}
+                </h2>
+              </CardTitle>
+              <CardDescription>Training appointment</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                <div className="grid content-start gap-1.5">
+                  <dt className="text-muted-foreground">Starts</dt>
+                  <dd className="font-medium">
+                    <time dateTime={session.starts_at}>
+                      {date.format(new Date(session.starts_at))}
+                    </time>
+                  </dd>
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Status</p>
-                  <StatusBadge status={sessionStatus} showDot />
+                <div className="grid content-start gap-1.5">
+                  <dt className="text-muted-foreground">Ends</dt>
+                  <dd className="font-medium">
+                    <time dateTime={session.ends_at}>
+                      {date.format(new Date(session.ends_at))}
+                    </time>
+                  </dd>
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Feedback</p>
-                  <StatusBadge
-                    status={feedback ? feedback.status : "not sent"}
-                    showDot
-                  >
-                    {feedback ? feedback.status : "not sent"}
-                  </StatusBadge>
+                <div className="grid content-start gap-1.5">
+                  <dt className="text-muted-foreground">Session status</dt>
+                  <dd>
+                    <StatusBadge
+                      status={getScheduleSessionStatus(session)}
+                      showDot
+                    />
+                  </dd>
                 </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>PT actions</CardTitle>
-                <CardDescription>
-                  These are the available actions for this role.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-2 text-sm text-muted-foreground">
-                <p>View assigned member and generated session time.</p>
-                <p>Send or update session feedback for the member.</p>
-                <p>
-                  Session time and assignment are controlled by the manager
-                  proposal and member payment flow.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+                <div className="grid content-start gap-1.5">
+                  <dt className="text-muted-foreground">Feedback</dt>
+                  <dd>
+                    <StatusBadge
+                      status={feedback?.status ?? "not sent"}
+                      showDot
+                    />
+                  </dd>
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Session feedback</CardTitle>
+            <CardHeader className="border-b">
+              <CardTitle>
+                <h2>Session feedback</h2>
+              </CardTitle>
               <CardDescription>
-                This feedback is visible to the member.
+                The member can see your feedback and next steps.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <PtActionForm
                 action={sendPtSessionFeedback}
                 submitLabel={feedback ? "Update feedback" : "Send feedback"}
+                pendingLabel="Saving feedback"
+                successMessage="Feedback saved"
               >
                 <input type="hidden" name="sessionId" value={session.id} />
-                <div className="grid gap-2">
-                  <Label htmlFor="rating">Rating</Label>
-                  <Input
-                    id="rating"
-                    name="rating"
-                    type="number"
-                    min="1"
-                    max="5"
-                    defaultValue={feedback?.rating ?? ""}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="feedback">Feedback</Label>
-                  <Textarea
-                    id="feedback"
-                    name="feedback"
-                    defaultValue={feedback?.feedback ?? ""}
-                    required
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="nextSteps">Next steps</Label>
-                  <Textarea
-                    id="nextSteps"
-                    name="nextSteps"
-                    defaultValue={feedback?.next_steps ?? ""}
-                  />
-                </div>
+                <FieldGroup>
+                  <Field>
+                    <FieldLabel htmlFor="rating">Rating (optional)</FieldLabel>
+                    <Input
+                      id="rating"
+                      name="rating"
+                      type="number"
+                      min="1"
+                      max="5"
+                      aria-describedby="rating-description"
+                      className="max-w-24"
+                      defaultValue={feedback?.rating ?? ""}
+                    />
+                    <FieldDescription id="rating-description">
+                      Rate the session from 1 to 5.
+                    </FieldDescription>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="feedback">Feedback</FieldLabel>
+                    <Textarea
+                      id="feedback"
+                      name="feedback"
+                      defaultValue={feedback?.feedback ?? ""}
+                      rows={4}
+                      required
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="nextSteps">
+                      Next steps (optional)
+                    </FieldLabel>
+                    <Textarea
+                      id="nextSteps"
+                      name="nextSteps"
+                      defaultValue={feedback?.next_steps ?? ""}
+                      rows={3}
+                    />
+                  </Field>
+                </FieldGroup>
               </PtActionForm>
             </CardContent>
           </Card>

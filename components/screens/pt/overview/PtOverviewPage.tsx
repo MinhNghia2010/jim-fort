@@ -1,16 +1,15 @@
+import Link from "next/link"
 import {
   CalendarDays,
-  CheckCircle2,
-  Clock,
-  MessageSquareWarning,
-  Users,
+  ChevronRight,
+  ClipboardList,
+  MessageSquareText,
 } from "lucide-react"
 
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
-import { TableRowActions } from "@/components/TableRowActions"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -19,14 +18,17 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { isUpcomingScheduleSession } from "@/lib/features/shared/schedule/utils"
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import {
+  isUpcomingScheduleSession,
+  scheduleShortDate,
+  scheduleTime,
+} from "@/lib/features/shared/schedule/utils"
 import { createClient } from "@/lib/supabase/server"
 
 type SessionRow = {
@@ -40,22 +42,6 @@ type SessionRow = {
 
 type FeedbackRow = {
   session_id: string
-}
-
-const date = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-})
-
-function isToday(value: string) {
-  const target = new Date(value)
-  const now = new Date()
-
-  return (
-    target.getFullYear() === now.getFullYear() &&
-    target.getMonth() === now.getMonth() &&
-    target.getDate() === now.getDate()
-  )
 }
 
 export async function PtOverviewPage() {
@@ -76,8 +62,11 @@ export async function PtOverviewPage() {
     feedbacks.map((feedback) => feedback.session_id)
   )
   const now = new Date()
+  const today = scheduleShortDate.format(now)
   const clients = new Set(sessions.map((session) => session.member_id))
-  const todaySessions = sessions.filter((session) => isToday(session.starts_at))
+  const todaySessions = sessions.filter(
+    (session) => scheduleShortDate.format(new Date(session.starts_at)) === today
+  )
   const upcomingSessions = sessions.filter((session) =>
     isUpcomingScheduleSession(session, now)
   )
@@ -89,175 +78,174 @@ export async function PtOverviewPage() {
 
   return (
     <PageShell
-      eyebrow="PT"
       title="Overview"
-      description="Your active clients, upcoming sessions, and feedback work."
+      description="Your training schedule, member feedback, and assignment requests."
     >
       {error ? (
         <Alert variant="destructive">
-          <AlertTitle>PT overview could not be loaded</AlertTitle>
+          <AlertTitle>Trainer overview could not be loaded</AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Active clients"
-          value={clients.size}
-          description="Members with generated PT sessions"
-          icon={Users}
-        />
-        <SummaryCard
-          title="Today"
-          value={todaySessions.length}
-          description="Sessions scheduled today"
-          icon={CalendarDays}
-        />
-        <SummaryCard
-          title="Upcoming"
-          value={upcomingSessions.length}
-          description="Scheduled future sessions"
-          icon={Clock}
-        />
-        <SummaryCard
-          title="Needs feedback"
-          value={needsFeedback.length}
-          description="Past sessions without PT notes"
-          icon={MessageSquareWarning}
-        />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card className="gap-0 overflow-hidden py-0">
-          <CardHeader className="border-b py-4">
-            <CardTitle>Next sessions</CardTitle>
-            <CardDescription>Open a session to review details.</CardDescription>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]">
+        <Card className="min-w-0 gap-0 py-0">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b py-4 sm:px-5">
+            <CardTitle>
+              <h2>Upcoming sessions</h2>
+            </CardTitle>
+            <Button asChild size="lg">
+              <Link href="/schedule">
+                View schedule
+                <ChevronRight data-icon="inline-end" />
+              </Link>
+            </Button>
           </CardHeader>
           <CardContent className="px-0">
-            <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
-              <TableHeader className="bg-muted/40">
-                <TableRow>
-                  <TableHead className="h-12 pl-6">Member</TableHead>
-                  <TableHead className="h-12">Time</TableHead>
-                  <TableHead className="h-12 w-[10%] text-center">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {upcomingSessions.slice(0, 5).map((session) => (
-                  <TableRow key={session.id} className="h-[4.5rem]">
-                    <TableCell className="pl-6 font-medium">
-                      {session.users?.full_name ?? "Member"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {date.format(new Date(session.starts_at))}
-                    </TableCell>
-                    <TableCell className="w-[10%] text-center">
-                      <TableRowActions
-                        label={`Open actions for ${
-                          session.users?.full_name ?? "member"
-                        }`}
-                        actions={[
-                          {
-                            href: `/schedule/sessions/${session.id}`,
-                            label: "Open",
-                          },
-                        ]}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {!upcomingSessions.length ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={3}
-                      className="h-24 text-center text-muted-foreground"
-                    >
-                      No upcoming sessions.
-                    </TableCell>
-                  </TableRow>
-                ) : null}
-              </TableBody>
-            </Table>
+            {upcomingSessions.length ? (
+              <ul role="list" className="divide-y">
+                {upcomingSessions.slice(0, 5).map((session) => {
+                  const startsAt = new Date(session.starts_at)
+
+                  return (
+                    <li key={session.id}>
+                      <Link
+                        href={`/schedule/sessions/${session.id}`}
+                        className="flex min-h-17 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:px-5"
+                      >
+                        <time
+                          dateTime={session.starts_at}
+                          className="grid min-w-16 shrink-0 justify-items-center rounded-lg bg-muted/65 px-2.5 py-1.5 leading-tight"
+                        >
+                          <span className="font-semibold tabular-nums">
+                            {scheduleTime.format(startsAt)}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {scheduleShortDate.format(startsAt)}
+                          </span>
+                        </time>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium wrap-break-word">
+                            {session.users?.full_name ?? "Member"}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            Session {session.session_number}
+                          </p>
+                        </div>
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <Empty className="min-h-36">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <CalendarDays />
+                  </EmptyMedia>
+                  <EmptyTitle>No upcoming sessions</EmptyTitle>
+                  <EmptyDescription>
+                    New sessions will appear here once they are scheduled.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            )}
           </CardContent>
         </Card>
 
-        <Card className="gap-0 overflow-hidden py-0">
-          <CardHeader className="border-b py-4">
-            <CardTitle>Feedback queue</CardTitle>
-            <CardDescription>
-              Past sessions that still need member feedback.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-0">
-            <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
-              <TableHeader className="bg-muted/40">
-                <TableRow>
-                  <TableHead className="h-12 pl-6">Member</TableHead>
-                  <TableHead className="h-12">Session</TableHead>
-                  <TableHead className="h-12 w-[10%] text-center">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {needsFeedback.slice(0, 5).map((session) => (
-                  <TableRow key={session.id} className="h-[4.5rem]">
-                    <TableCell className="pl-6 font-medium">
-                      {session.users?.full_name ?? "Member"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">#{session.session_number}</Badge>
-                    </TableCell>
-                    <TableCell className="w-[10%] text-center">
-                      <TableRowActions
-                        label={`Open feedback actions for ${
-                          session.users?.full_name ?? "member"
-                        }`}
-                        actions={[
-                          {
-                            href: `/schedule/sessions/${session.id}`,
-                            label: "Feedback",
-                          },
-                        ]}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {!needsFeedback.length ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={3}
-                      className="h-24 text-center text-muted-foreground"
-                    >
-                      No feedback waiting.
-                    </TableCell>
-                  </TableRow>
-                ) : null}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <div className="grid min-w-0 gap-5">
+          <Card className="min-w-0 gap-0 py-0">
+            <CardHeader className="border-b py-4 sm:px-5">
+              <CardTitle>
+                <h2>Feedback to send</h2>
+              </CardTitle>
+              <CardDescription>
+                Past sessions waiting for your notes.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-0">
+              {needsFeedback.length ? (
+                <ul role="list" className="divide-y">
+                  {needsFeedback.slice(0, 5).map((session) => {
+                    const memberName = session.users?.full_name ?? "Member"
+
+                    return (
+                      <li
+                        key={session.id}
+                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-5"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium wrap-break-word">
+                            {memberName}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            Session {session.session_number} on{" "}
+                            <time dateTime={session.starts_at}>
+                              {scheduleShortDate.format(
+                                new Date(session.starts_at)
+                              )}
+                            </time>
+                          </p>
+                        </div>
+                        <Button asChild variant="outline" size="lg">
+                          <Link
+                            href={`/schedule/sessions/${session.id}`}
+                            aria-label={`Add feedback for ${memberName}, session ${session.session_number}`}
+                          >
+                            Add feedback
+                          </Link>
+                        </Button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <MessageSquareText />
+                    </EmptyMedia>
+                    <EmptyTitle>No feedback waiting</EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="gap-0">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-3 sm:px-5">
+              <div>
+                <CardTitle>
+                  <h2>Assignment requests</h2>
+                </CardTitle>
+                <CardDescription>
+                  Check proposed schedules and member decisions.
+                </CardDescription>
+              </div>
+              <Button asChild variant="outline" size="lg">
+                <Link href="/request">
+                  <ClipboardList data-icon="inline-start" />
+                  View requests
+                </Link>
+              </Button>
+            </CardHeader>
+          </Card>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>PT workflow</CardTitle>
-          <CardDescription>
-            Your role starts after member acceptance and payment generate
-            sessions.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Badge variant="secondary">
-            <CheckCircle2 data-icon="inline-start" />
-            View assigned sessions
-          </Badge>
-          <Badge variant="secondary">Track clients</Badge>
-          <Badge variant="secondary">Send feedback</Badge>
-        </CardContent>
-      </Card>
+      <MetricStrip
+        label="Training summary"
+        items={[
+          { label: "Clients", value: clients.size },
+          { label: "Sessions today", value: todaySessions.length },
+          { label: "Upcoming sessions", value: upcomingSessions.length },
+          { label: "Feedback to send", value: needsFeedback.length },
+        ]}
+      />
     </PageShell>
   )
 }

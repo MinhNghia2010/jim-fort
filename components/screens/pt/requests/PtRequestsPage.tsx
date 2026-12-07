@@ -2,17 +2,11 @@ import { ClipboardList } from "lucide-react"
 
 import { PageShell } from "@/components/PageShell"
 import {
-  PtRequestsTable,
-  type PtAssignmentTableRow,
-} from "@/components/screens/pt/requests/PtRequestsTable"
+  PtRequestsList,
+  type PtAssignmentRequest,
+} from "@/components/screens/pt/requests/PtRequestsList"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -46,13 +40,12 @@ export async function PtRequestsPage() {
     )
     .eq("pt_id", user.id)
     .order("assigned_at", { ascending: false })
-  const assignments = (data ?? []) as unknown as PtAssignmentTableRow[]
+  const assignments = (data ?? []) as unknown as PtAssignmentRequest[]
 
   return (
     <PageShell
-      eyebrow="PT"
-      title="Requests"
-      description="Review member PT assignment requests connected to your account."
+      title="Assignment requests"
+      description="Review proposed training schedules and track member decisions."
     >
       {error ? (
         <Alert variant="destructive">
@@ -62,31 +55,29 @@ export async function PtRequestsPage() {
       ) : null}
 
       {assignments.length ? (
-        <Card className="gap-0 overflow-hidden py-0">
-          <CardHeader className="border-b py-4">
-            <CardTitle>Assignment requests</CardTitle>
-            <CardDescription>
-              Showing {assignments.length} PT assignment records.
-            </CardDescription>
-          </CardHeader>
+        <Card className="gap-0 py-0">
           <CardContent className="px-0">
-            <PtRequestsTable assignments={assignments} />
+            <PtRequestsList assignments={assignments} />
           </CardContent>
         </Card>
-      ) : (
-        <Empty className="min-h-80 border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ClipboardList />
-            </EmptyMedia>
-            <EmptyTitle>No PT requests</EmptyTitle>
-            <EmptyDescription>
-              Assignment requests appear here after a manager proposes you for a
-              member package.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
+      ) : !error ? (
+        <Card>
+          <CardContent>
+            <Empty className="min-h-56">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ClipboardList />
+                </EmptyMedia>
+                <EmptyTitle>No assignment requests</EmptyTitle>
+                <EmptyDescription>
+                  Requests appear here when a manager proposes you as a trainer
+                  for a member.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </CardContent>
+        </Card>
+      ) : null}
     </PageShell>
   )
 }

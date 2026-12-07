@@ -6,10 +6,7 @@ import { ManagerOverviewCharts } from "./ManagerOverviewCharts"
 import { ManagerOverviewInsightCards } from "./ManagerOverviewInsightCards"
 import { ManagerOverviewMetricGrid } from "./ManagerOverviewMetricGrid"
 import { ManagerRequestQueueCard } from "./ManagerRequestQueueCard"
-import {
-  managerOverviewMonthCount,
-  managerOverviewRequestPreviewLimit,
-} from "@/lib/features/manager/overview/constants"
+import { managerOverviewMonthCount } from "@/lib/features/manager/overview/constants"
 import { getManagerOverviewData } from "@/lib/features/manager/overview/data"
 import {
   countUniqueMembers,
@@ -77,9 +74,8 @@ export async function ManagerOverviewPage() {
 
   return (
     <PageShell
-      eyebrow="Manager"
-      title="Manager Overview"
-      description="Daily operational snapshot for members, requests, facility health, and feedback."
+      title="Manager overview"
+      description="Review member requests and keep track of your facilities."
     >
       {errorMessages.length ? (
         <Alert variant="destructive">
@@ -88,29 +84,33 @@ export async function ManagerOverviewPage() {
         </Alert>
       ) : null}
 
-      <ManagerOverviewMetricGrid
-        activeMembers={activeMembers}
-        equipmentIssueCount={equipmentIssueCount}
-        monthlyRevenue={monthlyRevenue}
-        newMembersThisMonth={newMembersThisMonth}
-        pendingRequestCount={pendingRequests.length}
-      />
-
-      <ManagerOverviewCharts
-        memberData={getNewMembersByMonth(subscriptions, monthBuckets)}
-        revenueData={getRevenueByMonth(paidPayments, monthBuckets)}
-      />
-
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
-        <ManagerRequestQueueCard
-          requests={pendingRequests.slice(0, managerOverviewRequestPreviewLimit)}
-        />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <ManagerRequestQueueCard requests={pendingRequests} />
         <ManagerFacilityHealthCard
           activeStaffCount={getActiveStaffCount(staffs, uniquePtCount)}
           equipmentCounts={getEquipmentCounts(equipments)}
+          equipmentIssueCount={equipmentIssueCount}
           equipmentTotal={equipments.length}
           facilityCount={facilities.length}
           roomCount={rooms.length}
+        />
+      </div>
+
+      <section aria-labelledby="manager-performance" className="grid gap-4">
+        <h2
+          id="manager-performance"
+          className="font-heading text-xl font-semibold tracking-tight"
+        >
+          Membership and revenue
+        </h2>
+        <ManagerOverviewMetricGrid
+          activeMembers={activeMembers}
+          monthlyRevenue={monthlyRevenue}
+          newMembersThisMonth={newMembersThisMonth}
+        />
+        <ManagerOverviewCharts
+          memberData={getNewMembersByMonth(subscriptions, monthBuckets)}
+          revenueData={getRevenueByMonth(paidPayments, monthBuckets)}
         />
       </section>
 

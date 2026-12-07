@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardList, SearchX } from "lucide-react"
+import { CalendarClock, SearchX } from "lucide-react"
 import Link from "next/link"
 
 import { PageShell } from "@/components/PageShell"
@@ -56,16 +56,18 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Ho_Chi_Minh",
 })
 
-function formatDate(value: string | null) {
-  return value ? dateFormatter.format(new Date(value)) : "Not recorded"
-}
+const startDateFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+})
 
 function PtRequestNotFound({ requestId }: PtRequestDetailPageProps) {
   return (
     <PageShell
       backHref="/request"
+      backLabel="Back to requests"
       title="Request not found"
-      description="This PT request is not available from your account."
+      description="The requested assignment is unavailable."
     >
       <Card className="max-w-xl">
         <CardHeader>
@@ -75,7 +77,10 @@ function PtRequestNotFound({ requestId }: PtRequestDetailPageProps) {
           </CardTitle>
           <CardDescription>
             No accessible request matched{" "}
-            <span className="font-mono text-foreground">{requestId}</span>.
+            <span className="font-mono wrap-anywhere text-foreground">
+              {requestId}
+            </span>
+            .
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -115,6 +120,7 @@ export async function PtRequestDetailPage({
   const assignment = assignmentResult.data as unknown as AssignmentRow | null
   const subscription =
     subscriptionResult.data as unknown as SubscriptionRow | null
+  const memberName = assignment ? subscription?.users?.full_name : null
   const error = assignmentResult.error ?? subscriptionResult.error
   const slots =
     assignment?.membership_pt_assignment_schedule_slots?.sort(
@@ -130,9 +136,9 @@ export async function PtRequestDetailPage({
   return (
     <PageShell
       backHref="/request"
-      eyebrow="PT"
-      title="PT request detail"
-      description="Review the proposed member assignment and schedule."
+      backLabel="Back to requests"
+      title={memberName ?? "Assignment details"}
+      description="Review the proposed training schedule and the member’s response."
     >
       {error ? (
         <Alert variant="destructive">
@@ -142,95 +148,113 @@ export async function PtRequestDetailPage({
       ) : null}
 
       {assignment ? (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader className="border-b">
               <CardTitle>
-                {subscription?.users?.full_name ?? "Member"}
+                <h2>Assignment details</h2>
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="wrap-break-word">
                 {subscription?.membership_packages?.name ?? "Membership"}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-5">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">
+                  <dt className="text-sm text-muted-foreground">
                     Assignment status
-                  </p>
-                  <StatusBadge status={assignment.status} showDot />
+                  </dt>
+                  <dd className="mt-1">
+                    <StatusBadge status={assignment.status} showDot>
+                      {assignment.status === "pending_member_decision"
+                        ? "Awaiting member"
+                        : undefined}
+                    </StatusBadge>
+                  </dd>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">
+                  <dt className="text-sm text-muted-foreground">
                     Subscription status
-                  </p>
-                  <StatusBadge status={subscription?.status} showDot />
+                  </dt>
+                  <dd className="mt-1">
+                    <StatusBadge status={subscription?.status} showDot />
+                  </dd>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Assigned
-                  </p>
-                  <p className="text-sm">
-                    {formatDate(assignment.assigned_at)}
-                  </p>
+                  <dt className="text-sm text-muted-foreground">Assigned</dt>
+                  <dd className="mt-1 font-medium">
+                    <time dateTime={assignment.assigned_at}>
+                      {dateFormatter.format(new Date(assignment.assigned_at))}
+                    </time>
+                  </dd>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Starts
-                  </p>
-                  <p className="text-sm">
-                    {formatDate(assignment.schedule_starts_on)}
-                  </p>
+                  <dt className="text-sm text-muted-foreground">
+                    Proposed start
+                  </dt>
+                  <dd className="mt-1 font-medium">
+                    {assignment.schedule_starts_on ? (
+                      <time dateTime={assignment.schedule_starts_on}>
+                        {startDateFormatter.format(
+                          new Date(assignment.schedule_starts_on)
+                        )}
+                      </time>
+                    ) : (
+                      "Not recorded"
+                    )}
+                  </dd>
                 </div>
-              </div>
-              <div className="grid gap-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Manager note
-                </p>
-                <p className="text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
+              </dl>
+              <div className="grid gap-1.5 border-t pt-4">
+                <h3 className="font-medium">Manager note</h3>
+                <p className="text-sm leading-6 wrap-break-word whitespace-pre-wrap text-muted-foreground">
                   {assignment.schedule_note ?? "No note was added."}
                 </p>
               </div>
-              <div className="grid gap-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Member response
-                </p>
-                <p className="text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
+              <div className="grid gap-1.5 border-t pt-4">
+                <h3 className="font-medium">Member response</h3>
+                <p className="text-sm leading-6 wrap-break-word whitespace-pre-wrap text-muted-foreground">
                   {assignment.member_response_note ?? "No member response yet."}
                 </p>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarClock className="size-5 text-muted-foreground" />
-                Proposed schedule
+          <Card className="gap-0 py-0">
+            <CardHeader className="border-b py-4">
+              <CardTitle>
+                <h2 className="flex items-center gap-2">
+                  <CalendarClock
+                    aria-hidden="true"
+                    className="size-4 text-muted-foreground"
+                  />
+                  Weekly schedule
+                </h2>
               </CardTitle>
               <CardDescription>
-                Times use {assignment.schedule_timezone}.
+                Proposed times in {assignment.schedule_timezone}.
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-3">
+            <CardContent className="px-0">
               {slots.length ? (
-                slots.map((slot) => (
-                  <div
-                    key={`${slot.day_of_week}-${slot.start_time}`}
-                    className="rounded-lg border p-3"
-                  >
-                    <p className="font-medium">{days[slot.day_of_week]}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {slot.start_time.slice(0, 5)} -{" "}
-                      {slot.end_time.slice(0, 5)}
-                    </p>
-                  </div>
-                ))
+                <ul role="list" className="divide-y">
+                  {slots.map((slot) => (
+                    <li
+                      key={`${slot.day_of_week}-${slot.start_time}`}
+                      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3"
+                    >
+                      <p className="font-medium">{days[slot.day_of_week]}</p>
+                      <p className="text-sm text-muted-foreground tabular-nums">
+                        {slot.start_time.slice(0, 5)}–
+                        {slot.end_time.slice(0, 5)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               ) : (
-                <div className="rounded-lg border p-4 text-sm text-muted-foreground">
-                  <ClipboardList className="mb-2 size-5" />
-                  No schedule slots were saved.
-                </div>
+                <p className="p-4 text-muted-foreground">
+                  No weekly times were proposed.
+                </p>
               )}
             </CardContent>
           </Card>

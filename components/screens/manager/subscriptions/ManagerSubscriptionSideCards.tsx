@@ -1,19 +1,12 @@
 import Link from "next/link"
-import { UserRound } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 
 import { SubscriptionSummaryRow } from "@/components/screens/shared/subscriptions/SubscriptionInfoRows"
-import { formatSubscriptionMoney } from "@/lib/features/shared/subscriptions/detail-utils"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-
 import type { SubscriptionRow } from "@/lib/features/manager/subscriptions/detail-data"
+import { formatSubscriptionMoney } from "@/lib/features/shared/subscriptions/detail-utils"
 
 type ManagerSubscriptionSideCardsProps = {
   facilityAddress: string
@@ -33,30 +26,12 @@ export function ManagerSubscriptionSideCards({
   subscription,
 }: ManagerSubscriptionSideCardsProps) {
   return (
-    <div className="grid content-start gap-4">
+    <div className="grid min-w-0 content-start gap-4">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UserRound className="size-5 text-muted-foreground" />
-            Member
+          <CardTitle role="heading" aria-level={2}>
+            Price breakdown
           </CardTitle>
-          <CardDescription>Linked member account.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          <SubscriptionSummaryRow label="Name" value={memberName} />
-          <SubscriptionSummaryRow label="Phone" value={memberPhone} />
-          <Button asChild variant="outline" className="mt-2">
-            <Link href={`/members/${subscription.member_id}`}>View member</Link>
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Price summary</CardTitle>
-          <CardDescription>
-            Snapshot captured at subscription time.
-          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
           <SubscriptionSummaryRow
@@ -76,14 +51,40 @@ export function ManagerSubscriptionSideCards({
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Facility</CardTitle>
-          <CardDescription>Where this membership is managed.</CardDescription>
+        <CardHeader className="border-b">
+          <CardTitle role="heading" aria-level={2}>
+            Member and facility
+          </CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3">
-          <SubscriptionSummaryRow label="Name" value={facilityName} />
-          <SubscriptionSummaryRow label="Phone" value={facilityPhone} />
-          <SubscriptionSummaryRow label="Address" value={facilityAddress} />
+        <CardContent className="grid gap-4">
+          <div className="grid gap-2">
+            <h3 className="text-xs font-medium text-muted-foreground">
+              Member
+            </h3>
+            <p className="text-sm font-medium wrap-anywhere">{memberName}</p>
+            <p className="text-sm wrap-anywhere text-muted-foreground">
+              {memberPhone}
+            </p>
+            <Button asChild variant="outline" className="mt-1 w-fit">
+              <Link href={`/members/${subscription.member_id}`}>
+                View member
+                <ArrowRight data-icon="inline-end" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+          <Separator />
+          <div className="grid gap-2">
+            <h3 className="text-xs font-medium text-muted-foreground">
+              Facility
+            </h3>
+            <p className="text-sm font-medium wrap-anywhere">{facilityName}</p>
+            <p className="text-sm wrap-anywhere text-muted-foreground">
+              {facilityPhone}
+            </p>
+            <p className="text-sm wrap-anywhere text-muted-foreground">
+              {facilityAddress}
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>

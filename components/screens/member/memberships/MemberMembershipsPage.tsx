@@ -1,19 +1,18 @@
 import Link from "next/link"
-import { Check, Dumbbell, PackageCheck } from "lucide-react"
+import { Building2, Dumbbell, PackageCheck } from "lucide-react"
 
 import { createMemberSubscription } from "@/app/(main)/member-actions"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
 import { MemberActionForm } from "@/components/screens/member/MemberActionForm"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import {
   Empty,
@@ -58,36 +57,23 @@ function formatMoney(value: number | string) {
 
 function formatTerm(plan: PackageRow) {
   if (plan.has_pt) {
-    return `${plan.session_count ?? 0} sessions`
+    const sessions = plan.session_count ?? 0
+    return `${sessions} ${sessions === 1 ? "session" : "sessions"}`
   }
 
   const days = plan.duration_days ?? 0
 
-  if (days % 365 === 0) {
+  if (days > 0 && days % 365 === 0) {
     const years = days / 365
     return `${years} ${years === 1 ? "year" : "years"}`
   }
 
-  if (days % 30 === 0) {
+  if (days > 0 && days % 30 === 0) {
     const months = days / 30
     return `${months} ${months === 1 ? "month" : "months"}`
   }
 
-  return `${days} days`
-}
-
-function buildFeatures(plan: PackageRow) {
-  const facilityName = plan.gym_facilities?.name ?? "Jim Fort"
-
-  return [
-    plan.has_pt
-      ? `${plan.session_count ?? 0} personal training sessions`
-      : `${plan.duration_days ?? 0} days of facility access`,
-    `Facility: ${facilityName}`,
-    plan.has_pt
-      ? "Personal trainer assignment included"
-      : "Access package without personal training setup",
-  ]
+  return `${days} ${days === 1 ? "day" : "days"}`
 }
 
 function MemberPlanCard({
@@ -101,83 +87,65 @@ function MemberPlanCard({
   const description =
     plan.description ??
     (plan.has_pt
-      ? "Includes PT assignment, schedule approval, and session tracking."
-      : "Facility access plan without personal training setup.")
+      ? "Includes trainer assignment and session scheduling."
+      : "Use this facility for the duration of your plan.")
 
   return (
-    <Card
-      className={cn(
-        "h-full bg-card shadow-sm transition-shadow hover:shadow-md",
-        isActive && "border-primary/40 bg-primary/5 ring-1 ring-primary/15"
-      )}
-    >
+    <Card className={cn("min-w-0 gap-4", isActive && "ring-primary/30")}>
       <CardHeader>
-        <CardTitle>{plan.name}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-        <CardAction className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className="text-xs font-medium text-muted-foreground">
+            {plan.has_pt ? "Personal training" : "Gym access"}
+          </p>
           {isActive ? (
             <StatusBadge status="active" showDot>
               Active plan
             </StatusBadge>
           ) : null}
-          <Badge variant={plan.has_pt ? "secondary" : "outline"}>
-            {plan.has_pt ? "PT" : "Access"}
-          </Badge>
-        </CardAction>
+        </div>
+        <h3 className="font-heading text-lg leading-snug font-semibold wrap-break-word">
+          {plan.name}
+        </h3>
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-5">
-        <div className="rounded-lg border bg-muted/30 p-4">
-          <div className="flex items-end gap-2">
-            <p className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
-              {formatMoney(plan.price)}
-            </p>
-            <p className="pb-1 text-sm text-muted-foreground">
-              / {formatTerm(plan)}
-            </p>
-          </div>
+      <CardContent className="flex flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <p className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
+            {formatMoney(plan.price)}
+          </p>
+          <p className="text-sm text-muted-foreground">/ {formatTerm(plan)}</p>
         </div>
-        <div className="flex flex-col gap-2">
-          {buildFeatures(plan).map((feature) => (
-            <div key={feature} className="flex items-start gap-2">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <Check aria-hidden="true" className="size-3.5" />
-              </span>
-              <span className="text-sm text-muted-foreground">{feature}</span>
-            </div>
-          ))}
-        </div>
+        <CardDescription className="wrap-break-word">
+          {description}
+        </CardDescription>
         {isActive && activeSubscription?.expires_at ? (
-          <div className="rounded-lg border bg-background p-3">
-            <p className="text-xs text-muted-foreground">Expires</p>
-            <p className="font-medium">
+          <p className="text-sm text-muted-foreground">
+            Expires{" "}
+            <time
+              dateTime={activeSubscription.expires_at}
+              className="font-medium text-foreground"
+            >
               {date.format(new Date(activeSubscription.expires_at))}
-            </p>
-          </div>
+            </time>
+          </p>
         ) : null}
-        <div className="mt-auto">
-          {isActive ? (
-            <MemberActionForm
-              action={createMemberSubscription}
-              submitLabel="Extend expiry"
-              pendingLabel="Creating"
-              buttonVariant="outline"
-              buttonClassName="w-full"
-            >
-              <input type="hidden" name="packageId" value={plan.id} />
-            </MemberActionForm>
-          ) : (
-            <MemberActionForm
-              action={createMemberSubscription}
-              submitLabel={plan.has_pt ? "Start PT setup" : "Subscribe"}
-              pendingLabel="Creating"
-              buttonVariant="outline"
-              buttonClassName="w-full"
-            >
-              <input type="hidden" name="packageId" value={plan.id} />
-            </MemberActionForm>
-          )}
-        </div>
       </CardContent>
+      <CardFooter className="block">
+        <MemberActionForm
+          action={createMemberSubscription}
+          submitLabel={
+            isActive
+              ? "Extend expiry"
+              : plan.has_pt
+                ? "Start PT setup"
+                : "Subscribe"
+          }
+          pendingLabel="Creating"
+          buttonVariant={isActive ? "outline" : "default"}
+          buttonClassName="w-full"
+        >
+          <input type="hidden" name="packageId" value={plan.id} />
+        </MemberActionForm>
+      </CardFooter>
     </Card>
   )
 }
@@ -201,9 +169,9 @@ export async function MemberMembershipsPage() {
 
   const memberFacilityIds = [
     ...new Set(
-      (
-        (memberSubscriptionsResult.data ?? []) as { facility_id: string }[]
-      ).map((subscription) => subscription.facility_id)
+      ((memberSubscriptionsResult.data ?? []) as { facility_id: string }[]).map(
+        (subscription) => subscription.facility_id
+      )
     ),
   ]
 
@@ -272,9 +240,8 @@ export async function MemberMembershipsPage() {
 
   return (
     <PageShell
-      eyebrow="Member"
-      title="Membership Plans"
-      description="Choose an access package or start a PT package setup."
+      title="Membership plans"
+      description="Compare gym access and personal training plans by facility."
     >
       {error ? (
         <Alert variant="destructive">
@@ -284,11 +251,15 @@ export async function MemberMembershipsPage() {
       ) : null}
 
       {packages.length ? (
-        <div className="flex flex-col gap-10">
+        <div className="flex flex-col gap-7">
           {Array.from(packagesByFacility.entries()).map(
             ([facilityName, facilityPackages]) => (
-              <div key={facilityName} className="flex flex-col gap-4">
-                <h2 className="font-heading text-xl font-semibold tracking-tight">
+              <section key={facilityName} className="flex flex-col gap-3">
+                <h2 className="flex items-center gap-2 font-heading text-xl font-semibold tracking-tight wrap-break-word">
+                  <Building2
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
                   {facilityName}
                 </h2>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -302,12 +273,12 @@ export async function MemberMembershipsPage() {
                     />
                   ))}
                 </div>
-              </div>
+              </section>
             )
           )}
         </div>
       ) : (
-        <Empty className="min-h-80 border">
+        <Empty className="border bg-card">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <PackageCheck />
@@ -320,15 +291,19 @@ export async function MemberMembershipsPage() {
         </Empty>
       )}
 
-      <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
-        <Dumbbell data-icon="inline-start" />
-        PT package flow: subscribe, save preferences, wait for manager
-        assignment, accept the PT, then pay from{" "}
-        <Link href="/subscriptions" className="font-medium underline">
-          Subscriptions
-        </Link>
-        .
-      </div>
+      {packages.some((plan) => plan.has_pt) ? (
+        <Alert>
+          <Dumbbell aria-hidden="true" />
+          <AlertTitle>How personal training starts</AlertTitle>
+          <AlertDescription>
+            Set your preferences, accept your trainer, then pay from
+            Subscriptions.
+            <Button asChild variant="link" className="h-auto w-fit p-0">
+              <Link href="/subscriptions">View subscriptions</Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
     </PageShell>
   )
 }

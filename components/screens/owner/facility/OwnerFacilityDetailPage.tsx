@@ -1,15 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import {
-  ArrowRight,
-  Building2,
-  CircleAlert,
-  CirclePlus,
-  Dumbbell,
-  MapPin,
-  Phone,
-  Users,
-} from "lucide-react"
+import { ArrowRight, CirclePlus, MapPin } from "lucide-react"
 
 import {
   getCreateRoomHref,
@@ -17,18 +8,14 @@ import {
   getRoomHref,
   type RoomStatus,
 } from "@/app/(main)/facility/data"
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
-import { SummaryCard } from "@/components/SummaryCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
-  CardAction,
   CardContent,
-  CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -85,6 +72,18 @@ export async function OwnerFacilityDetailPage({
       eyebrow="Facility"
       title={facility.name}
       description={facility.description}
+      backHref="/facility"
+      backLabel="Back to facilities"
+      actions={
+        canAddRoom ? (
+          <Button asChild>
+            <Link href={getCreateRoomHref(facility.name)}>
+              <CirclePlus data-icon="inline-start" />
+              Add room
+            </Link>
+          </Button>
+        ) : undefined
+      }
     >
       {data.errorMessage ? (
         <Alert variant="destructive">
@@ -93,162 +92,53 @@ export async function OwnerFacilityDetailPage({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Rooms"
-          value={facility.roomCount}
-          description="Configured facility rooms"
-          icon={MapPin}
-        />
-        <SummaryCard
-          title="Equipment"
-          value={facility.equipmentCount}
-          description={`${facility.activeEquipmentCount} active equipment records`}
-          icon={Dumbbell}
-        />
-        <SummaryCard
-          title="Active staff"
-          value={facility.activeStaffCount}
-          description="Staff currently active"
-          icon={Users}
-        />
-        <SummaryCard
-          title="Members"
-          value={facility.activeMemberCount}
-          description="Active membership subscriptions"
-          icon={Building2}
-        />
-      </div>
+      <MetricStrip label="Facility summary" items={[{ label: "Rooms", value: facility.roomCount, description: "Configured facility rooms" },
+{ label: "Equipment", value: facility.equipmentCount, description: `${facility.activeEquipmentCount} active equipment records` },
+{ label: "Active staff", value: facility.activeStaffCount, description: "Staff currently active" },
+{ label: "Members", value: facility.activeMemberCount, description: "Active membership subscriptions" }]} />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Facility details</CardTitle>
-            <CardDescription>Location and contact information.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex items-start gap-3">
-              <MapPin
-                aria-hidden="true"
-                className="mt-1 size-4 text-muted-foreground"
-              />
-              <div>
-                <p className="text-sm font-medium">Address</p>
-                <p className="text-sm text-muted-foreground">
-                  {facility.address}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Phone
-                aria-hidden="true"
-                className="mt-1 size-4 text-muted-foreground"
-              />
-              <div>
-                <p className="text-sm font-medium">Phone</p>
-                <p className="text-sm text-muted-foreground">
-                  {facility.phone}
-                </p>
-              </div>
-            </div>
-            <div className="grid gap-3 rounded-xl bg-muted/40 p-4 sm:grid-cols-2">
-              <div>
-                <p className="text-xs text-muted-foreground">Created</p>
-                <p className="text-sm font-medium">{facility.createdAtLabel}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Updated</p>
-                <p className="text-sm font-medium">{facility.updatedAtLabel}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card className="gap-0 overflow-hidden py-0">
           <CardHeader className="border-b py-4">
-            <CardTitle>Rooms</CardTitle>
-            <CardDescription>
-              Showing {facility.rooms.length} rooms in this facility.
-            </CardDescription>
-            <CardAction className="flex items-center gap-2">
-              <Badge variant="secondary">{facility.roomCount} rooms</Badge>
-              {canAddRoom ? (
-                <Button size="sm" asChild>
-                  <Link href={getCreateRoomHref(facility.name)}>
-                    <CirclePlus data-icon="inline-start" />
-                    Add room
-                  </Link>
-                </Button>
-              ) : null}
-            </CardAction>
+            <h2 className="text-lg font-semibold">Rooms</h2>
           </CardHeader>
-          <CardContent className="p-4">
+          <CardContent>
             {facility.rooms.length ? (
-              <div className="grid gap-4 md:grid-cols-2">
+              <ul className="divide-y">
                 {facility.rooms.map((room) => (
-                  <Link
-                    key={room.id}
-                    href={getRoomHref(facility.name, room.id)}
-                    aria-label={`Open ${room.name} room details`}
-                    className="group rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                  >
-                    <Card className="h-full transition-colors group-hover:border-primary/50 group-hover:bg-muted/30">
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                          <MapPin
-                            aria-hidden="true"
-                            className="size-4 text-muted-foreground"
-                          />
-                          <span className="min-w-0 break-words">
-                            {room.name}
-                          </span>
-                        </CardTitle>
-                        <CardDescription className="break-words">
-                          {room.description}
-                        </CardDescription>
-                        <CardAction>
-                          <StatusBadge status={room.status} showDot>
-                            {roomStatusLabels[room.status]}
-                          </StatusBadge>
-                        </CardAction>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <div className="rounded-xl bg-muted/40 p-3">
-                            <p className="text-xs text-muted-foreground">
-                              Equipment
-                            </p>
-                            <p className="font-heading text-2xl font-semibold tabular-nums">
-                              {room.equipmentCount}
-                            </p>
-                          </div>
-                          <div className="rounded-xl bg-muted/40 p-3">
-                            <p className="text-xs text-muted-foreground">
-                              Issues
-                            </p>
-                            <p className="font-heading text-2xl font-semibold tabular-nums">
-                              {room.issueEquipmentCount}
-                            </p>
-                          </div>
+                  <li key={room.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
+                    <div className="min-w-0 flex-1 basis-48">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-semibold wrap-anywhere">{room.name}</h3>
+                        <StatusBadge status={room.status} showDot>
+                          {roomStatusLabels[room.status]}
+                        </StatusBadge>
+                      </div>
+                      <p className="wrap-anywhere text-muted-foreground">{room.description}</p>
+                      <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                        <div className="flex gap-1">
+                          <dt className="text-muted-foreground">Equipment</dt>
+                          <dd className="font-semibold tabular-nums">{room.equipmentCount}</dd>
                         </div>
-                      </CardContent>
-                      <CardFooter className="justify-between text-sm text-muted-foreground">
-                        <span className="flex items-center gap-2">
-                          <CircleAlert aria-hidden="true" className="size-4" />
-                          Updated {room.updatedAtLabel}
-                        </span>
-                        <span className="flex items-center gap-1 font-medium text-foreground">
-                          Details
-                          <ArrowRight
-                            aria-hidden="true"
-                            className="size-4 transition-transform group-hover:translate-x-0.5"
-                          />
-                        </span>
-                      </CardFooter>
-                    </Card>
-                  </Link>
+                        <div className="flex gap-1">
+                          <dt className="text-muted-foreground">Issues</dt>
+                          <dd className="font-semibold tabular-nums">{room.issueEquipmentCount}</dd>
+                        </div>
+                      </dl>
+                      <p className="mt-1 text-xs text-muted-foreground">Updated {room.updatedAtLabel}</p>
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href={getRoomHref(facility.name, room.id)}
+                        aria-label={`View ${room.name}`}
+                      >
+                        View room
+                        <ArrowRight data-icon="inline-end" aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : (
               <Empty className="min-h-64">
                 <EmptyHeader>
@@ -257,11 +147,31 @@ export async function OwnerFacilityDetailPage({
                   </EmptyMedia>
                   <EmptyTitle>No rooms found</EmptyTitle>
                   <EmptyDescription>
-                    Room records from the live rooms table will appear here.
+                    Rooms for this facility will appear here.
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             )}
+          </CardContent>
+        </Card>
+        <Card className="gap-0">
+          <CardHeader>
+            <CardTitle>Location details</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="divide-y">
+              {[
+                { label: "Address", value: facility.address },
+                { label: "Phone", value: facility.phone },
+                { label: "Created", value: facility.createdAtLabel },
+                { label: "Last updated", value: facility.updatedAtLabel },
+              ].map(({ label, value }) => (
+                <div key={label} className="grid gap-1 py-2.5">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-medium wrap-anywhere">{value}</dd>
+                </div>
+              ))}
+            </dl>
           </CardContent>
         </Card>
       </div>

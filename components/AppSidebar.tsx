@@ -5,31 +5,21 @@ import { usePathname } from "next/navigation"
 import { Dumbbell, LogOut } from "lucide-react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
   SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar"
-import {
-  getNavItemsForRole,
-  isNavItemActive,
-  roleLabels,
-  type NavItem,
-  type Role,
-} from "@/lib/nav-items"
+import { getNavItemsForRole, isNavItemActive, type Role } from "@/lib/nav-items"
 
 export type AppSidebarUser = {
   name: string
@@ -45,92 +35,31 @@ interface AppSidebarProps {
   signOutAction: () => Promise<void>
 }
 
-function SidebarNavItem({
-  item,
-  pathname,
-}: {
-  item: NavItem
-  pathname: string
-}) {
-  const Icon = item.icon
-  const isActive = isNavItemActive(pathname, item)
-
-  return (
-    <SidebarMenuItem>
-      {item.href ? (
-        <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>
-          <Link href={item.href}>
-            {Icon ? <Icon /> : null}
-            <span>{item.title}</span>
-          </Link>
-        </SidebarMenuButton>
-      ) : (
-        <SidebarMenuButton isActive={isActive} tooltip={item.title}>
-          {Icon ? <Icon /> : null}
-          <span>{item.title}</span>
-        </SidebarMenuButton>
-      )}
-
-      {item.children?.length ? (
-        <SidebarMenuSub>
-          {item.children?.map((child) => {
-            const ChildIcon = child.icon
-
-            return (
-              <SidebarMenuSubItem key={child.title}>
-                <SidebarMenuSubButton
-                  asChild={Boolean(child.href)}
-                  isActive={isNavItemActive(pathname, child)}
-                >
-                  {child.href ? (
-                    <Link href={child.href}>
-                      {ChildIcon ? <ChildIcon /> : null}
-                      <span>{child.title}</span>
-                    </Link>
-                  ) : (
-                    <span>
-                      {ChildIcon ? <ChildIcon /> : null}
-                      <span>{child.title}</span>
-                    </span>
-                  )}
-                </SidebarMenuSubButton>
-              </SidebarMenuSubItem>
-            )
-          })}
-        </SidebarMenuSub>
-      ) : null}
-    </SidebarMenuItem>
-  )
-}
-
 export function AppSidebar({ user, signOutAction }: AppSidebarProps) {
   const pathname = usePathname()
+  const { isMobile, setOpenMobile } = useSidebar()
   const profileHref = `/profile/${user.username}`
+  const profileActive =
+    pathname === profileHref || pathname.startsWith(`${profileHref}/`)
   const navItems = getNavItemsForRole(user.role, {
     facilityName: user.facilityName,
-    username: user.username,
   })
+
+  function closeMobileNavigation() {
+    if (isMobile) setOpenMobile(false)
+  }
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
-      <SidebarHeader>
+      <SidebarHeader className="justify-center border-b md:h-14 md:py-0">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              asChild
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-            >
-              <Link href="/overview">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Dumbbell />
-                </div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">Jim Fort</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    Gym management
-                  </span>
-                </div>
+            <SidebarMenuButton size="lg" asChild tooltip="Jim Fort">
+              <Link href="/overview" onNavigate={closeMobileNavigation}>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
+                  <Dumbbell aria-hidden="true" />
+                </span>
+                <span className="text-base font-semibold">Jim Fort</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -138,18 +67,42 @@ export function AppSidebar({ user, signOutAction }: AppSidebarProps) {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+        <SidebarGroup className="pt-3">
           <SidebarGroupContent>
-            <SidebarMenu>
-              {navItems.map((item) => (
-                <SidebarNavItem
-                  key={item.title}
-                  item={item}
-                  pathname={pathname}
-                />
-              ))}
-            </SidebarMenu>
+            <nav aria-label="Workspace">
+              <SidebarMenu>
+                {navItems.map((item) => {
+                  const Icon = item.icon
+                  const isActive = isNavItemActive(pathname, item)
+
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={item.title}
+                        className="h-10"
+                      >
+                        <Link
+                          href={item.href}
+                          onNavigate={closeMobileNavigation}
+                          aria-current={
+                            pathname === item.href
+                              ? "page"
+                              : isActive
+                                ? "location"
+                                : undefined
+                          }
+                        >
+                          <Icon aria-hidden="true" />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
+                })}
+              </SidebarMenu>
+            </nav>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
@@ -161,32 +114,39 @@ export function AppSidebar({ user, signOutAction }: AppSidebarProps) {
             <SidebarMenuButton
               size="lg"
               asChild
-              isActive={pathname === profileHref}
-              tooltip={user.email}
+              isActive={profileActive}
+              tooltip="Your profile"
             >
-              <Link href={profileHref}>
-                <Avatar size="sm" className="rounded-full">
-                  <AvatarFallback className="rounded-full bg-primary text-primary-foreground">
-                    {user.initials}
-                  </AvatarFallback>
+              <Link
+                href={profileHref}
+                onNavigate={closeMobileNavigation}
+                aria-current={
+                  pathname === profileHref
+                    ? "page"
+                    : profileActive
+                      ? "location"
+                      : undefined
+                }
+              >
+                <Avatar aria-hidden="true">
+                  <AvatarFallback>{user.initials}</AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{user.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {user.email}
+                <span className="grid min-w-0 text-left leading-tight">
+                  <span className="truncate font-medium">
+                    {user.name || user.email}
                   </span>
-                </div>
-                <Badge variant="secondary" className="capitalize">
-                  {roleLabels[user.role]}
-                </Badge>
+                  <span className="truncate text-xs text-muted-foreground">
+                    Your profile
+                  </span>
+                </span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <form action={signOutAction}>
-              <SidebarMenuButton asChild tooltip="Sign out">
+              <SidebarMenuButton asChild tooltip="Sign out" className="h-10">
                 <button type="submit">
-                  <LogOut />
+                  <LogOut aria-hidden="true" />
                   <span>Sign out</span>
                 </button>
               </SidebarMenuButton>

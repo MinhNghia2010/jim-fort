@@ -1,18 +1,19 @@
 import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { sortSubscriptionSlots } from "@/lib/features/shared/subscriptions/detail-utils"
 import { createClient } from "@/lib/supabase/server"
+import { cn } from "@/lib/utils"
+
+import {
+  ManagerRequestPreferences,
+  type ManagerRequestPreference,
+} from "./ManagerRequestPreferences"
 
 type Props = {
   requestId: string
@@ -21,22 +22,8 @@ type Props = {
 type RequestRow = {
   id: string
   status: string
-  facility_id: string
   users: { full_name: string | null } | null
   membership_packages: { name: string | null } | null
-}
-
-type PreferenceRow = {
-  sessions_per_week: number
-  preferred_pt_id: string | null
-  preferred_pt: { full_name: string | null } | null
-  preferred_pt_gender: string
-  experience_level: string
-  training_goal: string | null
-  notes: string | null
-  membership_pt_preference_time_slots:
-    | { day_of_week: number; start_time: string; end_time: string }[]
-    | null
 }
 
 type AssignmentRow = {
@@ -44,16 +31,6 @@ type AssignmentRow = {
   status: string
   users: { full_name: string | null } | null
 }
-
-const days = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-]
 
 export async function ManagerRequestDetailPage({ requestId }: Props) {
   const supabase = await createClient()
@@ -82,13 +59,11 @@ export async function ManagerRequestDetailPage({ requestId }: Props) {
   )
 
   const request = requestResult.data as unknown as RequestRow | null
-  const preference = preferenceResult.data as unknown as PreferenceRow | null
-  const preferenceSlots =
-    preference?.membership_pt_preference_time_slots?.sort(
-      (first, second) =>
-        first.day_of_week - second.day_of_week ||
-        first.start_time.localeCompare(second.start_time)
-    ) ?? []
+  const preference =
+    preferenceResult.data as unknown as ManagerRequestPreference | null
+  const preferenceSlots = sortSubscriptionSlots(
+    preference?.membership_pt_preference_time_slots
+  )
   const assignments = (assignmentResult.data ??
     []) as unknown as AssignmentRow[]
   const pendingAssignment = assignments.find(
@@ -96,188 +71,152 @@ export async function ManagerRequestDetailPage({ requestId }: Props) {
   )
   const error =
     requestResult.error ?? preferenceResult.error ?? assignmentResult.error
+  const isPaymentRequest = request?.status === "pending_payment"
+  const showTrainingDetails =
+    !isPaymentRequest || preference !== null || assignments.length > 0
+  const memberName = request?.users?.full_name ?? "Member"
+  const planName = request?.membership_packages?.name ?? "Membership"
 
   return (
     <PageShell
-      eyebrow="Manager"
-      title="PT Setup Request"
-      description="Assign a trainer and weekly schedule for member approval."
+      title={isPaymentRequest ? "Payment request" : "PT setup request"}
+      description={
+        request
+          ? `${memberName} · ${planName}`
+          : "Review the member's subscription request."
+      }
       backHref="/request"
+      backLabel="Requests"
     >
       {error ? (
         <Alert variant="destructive">
-          <AlertTitle>Request could not be loaded</AlertTitle>
+          <AlertTitle>Request could not be fully loaded</AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       ) : null}
 
       {request ? (
-        <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
-          <div className="grid gap-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>{request.users?.full_name ?? "Member"}</CardTitle>
-                <CardDescription>
-                  {request.membership_packages?.name ?? "Membership"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-3">
-                <StatusBadge
-                  status={request.status}
-                  className="w-fit"
-                  showDot
-                />
-                {preference ? (
-                  <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
-                    <p>
-                      <span className="text-muted-foreground">
-                        Weekly sessions:
-                      </span>{" "}
-                      {preference.sessions_per_week}
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">
-                        Preferred PT:
-                      </span>{" "}
-                      {preference.preferred_pt?.full_name ?? "No preference"}
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">PT gender:</span>{" "}
-                      {preference.preferred_pt_gender.replaceAll("_", " ")}
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">Experience:</span>{" "}
-                      {preference.experience_level.replaceAll("_", " ")}
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">Goal:</span>{" "}
-                      {preference.training_goal ?? "Not entered"}
-                    </p>
-                    <p className="sm:col-span-2">
-                      <span className="text-muted-foreground">Notes:</span>{" "}
-                      {preference.notes ?? "No notes"}
-                    </p>
-                    <div className="sm:col-span-2">
-                      <p className="mb-2 text-muted-foreground">
-                        Member availability
-                      </p>
-                      {preferenceSlots.length ? (
-                        <div className="flex flex-wrap gap-2">
-                          {preferenceSlots.map((slot) => (
-                            <Badge
-                              key={`${slot.day_of_week}-${slot.start_time}-${slot.end_time}`}
-                              variant="secondary"
-                            >
-                              {days[slot.day_of_week]}{" "}
-                              {slot.start_time.slice(0, 5)}-
-                              {slot.end_time.slice(0, 5)}
-                            </Badge>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          No availability slots saved.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No PT preferences saved yet.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Assignment history</CardTitle>
-                <CardDescription>
-                  Previous and current PT decisions.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-2">
-                {assignments.length ? (
-                  assignments.map((assignment) => (
-                    <div
-                      key={assignment.id}
-                      className="flex items-center justify-between rounded-lg border p-3"
-                    >
-                      <span>{assignment.users?.full_name ?? "Trainer"}</span>
-                      <StatusBadge status={assignment.status} showDot />
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No assignment has been proposed.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Manager response</CardTitle>
-              <CardDescription>
-                The request detail page is read-only. Create a separate response
-                when you are ready to propose a trainer and schedule.
-              </CardDescription>
+        <div
+          className={cn(
+            "grid gap-4",
+            showTrainingDetails &&
+              "xl:grid-cols-[minmax(0,1fr)_minmax(19rem,0.55fr)]"
+          )}
+        >
+          <Card
+            className={cn(
+              "min-w-0 self-start",
+              showTrainingDetails ? "xl:col-start-2 xl:row-start-1" : "max-w-xl"
+            )}
+          >
+            <CardHeader className="border-b">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle role="heading" aria-level={2}>
+                  Next step
+                </CardTitle>
+                <StatusBadge status={request.status} showDot />
+              </div>
             </CardHeader>
-            <CardContent>
-              {pendingAssignment ? (
-                <div className="grid gap-3 rounded-lg border bg-muted/30 p-4">
-                  <StatusBadge
-                    status="pending_member_decision"
-                    className="w-fit"
-                    showDot
-                  >
-                    Waiting for member decision
-                  </StatusBadge>
-                  <p className="text-sm text-muted-foreground">
-                    A pending proposal already exists for{" "}
-                    {pendingAssignment.users?.full_name ?? "Trainer"}. The
-                    database allows only one pending PT assignment per
-                    subscription.
+            <CardContent className="grid gap-3 text-sm wrap-anywhere">
+              {isPaymentRequest ? (
+                <>
+                  <p className="text-muted-foreground">
+                    View the subscription for pricing and payment history.
                   </p>
-                </div>
-              ) : !preference ? (
-                <div className="grid gap-3 rounded-lg border bg-muted/30 p-4">
-                  <StatusBadge status="pending" className="w-fit" showDot>
-                    Waiting for member preferences
-                  </StatusBadge>
-                  <p className="text-sm text-muted-foreground">
-                    The member needs to send their PT preferences before you can
-                    propose a trainer and schedule.
-                  </p>
-                </div>
-              ) : request.status !== "pending_pt_setup" ? (
-                <div className="grid gap-3 rounded-lg border bg-muted/30 p-4">
-                  <StatusBadge status="closed" className="w-fit" showDot>
-                    Assignment closed
-                  </StatusBadge>
-                  <p className="text-sm text-muted-foreground">
-                    This subscription is no longer waiting for PT setup.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid gap-3 rounded-lg border bg-muted/30 p-4">
-                  <StatusBadge status="pending" className="w-fit" showDot>
-                    Response not created
-                  </StatusBadge>
-                  <p className="text-sm text-muted-foreground">
-                    Open the response form to choose a trainer and proposed
-                    schedule. This keeps the member request detail read-only.
-                  </p>
-                  <Button asChild>
-                    <Link href={`/request/${request.id}/response`}>
-                      Create response
+                  <Button asChild variant="outline" className="w-fit">
+                    <Link href={`/subscriptions/${request.id}`}>
+                      View subscription
+                      <ArrowRight data-icon="inline-end" aria-hidden="true" />
                     </Link>
                   </Button>
-                </div>
+                </>
+              ) : pendingAssignment ? (
+                <>
+                  <h3 className="font-medium">Waiting for member decision</h3>
+                  <p className="text-muted-foreground">
+                    The member is reviewing a proposal for{" "}
+                    {pendingAssignment.users?.full_name ?? "the trainer"}.
+                  </p>
+                </>
+              ) : !preference ? (
+                <>
+                  <h3 className="font-medium">
+                    Waiting for member preferences
+                  </h3>
+                  <p className="text-muted-foreground">
+                    The member needs to share their training preferences before
+                    you can propose a trainer and schedule.
+                  </p>
+                </>
+              ) : request.status !== "pending_pt_setup" ? (
+                <>
+                  <p className="text-muted-foreground">
+                    Trainer assignment has closed for this subscription.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-muted-foreground">
+                    Propose a trainer and weekly schedule for the member to
+                    review.
+                  </p>
+                  <Button asChild className="w-fit">
+                    <Link href={`/request/${request.id}/response`}>
+                      Create response
+                      <ArrowRight data-icon="inline-end" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </>
               )}
             </CardContent>
           </Card>
+
+          {showTrainingDetails ? (
+            <div className="grid min-w-0 content-start gap-4 xl:col-start-1 xl:row-start-1">
+              <Card>
+                <CardHeader className="border-b">
+                  <CardTitle role="heading" aria-level={2}>
+                    Training preferences
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="@container">
+                  <ManagerRequestPreferences
+                    preference={preference}
+                    slots={preferenceSlots}
+                  />
+                </CardContent>
+              </Card>
+
+              <Card className="gap-0 py-0">
+                <CardHeader className="border-b py-4">
+                  <CardTitle role="heading" aria-level={2}>
+                    Trainer assignment history
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-0">
+                  {assignments.length ? (
+                    <ul role="list" className="divide-y">
+                      {assignments.map((assignment) => (
+                        <li
+                          key={assignment.id}
+                          className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6"
+                        >
+                          <span className="min-w-0 font-medium wrap-anywhere">
+                            {assignment.users?.full_name ?? "Trainer"}
+                          </span>
+                          <StatusBadge status={assignment.status} showDot />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="px-4 py-4 text-muted-foreground sm:px-6">
+                      No trainer assignment has been proposed.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </PageShell>

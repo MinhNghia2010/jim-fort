@@ -1,15 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import {
-  CalendarDays,
-  CircleDollarSign,
-  CreditCard,
-  ReceiptText,
-} from "lucide-react"
+
 
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import { OwnerRevenueTable } from "@/components/screens/owner/revenue/OwnerRevenueTable"
 import type {
   OwnerRevenuePageProps,
@@ -101,50 +96,18 @@ export function OwnerRevenueClientContent({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title={isAllMonths ? "Today" : selectedMonthLabel}
-          value={
-            isAllMonths
+      <MetricStrip label="Revenue summary" items={[{ label: isAllMonths ? "Today" : selectedMonthLabel, value: isAllMonths
               ? todayTotalLabel
-              : currencyFormatter.format(selectedMonthTotal)
-          }
-          description="Paid membership subscriptions"
-          icon={CalendarDays}
-        />
-        <SummaryCard
-          title={isAllMonths ? currentMonthLabel : `${selectedYearLabel} total`}
-          value={
-            isAllMonths
+              : currencyFormatter.format(selectedMonthTotal), description: "Paid membership subscriptions" },
+{ label: isAllMonths ? currentMonthLabel : `${selectedYearLabel} total`, value: isAllMonths
               ? monthTotalLabel
-              : currencyFormatter.format(selectedYearTotal)
-          }
-          description="Paid membership subscriptions"
-          icon={CircleDollarSign}
-        />
-        <SummaryCard
-          title={isAllMonths ? "This year" : "Average payment"}
-          value={
-            isAllMonths
+              : currencyFormatter.format(selectedYearTotal), description: "Paid membership subscriptions" },
+{ label: isAllMonths ? "This year" : "Average payment", value: isAllMonths
               ? yearTotalLabel
-              : currencyFormatter.format(selectedAverage)
-          }
-          description="Paid membership subscriptions"
-          icon={ReceiptText}
-        />
-        <SummaryCard
-          title="Membership payments"
-          value={
-            isAllMonths ? membershipPaymentCount : selectedMonthRows.length
-          }
-          description={
-            isAllMonths
+              : currencyFormatter.format(selectedAverage), description: "Paid membership subscriptions" },
+{ label: "Membership payments", value: isAllMonths ? membershipPaymentCount : selectedMonthRows.length, description: isAllMonths
               ? "Total paid subscription records"
-              : `Paid records in ${selectedMonthLabel}`
-          }
-          icon={CreditCard}
-        />
-      </div>
+              : `Paid records in ${selectedMonthLabel}` }]} />
 
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="border-b py-4">

@@ -1,15 +1,8 @@
-import {
-  CalendarCheck,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  MessageSquareText,
-} from "lucide-react"
-
 import { PageShell } from "@/components/PageShell"
 import { ScheduleCalendarCard } from "@/components/screens/shared/schedule/ScheduleCalendarCard"
 import { ScheduleEmptyState } from "@/components/screens/shared/schedule/ScheduleEmptyState"
-import { ScheduleMetricGrid } from "@/components/screens/shared/schedule/ScheduleMetricGrid"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { getMemberScheduleData } from "@/lib/features/member/schedule/data"
 import {
   buildScheduleCalendarWeeks,
   getScheduleMonthSessions,
@@ -17,11 +10,7 @@ import {
   groupScheduleSessionsByDay,
   isUpcomingScheduleSession,
   parseScheduleMonth,
-  scheduleMonthTitle,
 } from "@/lib/features/shared/schedule/utils"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-
-import { getMemberScheduleData } from "@/lib/features/member/schedule/data"
 
 type MemberSchedulePageProps = {
   month?: string
@@ -49,13 +38,15 @@ export async function MemberSchedulePage({ month }: MemberSchedulePageProps) {
   const feedbackReceivedCount = monthSessions.filter((session) =>
     feedbackBySession.has(session.id)
   ).length
+  const monthlySummary = [
+    { label: "Sessions", count: monthSessions.length },
+    { label: "Upcoming", count: upcomingCount },
+    { label: "Completed", count: completedCount },
+    { label: "With trainer feedback", count: feedbackReceivedCount },
+  ]
 
   return (
-    <PageShell
-      eyebrow="Member"
-      title="Schedule"
-      description="Generated PT sessions from your accepted and paid PT subscriptions."
-    >
+    <PageShell title="Schedule" description="Your personal training sessions.">
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>Schedule could not be loaded</AlertTitle>
@@ -65,49 +56,13 @@ export async function MemberSchedulePage({ month }: MemberSchedulePageProps) {
 
       {sessions.length ? (
         <>
-          <ScheduleMetricGrid
-            metrics={[
-              {
-                title: "Month sessions",
-                description: scheduleMonthTitle.format(selectedMonth),
-                value: monthSessions.length,
-                icon: CalendarDays,
-              },
-              {
-                title: "Upcoming",
-                description: "Scheduled from now",
-                value: upcomingCount,
-                icon: Clock,
-              },
-              {
-                title: "Completed",
-                description: "Marked by session status",
-                value: completedCount,
-                icon: CheckCircle2,
-              },
-              {
-                title: "PT feedback",
-                description: "Feedback received this month",
-                value: feedbackReceivedCount,
-                icon: MessageSquareText,
-              },
-            ]}
-          />
-
-          {feedbackReceivedCount ? (
-            <Alert>
-              <CalendarCheck />
-              <AlertTitle>Trainer feedback available</AlertTitle>
-              <AlertDescription>
-                Open sessions with feedback to review trainer notes and next
-                steps.
-              </AlertDescription>
-            </Alert>
-          ) : null}
-
           <ScheduleCalendarCard
             calendarWeeks={calendarWeeks}
-            description="Click a session to view details and trainer feedback."
+            description={
+              feedbackReceivedCount
+                ? "Open a session for details and any feedback from your trainer."
+                : "Open a session to view its details."
+            }
             feedbackBySession={feedbackBySession}
             nextMonth={nextMonth}
             participantFallback="Trainer"
@@ -115,9 +70,24 @@ export async function MemberSchedulePage({ month }: MemberSchedulePageProps) {
             selectedMonth={selectedMonth}
             sessionsByDay={sessionsByDay}
           />
+
+          <dl
+            aria-label="Monthly session summary"
+            className="grid grid-cols-2 gap-x-4 gap-y-2 border-y py-3 text-sm sm:grid-cols-4"
+          >
+            {monthlySummary.map(({ label, count }) => (
+              <div
+                key={label}
+                className="flex flex-wrap items-baseline gap-x-2"
+              >
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-semibold tabular-nums">{count}</dd>
+              </div>
+            ))}
+          </dl>
         </>
       ) : (
-        <ScheduleEmptyState description="Sessions are generated after a PT assignment is accepted and the subscription is paid." />
+        <ScheduleEmptyState description="Your sessions will appear after you accept your trainer assignment and pay for your subscription." />
       )}
     </PageShell>
   )

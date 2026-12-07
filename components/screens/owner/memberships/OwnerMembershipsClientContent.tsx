@@ -1,13 +1,11 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { CircleDollarSign, Dumbbell, UserRound, Users } from "lucide-react"
 
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
 import { OwnerMembershipsTable } from "@/components/screens/owner/memberships/OwnerMembershipsTable"
 import type {
-  FacilityFilterOption,
   MembershipMonthSummary,
   MembershipPlanView,
   OwnerMembershipsPageProps,
@@ -70,21 +68,6 @@ function filterPlansByFacility(
   }
 
   return plans.filter((plan) => plan.facilityId === facilityFilter)
-}
-
-function computeFacilityStats(plans: readonly MembershipPlanView[]) {
-  let activeMembers = 0
-  let ptMembers = 0
-  let nonPtMembers = 0
-  const activeMemberIds = new Set<string>()
-  const ptMemberIds = new Set<string>()
-  const nonPtMemberIds = new Set<string>()
-
-  for (const plan of plans) {
-    activeMembers += plan.activeMembers
-  }
-
-  return { activeMembers }
 }
 
 export function OwnerMembershipsClientContent({
@@ -159,6 +142,36 @@ export function OwnerMembershipsClientContent({
     : `${selectedSummary?.paymentCount ?? 0} paid payments in ${selectedMonthLabel}`
   const getActivationDescription = (count: number) =>
     `${count} ${count === 1 ? "activation" : "activations"} in ${activationMonthLabel}`
+  const metrics = [
+    {
+      label: "Active members",
+      value: isAllMonths
+        ? facilityActiveMembers
+        : (selectedSummary?.activeMembers ?? 0),
+      description: activeMembersDescription,
+    },
+    {
+      label: "PT members",
+      value: isAllMonths ? ptMembers : (selectedSummary?.ptMembers ?? 0),
+      description: getActivationDescription(
+        activationSummary?.ptActivations ?? 0
+      ),
+    },
+    {
+      label: "Non-PT members",
+      value: isAllMonths ? nonPtMembers : (selectedSummary?.nonPtMembers ?? 0),
+      description: getActivationDescription(
+        activationSummary?.nonPtActivations ?? 0
+      ),
+    },
+    {
+      label: isAllMonths ? "Paid revenue this month" : "Paid revenue",
+      value: isAllMonths
+        ? revenueThisMonth
+        : currencyFormatter.format(selectedSummary?.revenue ?? 0),
+      description: revenueDescription,
+    },
+  ]
 
   return (
     <PageShell
@@ -177,46 +190,7 @@ export function OwnerMembershipsClientContent({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Active members"
-          value={
-            isAllMonths
-              ? facilityActiveMembers
-              : (selectedSummary?.activeMembers ?? 0)
-          }
-          description={activeMembersDescription}
-          icon={Users}
-        />
-        <SummaryCard
-          title="PT members"
-          value={isAllMonths ? ptMembers : (selectedSummary?.ptMembers ?? 0)}
-          description={getActivationDescription(
-            activationSummary?.ptActivations ?? 0
-          )}
-          icon={Dumbbell}
-        />
-        <SummaryCard
-          title="Non-PT members"
-          value={
-            isAllMonths ? nonPtMembers : (selectedSummary?.nonPtMembers ?? 0)
-          }
-          description={getActivationDescription(
-            activationSummary?.nonPtActivations ?? 0
-          )}
-          icon={UserRound}
-        />
-        <SummaryCard
-          title={isAllMonths ? "Paid revenue this month" : "Paid revenue"}
-          value={
-            isAllMonths
-              ? revenueThisMonth
-              : currencyFormatter.format(selectedSummary?.revenue ?? 0)
-          }
-          description={revenueDescription}
-          icon={CircleDollarSign}
-        />
-      </div>
+      <MetricStrip label="Membership summary" items={metrics} />
 
       <OwnerMembershipsTable
         plans={displayedPlans}

@@ -39,9 +39,9 @@ export async function ManagerSubscriptionDetailPage({ subscriptionId }: Props) {
   return (
     <PageShell
       backHref="/subscriptions"
-      eyebrow="Manager"
+      backLabel="Subscriptions"
       title={planName}
-      description={`Review ${memberName}'s membership subscription details.`}
+      description={`${memberName} · ${facilityName}`}
     >
       {error ? (
         <Alert variant="destructive">
@@ -52,15 +52,10 @@ export async function ManagerSubscriptionDetailPage({ subscriptionId }: Props) {
 
       <ManagerSubscriptionMetricGrid subscription={subscription} />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="grid gap-4">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.5fr)]">
+        <div className="grid min-w-0 gap-4">
           <ManagerSubscriptionDetailsCard
-            facilityName={facilityName}
-            memberName={memberName}
-            memberPhone={memberPhone}
-            planDescription={
-              plan?.description ?? "Membership plan and lifecycle details."
-            }
+            planDescription={plan?.description}
             subscription={subscription}
           />
 

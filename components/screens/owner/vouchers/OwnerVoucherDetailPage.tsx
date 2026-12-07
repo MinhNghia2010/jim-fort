@@ -1,23 +1,15 @@
-import {
-  BadgePercent,
-  CircleDollarSign,
-  SearchX,
-  Pencil,
-  Tag,
-  TicketCheck,
-} from "lucide-react"
+import { BadgePercent, SearchX, Pencil } from "lucide-react"
 import Link from "next/link"
 
 import { getVoucherDetailData } from "@/app/(main)/vouchers/data"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import { OwnerVoucherRedemptionsTable } from "@/components/screens/owner/vouchers/OwnerVoucherRedemptionsTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -61,6 +53,7 @@ function VoucherNotFoundContent({
   return (
     <PageShell
       backHref="/vouchers"
+      backLabel="Back to vouchers"
       title="Voucher not found"
       description="This voucher could not be found from the current live voucher data."
     >
@@ -98,6 +91,16 @@ function VoucherDetailContent({
       eyebrow={facilityLabel}
       title={voucher.code}
       description="Voucher details, limits, dates, and redemption history."
+      actions={
+        canManage ? (
+          <Button asChild>
+            <Link href={`/vouchers/edit?voucher=${encodeURIComponent(voucher.code)}`}>
+              <Pencil data-icon="inline-start" />
+              Edit voucher
+            </Link>
+          </Button>
+        ) : undefined
+      }
     >
       {errorMessage ? (
         <Alert variant="destructive">
@@ -106,45 +109,13 @@ function VoucherDetailContent({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <SummaryCard
-          title="Discount"
-          value={voucher.discountLabel}
-          description="Saved voucher discount"
-          icon={Tag}
-        />
-        <SummaryCard
-          title="Usage"
-          value={`${voucher.usage} / ${voucher.quantity}`}
-          description="Redemptions used"
-          icon={TicketCheck}
-        />
-        <SummaryCard
-          title="Discount impact"
-          value={voucher.discountImpactLabel}
-          description="Total redeemed discount"
-          icon={CircleDollarSign}
-        />
-      </div>
+      <MetricStrip label="Voucher details" items={[{ label: "Discount", value: voucher.discountLabel, description: "Saved voucher discount" },
+{ label: "Usage", value: `${voucher.usage} / ${voucher.quantity}`, description: "Redemptions used" },
+{ label: "Discount impact", value: voucher.discountImpactLabel, description: "Total redeemed discount" }]} />
 
       <Card>
         <CardHeader className="border-b">
-          <CardTitle>Voucher summary</CardTitle>
-          <CardDescription>
-            Current voucher settings from the live vouchers table.
-          </CardDescription>
-          {canManage ? (
-            <CardAction>
-              <Button asChild size="sm" variant="outline">
-                <Link
-                  href={`/vouchers/edit?voucher=${encodeURIComponent(voucher.code)}`}
-                >
-                  <Pencil data-icon="inline-start" />
-                  Edit voucher
-                </Link>
-              </Button>
-            </CardAction>
-          ) : null}
+          <CardTitle>Availability and usage</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
@@ -202,7 +173,7 @@ function VoucherDetailContent({
         <CardHeader className="border-b py-4">
           <CardTitle>Redemption history</CardTitle>
           <CardDescription>
-            Live records from voucher_redemptions.
+            Payments that used this voucher.
           </CardDescription>
         </CardHeader>
         <CardContent className="px-0">

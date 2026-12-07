@@ -1,14 +1,5 @@
 import Link from "next/link"
-import {
-  CalendarClock,
-  CreditCard,
-  DollarSign,
-  Dumbbell,
-  Pencil,
-  Phone,
-  SearchX,
-  UserRound,
-} from "lucide-react"
+import { Dumbbell, Pencil, SearchX, UserRound } from "lucide-react"
 
 import {
   getMemberDetailData,
@@ -18,7 +9,7 @@ import {
 import { cancelMemberPlan } from "@/app/(main)/members/actions"
 import { DeleteConfirmationButton } from "@/components/DeleteConfirmationButton"
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import { StatusBadge } from "@/components/StatusBadge"
 import { getScheduleSessionStatus } from "@/lib/features/shared/schedule/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -188,9 +179,29 @@ export async function OwnerMemberDetailPage({
   return (
     <PageShell
       backHref="/members"
+      backLabel="Back to members"
       eyebrow={viewerLabel}
       title={member?.name ?? "Member detail"}
       description="Review contact details, subscription history, payments, and PT sessions."
+      actions={
+        member && (showSessionsLink || canEdit) ? (
+          <>
+            {showSessionsLink ? (
+              <Button asChild>
+                <Link href={`/members/${member.id}/sessions`}>View sessions</Link>
+              </Button>
+            ) : null}
+            {canEdit ? (
+              <Button asChild variant="outline">
+                <Link href={`/members/${member.id}/edit`}>
+                  <Pencil data-icon="inline-start" />
+                  Edit member
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        ) : undefined
+      }
     >
       {loadError ? (
         <Alert variant="destructive">
@@ -201,36 +212,14 @@ export async function OwnerMemberDetailPage({
 
       {member ? (
         <>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard
-              title="Subscriptions"
-              value={member.subscriptions.length}
-              description={`${activeSubscriptions} active subscriptions`}
-              icon={CreditCard}
-            />
-            <SummaryCard
-              title="Paid revenue"
-              value={currencyFormatter.format(paidRevenue)}
-              description="Paid membership payments"
-              icon={DollarSign}
-            />
-            <SummaryCard
-              title="PT sessions"
-              value={member.sessions.length}
-              description="Generated training sessions"
-              icon={Dumbbell}
-            />
-            <SummaryCard
-              title="Joined"
-              value={formatDate(
+          <MetricStrip label="Member activity summary" items={[{ label: "Subscriptions", value: member.subscriptions.length, description: `${activeSubscriptions} active subscriptions` },
+{ label: "Paid revenue", value: currencyFormatter.format(paidRevenue), description: "Paid membership payments" },
+{ label: "PT sessions", value: member.sessions.length, description: "Generated training sessions" },
+{ label: "Joined", value: formatDate(
                 currentSubscription?.createdAt ?? member.createdAt
-              )}
-              description="Earliest available record"
-              icon={CalendarClock}
-            />
-          </div>
+              ), description: "Earliest available record" }]} />
 
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="grid items-start gap-4 xl:has-[>:nth-child(2)]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <Card>
               <CardHeader className="border-b">
                 <div className="flex items-center gap-4">
@@ -286,43 +275,15 @@ export async function OwnerMemberDetailPage({
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Phone className="size-5 text-muted-foreground" />
-                  Contact summary
-                </CardTitle>
-                <CardDescription>
-                  Contact details for support and staff lookup.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-3 text-sm">
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Name</span>
-                  <span className="text-right font-medium">{member.name}</span>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Phone</span>
-                  <span className="text-right">
-                    {member.phone ?? "Not recorded"}
-                  </span>
-                </div>
-                {showSessionsLink ? (
-                  <Button asChild className="mt-2">
-                    <Link href={`/members/${member.id}/sessions`}>
-                      View sessions
-                    </Link>
-                  </Button>
-                ) : null}
-                {canEdit ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/members/${member.id}/edit`}>
-                      <Pencil data-icon="inline-start" />
-                      Edit
-                    </Link>
-                  </Button>
-                ) : null}
-                {canCancelCurrentPlan ? (
+            {canCancelCurrentPlan ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Manage membership</CardTitle>
+                  <CardDescription>
+                    Review the effects before cancelling the member&apos;s plan.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
                   <DeleteConfirmationButton
                     action={cancelMemberPlan}
                     confirmLabel="Cancel plan"
@@ -333,9 +294,9 @@ export async function OwnerMemberDetailPage({
                     successMessage="Plan cancelled"
                     title="Cancel member plan?"
                   />
-                ) : null}
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            ) : null}
           </div>
 
           <Card className="gap-0 overflow-hidden py-0">
@@ -347,7 +308,7 @@ export async function OwnerMemberDetailPage({
             </CardHeader>
             <CardContent className="px-0">
               {member.subscriptions.length ? (
-                <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+                <Table scrollLabel="Member subscription history" aria-label="Member subscription history" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
                   <TableHeader className="bg-muted/40">
                     <TableRow>
                       <TableHead className="h-12 pl-6">Plan</TableHead>
@@ -415,7 +376,7 @@ export async function OwnerMemberDetailPage({
             </CardHeader>
             <CardContent className="px-0">
               {member.sessions.length ? (
-                <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+                <Table scrollLabel="Member payments" aria-label="Member payments" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
                   <TableHeader className="bg-muted/40">
                     <TableRow>
                       <TableHead className="h-12 pl-6">Session</TableHead>

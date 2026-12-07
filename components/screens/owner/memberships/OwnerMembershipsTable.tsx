@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
-import { Archive, Check, CirclePlus, PackageCheck, Pencil, Search } from "lucide-react"
+import { Archive, CirclePlus, PackageCheck, Pencil, Search } from "lucide-react"
 
 import {
   archiveMembershipPackage,
@@ -21,14 +21,11 @@ import {
   TableMonthFilter,
   type TableMonthFilterOption,
 } from "@/components/TableMonthFilter"
-import { Badge } from "@/components/ui/badge"
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import {
   Empty,
@@ -37,9 +34,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import {
   InputGroup,
   InputGroupAddon,
@@ -250,43 +245,53 @@ export function OwnerMembershipsTable({
   const revenueSortValue =
     sort === "revenue_desc" || sort === "revenue_asc" ? sort : "revenue_desc"
   const membersHeaderLabel = canManage ? "Active members" : "Members"
-  const totalColSpan =
-    (canManage ? 8 : 7) + (showFacilityColumn ? 1 : 0)
+  const needsWideTable = canManage || showFacilityColumn
+  const resultCount = sortedPlans.length
+  const countLabel =
+    resultCount === plans.length
+      ? resultCount
+      : `${resultCount} of ${plans.length}`
 
   return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <CardHeader className="border-b py-4">
-        <CardTitle>Membership plans</CardTitle>
-        <CardDescription>
-          Showing {sortedPlans.length} of {plans.length} membership plans.
-        </CardDescription>
-        <CardAction className="flex items-center gap-2">
-          <Badge variant="secondary">{plans.length} plans</Badge>
-          {canManage ? (
-            <TableActionButton asChild tone="create">
-              <Link href="/memberships/create">
-                <CirclePlus data-icon="inline-start" />
-                Create membership
-              </Link>
-            </TableActionButton>
-          ) : null}
-        </CardAction>
+    <Card className="min-w-0 gap-0 py-0">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div>
+          <h2 id="membership-plans-heading" className="text-base font-semibold">
+            Membership plans
+          </h2>
+          <CardDescription aria-live="polite">
+            {countLabel} {plans.length === 1 ? "plan" : "plans"}
+          </CardDescription>
+        </div>
+        {canManage ? (
+          <TableActionButton asChild tone="create">
+            <Link href="/memberships/create">
+              <CirclePlus data-icon="inline-start" />
+              Create plan
+            </Link>
+          </TableActionButton>
+        ) : null}
       </CardHeader>
-      <CardContent className="px-0">
-        <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-          <InputGroup className="w-full lg:w-96">
+      <CardContent className="@container/plans px-0">
+        <div
+          aria-label="Membership plan filters"
+          className="flex flex-col gap-2 border-b px-4 pb-4 lg:flex-row lg:items-center lg:justify-between"
+          role="group"
+        >
+          <InputGroup className="h-9 w-full lg:max-w-80">
             <InputGroupInput
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search membership plans..."
+              placeholder="Search plans"
               aria-label="Search membership plans"
             />
             <InputGroupAddon>
               <Search aria-hidden="true" />
             </InputGroupAddon>
           </InputGroup>
-          {onMonthFilterChange || onFacilityFilterChange ? (
-            <div className="flex items-center gap-2">
+          {onMonthFilterChange ||
+          (showFacilityColumn && onFacilityFilterChange) ? (
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               {showFacilityColumn && onFacilityFilterChange ? (
                 <Select
                   value={facilityFilter}
@@ -294,7 +299,7 @@ export function OwnerMembershipsTable({
                 >
                   <SelectTrigger
                     aria-label="Filter by facility"
-                    className="h-9 w-full sm:w-48"
+                    className="h-9 min-w-0 flex-1 basis-32 sm:w-44 sm:flex-none"
                   >
                     <SelectValue placeholder="All facilities" />
                   </SelectTrigger>
@@ -315,20 +320,33 @@ export function OwnerMembershipsTable({
                   options={monthFilterOptions}
                   onValueChange={onMonthFilterChange}
                   label="Filter membership stats by month"
+                  className="min-w-0 flex-1 basis-32 sm:flex-none"
                 />
               ) : null}
             </div>
           ) : null}
         </div>
-        <Table
+        <p
           className={cn(
-            "table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal",
-            canManage || showFacilityColumn ? "min-w-[1080px]" : "w-full"
+            "px-4 py-2 text-xs text-muted-foreground",
+            needsWideTable
+              ? "@min-[55rem]/plans:hidden"
+              : "@min-[44rem]/plans:hidden"
+          )}
+        >
+          Scroll horizontally to see all columns.
+        </p>
+        <Table
+          aria-labelledby="membership-plans-heading"
+          scrollLabel="Membership plan table"
+          className={cn(
+            "table-auto [&_th_button:focus-visible]:outline-2 [&_th_button:focus-visible]:outline-offset-2 [&_th_button:focus-visible]:outline-ring",
+            needsWideTable ? "min-w-[55rem]" : "min-w-[44rem]"
           )}
         >
           <TableHeader className="bg-muted/40">
             <TableRow>
-              <TableHead className="h-12 pl-6">
+              <TableHead className="pl-4">
                 <OwnerTableHeaderSelect
                   label="Plan"
                   value={planSortValue}
@@ -336,18 +354,17 @@ export function OwnerMembershipsTable({
                   onValueChange={setSort}
                 />
               </TableHead>
-              {showFacilityColumn ? (
-                <TableHead className="h-12">Facility</TableHead>
-              ) : null}
-              <TableHead className="h-12">
+              {showFacilityColumn ? <TableHead>Facility</TableHead> : null}
+              <TableHead>
                 <OwnerTableHeaderSelect
                   label="Price"
                   value={priceSortValue}
                   options={priceSortOptions}
                   onValueChange={setSort}
+                  className="ml-auto"
                 />
               </TableHead>
-              <TableHead className="h-12">
+              <TableHead>
                 <OwnerTableHeaderSelect
                   label="Term"
                   value={termSortValue}
@@ -355,7 +372,7 @@ export function OwnerMembershipsTable({
                   onValueChange={setSort}
                 />
               </TableHead>
-              <TableHead className="h-12">
+              <TableHead>
                 <OwnerTableHeaderSelect
                   label="Status"
                   value={statusFilter}
@@ -363,162 +380,156 @@ export function OwnerMembershipsTable({
                   onValueChange={setStatusFilter}
                 />
               </TableHead>
-              <TableHead className="h-12">Features</TableHead>
-              <TableHead className="h-12 px-4">
+              <TableHead>Features</TableHead>
+              <TableHead>
                 <OwnerTableHeaderSelect
                   label={membersHeaderLabel}
                   value={membersSortValue}
                   options={membersSortOptions}
                   onValueChange={setSort}
+                  className="ml-auto"
                 />
               </TableHead>
-              <TableHead className="h-12 px-4">
+              <TableHead className={canManage ? undefined : "pr-4"}>
                 <OwnerTableHeaderSelect
                   label="Revenue"
                   value={revenueSortValue}
                   options={revenueSortOptions}
                   onValueChange={setSort}
+                  className="ml-auto"
                 />
               </TableHead>
               {canManage ? (
-                <TableHead className="h-12 w-[10%] text-center">
+                <TableHead className="w-14">
                   <span className="sr-only">Actions</span>
                 </TableHead>
               ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sortedPlans.length ? (
-              sortedPlans.map((plan) => (
-                <TableRow
-                  key={plan.id}
-                  aria-hidden={optimisticDeletedPlanIds.includes(plan.id)}
+            {sortedPlans.map((plan) => (
+              <TableRow
+                key={plan.id}
+                aria-hidden={optimisticDeletedPlanIds.includes(plan.id)}
+                className={cn(
+                  "h-14",
+                  optimisticDeletedPlanIds.includes(plan.id) && "hidden"
+                )}
+              >
+                <TableCell className="w-[24%] min-w-40 py-3 pl-4 whitespace-normal">
+                  <div className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1 size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: plan.color }}
+                    />
+                    <div className="min-w-0">
+                      <p className="leading-5 font-semibold wrap-anywhere">
+                        {plan.name}
+                      </p>
+                      <p className="wrap-anywhere text-muted-foreground">
+                        {plan.description}
+                      </p>
+                    </div>
+                  </div>
+                </TableCell>
+                {showFacilityColumn ? (
+                  <TableCell className="max-w-36 wrap-anywhere whitespace-normal text-muted-foreground">
+                    {plan.facilityName}
+                  </TableCell>
+                ) : null}
+                <TableCell className="text-right font-medium tabular-nums">
+                  {plan.priceLabel}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground">
+                  {plan.termLabel}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <StatusBadge status={plan.status} showDot />
+                </TableCell>
+                <TableCell className="w-[22%] min-w-28 whitespace-normal">
+                  {plan.features.length ? (
+                    <ul className="flex list-disc flex-col gap-0.5 pl-4 wrap-anywhere text-muted-foreground">
+                      {plan.features.map((feature) => (
+                        <li key={feature}>{feature}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">
+                      No listed features
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {plan.activeMembers.toLocaleString("en-US")}
+                </TableCell>
+                <TableCell
                   className={cn(
-                    "h-[4.5rem]",
-                    optimisticDeletedPlanIds.includes(plan.id) && "hidden"
+                    "text-right tabular-nums",
+                    !canManage && "pr-4"
                   )}
                 >
-                  <TableCell className="pl-6">
-                    <div className="flex items-start gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="mt-1 size-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: plan.color }}
-                      />
-                      <div className="min-w-0">
-                        <p className="leading-5 font-semibold break-words">
-                          {plan.name}
-                        </p>
-                        <p className="text-sm break-words text-muted-foreground">
-                          {plan.description}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  {showFacilityColumn ? (
-                    <TableCell className="text-sm text-muted-foreground">
-                      {plan.facilityName}
-                    </TableCell>
-                  ) : null}
-                  <TableCell className="font-heading text-lg font-semibold whitespace-nowrap tabular-nums">
-                    {plan.priceLabel}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {plan.termLabel}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <StatusBadge status={plan.status} showDot />
-                  </TableCell>
-                  <TableCell>
-                    {plan.features.length ? (
-                      <div className="flex flex-col gap-1.5">
-                        {plan.features.map((feature) => (
-                          <div key={feature} className="flex items-start gap-2">
-                            <Check
-                              aria-hidden="true"
-                              className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                            />
-                            <span className="text-sm break-words text-muted-foreground">
-                              {feature}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">
-                        No listed features
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 font-mono font-medium whitespace-nowrap tabular-nums">
-                    {plan.activeMembers.toLocaleString("en-US")}
-                  </TableCell>
-                  <TableCell className="px-4 font-mono font-medium whitespace-nowrap tabular-nums">
-                    {plan.revenueLabel}
-                  </TableCell>
-                  {canManage ? (
-                    <TableCell className="w-[10%] text-center">
-                      <TableRowActions
-                        label={`Open actions for ${plan.name}`}
-                        deleteAction={{
-                          action: deleteMembershipPackage,
-                          description: `Delete ${plan.name}? This permanently removes the plan and its room access. Plans with subscription history must be archived instead.`,
-                          inputName: "packageId",
-                          inputValue: plan.id,
-                          onDeleteSuccess: () => commitPlanDeletion(plan.id),
-                          onOptimisticDelete: () => markPlanDeleted(plan.id),
-                          successMessage: "Membership plan deleted",
-                          title: "Delete membership plan?",
-                        }}
-                      >
-                        <DropdownMenuItem asChild>
-                          <Link href={`/memberships/edit?planId=${plan.id}`}>
-                            <Pencil data-icon="inline-start" />
-                            Edit
-                          </Link>
-                        </DropdownMenuItem>
-                        {plan.status !== "archived" ? (
-                          <DropdownMenuItem
-                            disabled={isPending}
-                            onSelect={(e) => {
-                              e.preventDefault()
-                              startTransition(async () => {
-                                const formData = new FormData()
-                                formData.append("packageId", plan.id)
-                                await archiveMembershipPackage(formData)
-                              })
-                            }}
-                          >
-                            <Archive data-icon="inline-start" />
-                            Archive
-                          </DropdownMenuItem>
-                        ) : null}
-                      </TableRowActions>
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={totalColSpan} className="h-64">
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <PackageCheck />
-                      </EmptyMedia>
-                      <EmptyTitle>No membership plans found</EmptyTitle>
-                      <EmptyDescription>
-                        {plans.length
-                          ? "Try a different search term or status filter."
-                          : "Plans from the live membership_packages table will appear here."}
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
+                  {plan.revenueLabel}
                 </TableCell>
+                {canManage ? (
+                  <TableCell className="pr-4 text-right">
+                    <TableRowActions
+                      label={`Open actions for ${plan.name}`}
+                      deleteAction={{
+                        action: deleteMembershipPackage,
+                        description: `Delete ${plan.name}? This permanently removes the plan and its room access. Plans with subscription history must be archived instead.`,
+                        inputName: "packageId",
+                        inputValue: plan.id,
+                        onDeleteSuccess: () => commitPlanDeletion(plan.id),
+                        onOptimisticDelete: () => markPlanDeleted(plan.id),
+                        successMessage: "Membership plan deleted",
+                        title: "Delete membership plan?",
+                      }}
+                    >
+                      <DropdownMenuItem asChild>
+                        <Link href={`/memberships/edit?planId=${plan.id}`}>
+                          <Pencil data-icon="inline-start" />
+                          Edit
+                        </Link>
+                      </DropdownMenuItem>
+                      {plan.status !== "archived" ? (
+                        <DropdownMenuItem
+                          disabled={isPending}
+                          onSelect={(e) => {
+                            e.preventDefault()
+                            startTransition(async () => {
+                              const formData = new FormData()
+                              formData.append("packageId", plan.id)
+                              await archiveMembershipPackage(formData)
+                            })
+                          }}
+                        >
+                          <Archive data-icon="inline-start" />
+                          Archive
+                        </DropdownMenuItem>
+                      ) : null}
+                    </TableRowActions>
+                  </TableCell>
+                ) : null}
               </TableRow>
-            )}
+            ))}
           </TableBody>
         </Table>
+        {!resultCount ? (
+          <Empty className="min-h-48">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <PackageCheck />
+              </EmptyMedia>
+              <EmptyTitle>No membership plans found</EmptyTitle>
+              {plans.length ? (
+                <EmptyDescription>
+                  Try another search or change the status filter.
+                </EmptyDescription>
+              ) : null}
+            </EmptyHeader>
+          </Empty>
+        ) : null}
       </CardContent>
     </Card>
   )

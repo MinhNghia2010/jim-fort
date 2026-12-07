@@ -1,11 +1,5 @@
 import { StatusBadge } from "@/components/StatusBadge"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 
 import type { MemberSubscriptionRow } from "@/lib/features/member/subscriptions/detail-data"
 
@@ -18,37 +12,31 @@ export function MemberSubscriptionStatusCard({
 }: MemberSubscriptionStatusCardProps) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Current status</CardTitle>
-        <CardDescription>
-          {subscription.gym_facilities?.name ?? "Jim Fort"}
-        </CardDescription>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b">
+        <h2 className="font-heading text-lg font-semibold">Plan details</h2>
+        <StatusBadge status={subscription.status} showDot />
       </CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-4">
-        <div>
-          <p className="text-xs text-muted-foreground">Status</p>
-          <StatusBadge status={subscription.status} showDot />
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">Facility</p>
-          <p className="font-medium">
-            {subscription.gym_facilities?.name ?? "Jim Fort"}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">Plan type</p>
-          <p className="font-medium">
-            {subscription.has_pt_snapshot ? "PT package" : "Access package"}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">Sessions</p>
-          <p className="font-medium">
-            {subscription.has_pt_snapshot
-              ? (subscription.session_count_snapshot ?? "Not set")
-              : "Access only"}
-          </p>
-        </div>
+      <CardContent>
+        <dl className="grid grid-cols-2 gap-4">
+          <div>
+            <dt className="text-xs text-muted-foreground">Plan type</dt>
+            <dd className="font-medium">
+              {subscription.has_pt_snapshot
+                ? "Personal training"
+                : "Gym access"}
+            </dd>
+          </div>
+          {subscription.has_pt_snapshot ? (
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                Training sessions
+              </dt>
+              <dd className="font-medium">
+                {subscription.session_count_snapshot ?? "Not set"}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
       </CardContent>
     </Card>
   )

@@ -1,17 +1,11 @@
 import Link from "next/link"
-import { Dumbbell, UserRound } from "lucide-react"
+import { Building2, Dumbbell, UserRound } from "lucide-react"
 
 import { PageShell } from "@/components/PageShell"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -43,12 +37,18 @@ export async function MemberTrainersPage() {
     .order("created_at", { ascending: true })
 
   const trainers = (data ?? []) as unknown as FacilityPtRow[]
+  const trainersByFacility = new Map<string, FacilityPtRow[]>()
+
+  for (const trainer of trainers) {
+    const facilityTrainers = trainersByFacility.get(trainer.facility_id) ?? []
+    facilityTrainers.push(trainer)
+    trainersByFacility.set(trainer.facility_id, facilityTrainers)
+  }
 
   return (
     <PageShell
-      eyebrow="Member"
       title="Trainers"
-      description="Personal trainers available in facilities where you have membership history."
+      description="Find personal trainers at the gyms where you’ve had a membership."
     >
       {error ? (
         <Alert variant="destructive">
@@ -58,55 +58,84 @@ export async function MemberTrainersPage() {
       ) : null}
 
       {trainers.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {trainers.map((trainer) => (
-            <Card key={`${trainer.facility_id}-${trainer.pt_id}`}>
-              <CardHeader>
-                <div className="flex items-start gap-3">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <UserRound className="size-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <CardTitle className="truncate">
-                      {trainer.users?.full_name ?? "Trainer"}
-                    </CardTitle>
-                    <CardDescription className="truncate">
-                      {trainer.gym_facilities?.name ?? "Facility trainer"}
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="grid gap-4">
-                <div className="flex flex-wrap gap-2">
-                  <Badge variant="secondary">Personal trainer</Badge>
-                  {trainer.users?.phone ? (
-                    <Badge variant="outline">{trainer.users.phone}</Badge>
-                  ) : null}
-                </div>
-                <Button asChild variant="outline">
-                  <Link href={`/trainers/${trainer.pt_id}`}>View trainer</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          {Array.from(trainersByFacility.entries()).map(
+            ([facilityId, facilityTrainers]) => (
+              <Card key={facilityId} className="gap-0 py-0">
+                <CardHeader>
+                  <h2 className="flex items-center gap-2 py-4 font-heading text-lg font-semibold wrap-break-word">
+                    <Building2
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
+                    {facilityTrainers[0]?.gym_facilities?.name ??
+                      "Gym facility"}
+                  </h2>
+                </CardHeader>
+                <CardContent className="px-0">
+                  <ul className="divide-y divide-border border-t">
+                    {facilityTrainers.map((trainer) => {
+                      const trainerName = trainer.users?.full_name ?? "Trainer"
+
+                      return (
+                        <li
+                          key={trainer.pt_id}
+                          className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3"
+                        >
+                          <Avatar size="lg">
+                            {trainer.users?.avatar_url ? (
+                              <AvatarImage
+                                src={trainer.users.avatar_url}
+                                alt=""
+                              />
+                            ) : null}
+                            <AvatarFallback>
+                              <UserRound
+                                aria-hidden="true"
+                                className="size-4"
+                              />
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold wrap-break-word">
+                              {trainerName}
+                            </p>
+                            {trainer.users?.phone ? (
+                              <p className="text-xs wrap-break-word text-muted-foreground">
+                                {trainer.users.phone}
+                              </p>
+                            ) : null}
+                          </div>
+                          <Button asChild variant="outline" size="sm">
+                            <Link
+                              href={`/trainers/${trainer.pt_id}`}
+                              aria-label={`View trainer ${trainerName}`}
+                            >
+                              View trainer
+                            </Link>
+                          </Button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </CardContent>
+              </Card>
+            )
+          )}
         </div>
-      ) : (
-        <Card>
-          <CardContent>
-            <Empty className="min-h-64">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Dumbbell />
-                </EmptyMedia>
-                <EmptyTitle>No trainers available yet</EmptyTitle>
-                <EmptyDescription>
-                  Trainers appear after your facility assigns PT users.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </CardContent>
-        </Card>
-      )}
+      ) : !error ? (
+        <Empty className="border bg-card">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Dumbbell />
+            </EmptyMedia>
+            <EmptyTitle>No trainers available yet</EmptyTitle>
+            <EmptyDescription>
+              Trainers appear once your gym adds them to its roster.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : null}
     </PageShell>
   )
 }

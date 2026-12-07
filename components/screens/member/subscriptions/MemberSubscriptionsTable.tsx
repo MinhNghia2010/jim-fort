@@ -1,11 +1,11 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { ClipboardList, Search } from "lucide-react"
 
 import { cancelPendingSubscriptionFromTable } from "@/app/(main)/member-actions"
 import { StatusBadge } from "@/components/StatusBadge"
-import { OwnerTableHeaderSelect } from "@/components/screens/owner/OwnerTableHeaderSelect"
 import { TableRowActions } from "@/components/TableRowActions"
 import {
   ALL_MONTHS_VALUE,
@@ -17,16 +17,11 @@ import {
   TablePagination,
   TABLE_ROWS_PER_PAGE,
 } from "@/components/TablePagination"
-import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -38,13 +33,13 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 export type MemberSubscriptionStatus =
   | "pending_pt_setup"
@@ -69,7 +64,7 @@ interface MemberSubscriptionsTableProps {
 }
 
 const statusFilters = [
-  { value: "all", label: "Status: All" },
+  { value: "all", label: "All statuses" },
   { value: "active", label: "Active" },
   { value: "pending", label: "Pending" },
   { value: "expired", label: "Expired" },
@@ -78,37 +73,20 @@ const statusFilters = [
 
 type StatusFilter = (typeof statusFilters)[number]["value"]
 
-const planSortOptions = [
-  { value: "plan_asc", label: "A-Z" },
-  { value: "plan_desc", label: "Z-A" },
-] as const
-
-const facilitySortOptions = [
-  { value: "facility_asc", label: "A-Z" },
-  { value: "facility_desc", label: "Z-A" },
-] as const
-
-const typeSortOptions = [
+const sortOptions = [
+  { value: "created_desc", label: "Newest first" },
+  { value: "created_asc", label: "Oldest first" },
+  { value: "plan_asc", label: "Plan A–Z" },
+  { value: "plan_desc", label: "Plan Z–A" },
+  { value: "facility_asc", label: "Facility A–Z" },
+  { value: "facility_desc", label: "Facility Z–A" },
   { value: "type_access", label: "Access first" },
   { value: "type_pt", label: "PT first" },
+  { value: "amount_desc", label: "Highest amount" },
+  { value: "amount_asc", label: "Lowest amount" },
 ] as const
 
-const createdSortOptions = [
-  { value: "created_desc", label: "Latest" },
-  { value: "created_asc", label: "Oldest" },
-] as const
-
-const amountSortOptions = [
-  { value: "amount_desc", label: "High-Low" },
-  { value: "amount_asc", label: "Low-High" },
-] as const
-
-type SubscriptionSort =
-  | (typeof planSortOptions)[number]["value"]
-  | (typeof facilitySortOptions)[number]["value"]
-  | (typeof typeSortOptions)[number]["value"]
-  | (typeof createdSortOptions)[number]["value"]
-  | (typeof amountSortOptions)[number]["value"]
+type SubscriptionSort = (typeof sortOptions)[number]["value"]
 
 const statusLabels: Record<MemberSubscriptionStatus, string> = {
   pending_pt_setup: "Pending PT setup",
@@ -133,7 +111,6 @@ const appTimeZone = "Asia/Ho_Chi_Minh"
 const currencyFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
-  maximumFractionDigits: 0,
 })
 
 function compareText(first: string, second: string) {
@@ -256,16 +233,6 @@ export function MemberSubscriptionsTable({
     startIndex + TABLE_ROWS_PER_PAGE,
     sortedSubscriptions.length
   )
-  const planSortValue =
-    sort === "plan_desc" || sort === "plan_asc" ? sort : "plan_asc"
-  const facilitySortValue =
-    sort === "facility_desc" || sort === "facility_asc" ? sort : "facility_asc"
-  const typeSortValue =
-    sort === "type_pt" || sort === "type_access" ? sort : "type_access"
-  const createdSortValue =
-    sort === "created_asc" || sort === "created_desc" ? sort : "created_desc"
-  const amountSortValue =
-    sort === "amount_asc" || sort === "amount_desc" ? sort : "amount_desc"
 
   function handleSearchChange(value: string) {
     setSearch(value)
@@ -287,123 +254,128 @@ export function MemberSubscriptionsTable({
     setCurrentPage(1)
   }
 
+  if (!subscriptions.length) {
+    return (
+      <Empty className="border bg-card">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ClipboardList />
+          </EmptyMedia>
+          <EmptyTitle>No subscriptions yet</EmptyTitle>
+          <EmptyDescription>
+            Choose a plan to start your membership.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button asChild>
+            <Link href="/memberships">Browse membership plans</Link>
+          </Button>
+        </EmptyContent>
+      </Empty>
+    )
+  }
+
   return (
     <Card className="gap-0 overflow-hidden py-0">
-      <CardHeader className="border-b py-4">
-        <CardTitle>Subscription directory</CardTitle>
-        <CardDescription>
-          Showing {paginatedSubscriptions.length} of{" "}
-          {sortedSubscriptions.length} subscriptions
-        </CardDescription>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2 py-3.5">
+        <h2 className="font-heading text-lg font-semibold">
+          Subscription history
+        </h2>
+        <Button asChild variant="link" className="px-0">
+          <Link href="/memberships">Browse plans</Link>
+        </Button>
       </CardHeader>
       <CardContent className="px-0">
-        <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-          <InputGroup className="w-full lg:w-96">
+        <div className="grid grid-cols-2 gap-2 border-y px-4 py-3 sm:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+          <InputGroup className="col-span-full h-9 xl:col-span-1">
             <InputGroupAddon>
               <Search aria-hidden="true" />
             </InputGroupAddon>
             <InputGroupInput
               value={search}
               onChange={(event) => handleSearchChange(event.target.value)}
-              placeholder="Search by plan, facility, status..."
+              placeholder="Search subscriptions"
               aria-label="Search subscriptions"
             />
           </InputGroup>
+          <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
+            <SelectTrigger
+              className="h-9 w-full"
+              aria-label="Filter by subscription status"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {statusFilters.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           <TableMonthFilter
+            className="w-full sm:w-full"
             value={monthFilter}
             options={monthFilterOptions}
             onValueChange={handleMonthFilterChange}
             label="Filter subscriptions by created month"
           />
+          <Select value={sort} onValueChange={handleSortChange}>
+            <SelectTrigger
+              className="col-span-full h-9 w-full sm:col-span-1"
+              aria-label="Sort subscriptions"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {sortOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
 
-        <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
-          <TableHeader className="bg-muted/40">
-            <TableRow>
-              <TableHead className="h-12 pl-6">
-                <OwnerTableHeaderSelect
-                  label="Plan"
-                  value={planSortValue}
-                  options={planSortOptions}
-                  onValueChange={handleSortChange}
-                />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
-                  label="Facility"
-                  value={facilitySortValue}
-                  options={facilitySortOptions}
-                  onValueChange={handleSortChange}
-                />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
-                  label="Type"
-                  value={typeSortValue}
-                  options={typeSortOptions}
-                  onValueChange={handleSortChange}
-                />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
-                  label="Created"
-                  value={createdSortValue}
-                  options={createdSortOptions}
-                  onValueChange={handleSortChange}
-                />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
-                  label="Status"
-                  value={statusFilter}
-                  options={statusFilters}
-                  onValueChange={handleStatusFilterChange}
-                />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
-                  label="Amount"
-                  value={amountSortValue}
-                  options={amountSortOptions}
-                  onValueChange={handleSortChange}
-                />
-              </TableHead>
-              <TableHead className="h-12 w-[10%] text-center">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedSubscriptions.length ? (
-              paginatedSubscriptions.map((subscription) => (
-                <TableRow key={subscription.id} className="h-[4.5rem]">
-                  <TableCell className="pl-6">
-                    <div className="min-w-0">
-                      <p className="leading-5 font-semibold break-words">
-                        {subscription.plan}
-                      </p>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {subscription.facility}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {typeLabels[subscription.type]}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
+        {paginatedSubscriptions.length ? (
+          <ul className="divide-y divide-border">
+            {paginatedSubscriptions.map((subscription) => (
+              <li
+                key={subscription.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 lg:grid-cols-[minmax(0,1fr)_9rem_7rem_5.5rem_auto]"
+              >
+                <div className="row-start-1 min-w-0 lg:row-start-auto">
+                  <Link
+                    href={`/subscriptions/${subscription.id}`}
+                    className="font-semibold wrap-break-word hover:underline"
+                  >
+                    {subscription.plan}
+                  </Link>
+                  <p className="text-xs wrap-break-word text-muted-foreground">
+                    {subscription.facility} · {typeLabels[subscription.type]}
+                  </p>
+                </div>
+                <div className="col-start-1 row-start-2 lg:col-start-auto lg:row-start-auto">
+                  <StatusBadge status={subscription.status} showDot>
+                    {statusLabels[subscription.status]}
+                  </StatusBadge>
+                </div>
+                <p className="col-start-1 row-start-3 text-xs text-muted-foreground lg:col-start-auto lg:row-start-auto">
+                  Created{" "}
+                  <time dateTime={subscription.createdAt}>
                     {dateFormatter.format(new Date(subscription.createdAt))}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <StatusBadge status={subscription.status} showDot>
-                      {statusLabels[subscription.status]}
-                    </StatusBadge>
-                  </TableCell>
-                  <TableCell className="font-medium whitespace-nowrap tabular-nums">
-                    {currencyFormatter.format(subscription.amount)}
-                  </TableCell>
-                  <TableCell className="w-[10%] text-center">
+                  </time>
+                </p>
+                <p className="col-start-2 row-start-1 text-right font-semibold tabular-nums lg:col-start-auto lg:row-start-auto">
+                  <span className="sr-only">Amount </span>
+                  {currencyFormatter.format(subscription.amount)}
+                </p>
+                <div className="col-start-2 row-span-2 row-start-2 justify-self-end lg:col-start-auto lg:row-span-1 lg:row-start-auto">
+                  {canCancelSubscription(subscription.status) ? (
                     <TableRowActions
                       label={`Open actions for ${subscription.plan}`}
                       actions={[
@@ -412,47 +384,40 @@ export function MemberSubscriptionsTable({
                           label: "View subscription",
                         },
                       ]}
-                      deleteAction={
-                        canCancelSubscription(subscription.status)
-                          ? {
-                              action: cancelPendingSubscriptionFromTable,
-                              confirmLabel: "Cancel subscription",
-                              description: `Cancel ${subscription.plan}? This keeps the subscription record in your history, but removes it from pending checkout.`,
-                              inputName: "subscriptionId",
-                              inputValue: subscription.id,
-                              label: "Cancel",
-                              successMessage: "Subscription cancelled",
-                              title: "Cancel subscription?",
-                            }
-                          : undefined
-                      }
+                      deleteAction={{
+                        action: cancelPendingSubscriptionFromTable,
+                        confirmLabel: "Cancel subscription",
+                        description: `Cancel ${subscription.plan}? The subscription will stay in your history.`,
+                        inputName: "subscriptionId",
+                        inputValue: subscription.id,
+                        label: "Cancel",
+                        successMessage: "Subscription cancelled",
+                        title: "Cancel subscription?",
+                      }}
                     />
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={7} className="h-64">
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <ClipboardList />
-                      </EmptyMedia>
-                      <EmptyTitle>No subscriptions found</EmptyTitle>
-                      <EmptyDescription>
-                        Try a different search term or status filter.
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ClipboardList />
+              </EmptyMedia>
+              <EmptyTitle>No subscriptions found</EmptyTitle>
+              <EmptyDescription>
+                Try a different search, status, or month.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
         <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            Showing {visibleStart}-{visibleEnd} of {sortedSubscriptions.length}{" "}
-            subscriptions
+          <span aria-live="polite" aria-atomic="true">
+            {paginatedSubscriptions.length
+              ? `Showing ${visibleStart}–${visibleEnd} of ${sortedSubscriptions.length} subscriptions`
+              : "0 subscriptions"}
           </span>
           <TablePagination
             activePage={activePage}

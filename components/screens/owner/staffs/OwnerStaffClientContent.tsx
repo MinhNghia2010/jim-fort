@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { BriefcaseBusiness, UserCheck, UserCog, UserMinus } from "lucide-react"
+
 
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import {
   StaffTable,
   type StaffTableRow,
@@ -54,32 +54,10 @@ export function OwnerStaffClientContent({
       title="Staffs"
       description="Manage and track all facility staffs."
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SummaryCard
-          title="Total Staffs"
-          description={summaryScope}
-          icon={UserCog}
-          value={summaryStaffs.length}
-        />
-        <SummaryCard
-          title="Active Staffs"
-          description={summaryScope}
-          icon={UserCheck}
-          value={activeStaffs}
-        />
-        <SummaryCard
-          title="On Leave"
-          description={summaryScope}
-          icon={UserMinus}
-          value={onLeaveStaffs}
-        />
-        <SummaryCard
-          title="Staff Roles"
-          description={summaryScope}
-          icon={BriefcaseBusiness}
-          value={roles}
-        />
-      </div>
+      <MetricStrip label="Staff summary" items={[{ label: "Total Staffs", value: summaryStaffs.length, description: summaryScope },
+{ label: "Active Staffs", value: activeStaffs, description: summaryScope },
+{ label: "On Leave", value: onLeaveStaffs, description: summaryScope },
+{ label: "Staff Roles", value: roles, description: summaryScope }]} />
 
       <StaffTable
         staffs={staffs}

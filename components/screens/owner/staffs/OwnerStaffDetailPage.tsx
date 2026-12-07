@@ -1,26 +1,17 @@
 import Link from "next/link"
-import {
-  BriefcaseBusiness,
-  CalendarClock,
-  CircleDot,
-  Pencil,
-  Phone,
-  SearchX,
-  UserCog,
-} from "lucide-react"
+import { Pencil, SearchX, UserCog } from "lucide-react"
 
 import { deleteStaff } from "@/app/(main)/staffs/actions"
 import { getStaffDetailData } from "@/app/(main)/staffs/data"
 import { DeleteConfirmationButton } from "@/components/DeleteConfirmationButton"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -119,9 +110,20 @@ export async function OwnerStaffDetailPage({
   return (
     <PageShell
       backHref="/staffs"
+      backLabel="Back to staff"
       eyebrow="Staff directory"
       title={staff?.name ?? "Staff detail"}
       description="Review staff contact, role, facility assignment, and notes."
+      actions={
+        staff ? (
+          <Button asChild>
+            <Link href={`/staffs/${staff.id}/edit`}>
+              <Pencil data-icon="inline-start" />
+              Edit staff record
+            </Link>
+          </Button>
+        ) : undefined
+      }
     >
       {loadError ? (
         <Alert variant="destructive">
@@ -132,36 +134,12 @@ export async function OwnerStaffDetailPage({
 
       {staff ? (
         <>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard
-              title="Status"
-              value={statusLabels[staff.status]}
-              description="Current staff state"
-              icon={CircleDot}
-            />
-            <SummaryCard
-              title="Role"
-              value={staff.role ?? "Staff"}
-              description={
-                staff.kind === "login_user"
+          <MetricStrip label="Staff details" items={[{ label: "Status", value: statusLabels[staff.status], description: "Current staff state" },
+{ label: "Role", value: staff.role ?? "Staff", description: staff.kind === "login_user"
                   ? "Login account role"
-                  : "Directory staff role"
-              }
-              icon={BriefcaseBusiness}
-            />
-            <SummaryCard
-              title="Phone"
-              value={staff.phone ?? "Not recorded"}
-              description="Contact number"
-              icon={Phone}
-            />
-            <SummaryCard
-              title="Hired"
-              value={staff.hiredAt ? formatDate(staff.hiredAt) : "N/A"}
-              description="Employment start date"
-              icon={CalendarClock}
-            />
-          </div>
+                  : "Directory staff role" },
+{ label: "Phone", value: staff.phone ?? "Not recorded", description: "Contact number" },
+{ label: "Hired", value: staff.hiredAt ? formatDate(staff.hiredAt) : "N/A", description: "Employment start date" }]} />
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card>
@@ -180,14 +158,8 @@ export async function OwnerStaffDetailPage({
                     </CardDescription>
                   </div>
                 </div>
-                <CardAction className="flex items-center gap-2">
-                  <Button asChild size="sm">
-                    <Link href={`/staffs/${staff.id}/edit`}>
-                      <Pencil data-icon="inline-start" />
-                      Edit
-                    </Link>
-                  </Button>
-                  {canDelete ? (
+                {canDelete ? (
+                  <div className="mt-2">
                     <DeleteConfirmationButton
                       action={deleteStaff}
                       description={`Delete ${staff.name}? Directory records are removed permanently. Login accounts are deleted only when they have no protected operational history.`}
@@ -197,8 +169,8 @@ export async function OwnerStaffDetailPage({
                       successMessage="Staff deleted"
                       title="Delete staff record?"
                     />
-                  ) : null}
-                </CardAction>
+                  </div>
+                ) : null}
               </CardHeader>
               <CardContent className="grid gap-5">
                 <div className="grid gap-4 sm:grid-cols-2">

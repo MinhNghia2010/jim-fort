@@ -53,7 +53,7 @@ export function PtActionForm({
   }, [pending, state.error, successMessage])
 
   return (
-    <form action={formAction} className="grid gap-3">
+    <form action={formAction} className="grid gap-5">
       {children}
       {state.error ? (
         <Alert variant="destructive">
@@ -61,7 +61,12 @@ export function PtActionForm({
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       ) : null}
-      <Button type="submit" disabled={pending}>
+      <Button
+        type="submit"
+        size="lg"
+        className="min-h-10 sm:justify-self-start"
+        disabled={pending}
+      >
         {pending ? (
           <>
             <Loader2 data-icon="inline-start" className="animate-spin" />

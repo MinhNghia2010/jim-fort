@@ -1,29 +1,14 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import {
-  CalendarClock,
-  Mail,
-  Phone,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react"
 
 import { getCurrentProfileData } from "@/app/(main)/profile/[username]/data"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
-import { SummaryCard } from "@/components/SummaryCard"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 
 interface ProfilePageContentProps {
   roleLabel: string
@@ -56,22 +41,14 @@ function getInitials(name: string) {
 function DetailRow({
   label,
   value,
-  icon: Icon,
 }: {
   label: string
   value: string
-  icon: typeof UserRound
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <Icon
-        aria-hidden="true"
-        className="mt-0.5 size-4 text-muted-foreground"
-      />
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="text-sm break-words">{value}</p>
-      </div>
+    <div className="grid min-w-0 gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="font-medium wrap-anywhere">{value}</dd>
     </div>
   )
 }
@@ -84,114 +61,54 @@ export async function ProfilePageContent({
 
   return (
     <PageShell
-      eyebrow={roleLabel}
       title="Profile"
-      description="View your account identity and contact details."
+      description="Your contact details and workspace account."
+      actions={
+        <Button asChild>
+          <Link href={`/profile/${profile.username}/edit`}>Edit profile</Link>
+        </Button>
+      }
     >
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Role"
-          value={roleLabel}
-          description="Current workspace access"
-          icon={ShieldCheck}
-        />
-        <SummaryCard
-          title="Email"
-          value={profile.email}
-          description="Sign-in address"
-          icon={Mail}
-        />
-        <SummaryCard
-          title="Phone"
-          value={profile.phone ?? "Not recorded"}
-          description="Profile contact number"
-          icon={Phone}
-        />
-        <SummaryCard
-          title="Updated"
-          value={formatDate(profile.updatedAt)}
-          description="Latest profile change"
-          icon={CalendarClock}
-        />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Card>
-          <CardHeader className="border-b">
-            <div className="flex items-center gap-4">
-              <Avatar className="size-16">
-                {profile.avatarUrl ? (
-                  <AvatarImage src={profile.avatarUrl} alt={profile.name} />
-                ) : null}
-                <AvatarFallback>{getInitials(profile.name)}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <CardTitle className="break-words">{profile.name}</CardTitle>
-                <CardDescription className="break-words">
-                  @{profile.username}
-                </CardDescription>
-              </div>
+      <div
+        className={cn(
+          "grid items-start gap-4",
+          children
+            ? "xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+            : "max-w-3xl"
+        )}
+      >
+        <Card className="gap-0">
+          <CardHeader className="flex flex-wrap items-center gap-4 border-b">
+            <Avatar size="lg" aria-hidden="true">
+              {profile.avatarUrl ? (
+                <AvatarImage src={profile.avatarUrl} alt="" />
+              ) : null}
+              <AvatarFallback>{getInitials(profile.name)}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl leading-tight font-semibold wrap-anywhere">
+                {profile.name}
+              </h2>
+              <p className="wrap-anywhere text-muted-foreground">
+                @{profile.username}
+              </p>
             </div>
-            <CardAction>
-              <Button asChild size="sm">
-                <Link href={`/profile/${profile.username}/edit`}>
-                  Edit Profile
-                </Link>
-              </Button>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="grid gap-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <DetailRow
-                icon={UserRound}
-                label="Full name"
-                value={profile.name}
-              />
-              <DetailRow icon={Mail} label="Email" value={profile.email} />
-              <DetailRow
-                icon={Phone}
-                label="Phone"
-                value={profile.phone ?? "Not recorded"}
-              />
-              <DetailRow icon={ShieldCheck} label="Role" value={roleLabel} />
-            </div>
-            <Separator />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <DetailRow
-                icon={CalendarClock}
-                label="Profile created"
-                value={formatDate(profile.createdAt)}
-              />
-              <DetailRow
-                icon={CalendarClock}
-                label="Last updated"
-                value={formatDate(profile.updatedAt)}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Account status</CardTitle>
-            <CardDescription>
-              Basic authentication and authorization context.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 text-sm">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Authentication</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">{roleLabel}</Badge>
               <StatusBadge status="active" showDot />
             </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Workspace role</span>
-              <Badge variant="secondary">{roleLabel}</Badge>
-            </div>
+          </CardHeader>
+          <CardContent>
+            <dl aria-label="Account details" className="divide-y">
+              <DetailRow label="Email address" value={profile.email} />
+              <DetailRow label="Phone" value={profile.phone ?? "Not recorded"} />
+              <DetailRow label="Profile created" value={formatDate(profile.createdAt)} />
+              <DetailRow label="Last updated" value={formatDate(profile.updatedAt)} />
+            </dl>
           </CardContent>
         </Card>
+        {children}
       </div>
-
-      {children}
     </PageShell>
   )
 }

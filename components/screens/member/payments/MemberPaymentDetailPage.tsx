@@ -1,25 +1,20 @@
 import Link from "next/link"
-import {
-  CalendarClock,
-  CreditCard,
-  DollarSign,
-  ReceiptText,
-  SearchX,
-} from "lucide-react"
+import { SearchX } from "lucide-react"
 
 import { getPaymentDetailData } from "@/app/(main)/payments/data"
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
 import { StatusBadge } from "@/components/StatusBadge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
+import { formatSubscriptionLabel } from "@/lib/features/shared/subscriptions/detail-utils"
 
 interface MemberPaymentDetailPageProps {
   paymentId: string
@@ -45,9 +40,9 @@ function formatDate(value: string | null) {
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="text-sm break-words">{value}</p>
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="text-sm wrap-break-word">{value}</dd>
     </div>
   )
 }
@@ -70,7 +65,7 @@ function PaymentNotFound({
           </CardTitle>
           <CardDescription>
             No accessible payment matched{" "}
-            <span className="font-mono text-foreground">{paymentId}</span>.
+            <span className="wrap-anywhere text-foreground">{paymentId}</span>.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -100,63 +95,31 @@ export async function MemberPaymentDetailPage({
       backHref={backHref}
       eyebrow={viewerLabel}
       title="Payment detail"
-      description="Review the payment amount, method, and linked subscription."
+      description={`Recorded ${formatDate(payment.createdAt)}`}
     >
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Amount"
-          value={currencyFormatter.format(payment.amount)}
-          description="Payment total"
-          icon={DollarSign}
-        />
-        <SummaryCard
-          title="Status"
-          value={payment.status.replaceAll("_", " ")}
-          description="Current payment state"
-          icon={ReceiptText}
-        />
-        <SummaryCard
-          title="Method"
-          value={payment.method?.replaceAll("_", " ") ?? "Not set"}
-          description="Recorded payment channel"
-          icon={CreditCard}
-        />
-        <SummaryCard
-          title="Paid"
-          value={formatDate(payment.paidAt)}
-          description="Completion timestamp"
-          icon={CalendarClock}
-        />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Card>
-          <CardHeader className="border-b">
-            <CardTitle>Payment record</CardTitle>
-            <CardDescription>
-              Created {formatDate(payment.createdAt)}
-            </CardDescription>
+          <CardHeader className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 className="text-sm font-medium text-muted-foreground">
+                Payment amount
+              </h2>
+              <p className="font-heading text-3xl font-semibold tracking-tight wrap-anywhere tabular-nums">
+                {currencyFormatter.format(payment.amount)}
+              </p>
+            </div>
+            <StatusBadge status={payment.status} showDot />
           </CardHeader>
           <CardContent className="grid gap-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <DetailRow
-                label="Amount"
-                value={currencyFormatter.format(payment.amount)}
-              />
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">
-                  Status
-                </p>
-                <StatusBadge status={payment.status} showDot />
-              </div>
+            <dl className="grid gap-4 sm:grid-cols-2">
               <DetailRow
                 label="Method"
-                value={payment.method?.replaceAll("_", " ") ?? "Not set"}
+                value={formatSubscriptionLabel(payment.method)}
               />
               <DetailRow label="Paid at" value={formatDate(payment.paidAt)} />
-            </div>
+            </dl>
             <Separator />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <dl className="grid gap-4 sm:grid-cols-2">
               <DetailRow
                 label="Payer"
                 value={payment.payerName ?? "Not recorded"}
@@ -179,56 +142,56 @@ export async function MemberPaymentDetailPage({
                     : "Not recorded"
                 }
               />
-            </div>
+            </dl>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Subscription</CardTitle>
-            <CardDescription>
-              Membership connected to this payment.
-            </CardDescription>
+            <CardDescription>Linked subscription</CardDescription>
+            {payment.subscription ? (
+              <CardTitle className="wrap-break-word">
+                {payment.subscription.plan}
+              </CardTitle>
+            ) : null}
           </CardHeader>
           <CardContent className="grid gap-3 text-sm">
             {payment.subscription ? (
-              <>
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Plan</span>
-                  <span className="text-right font-medium">
-                    {payment.subscription.plan}
-                  </span>
+              <dl className="grid grid-cols-2 items-start gap-4">
+                <DetailRow
+                  label="Facility"
+                  value={payment.subscription.facility}
+                />
+                <DetailRow
+                  label="Plan price"
+                  value={currencyFormatter.format(
+                    payment.subscription.finalPrice
+                  )}
+                />
+                <div className="flex flex-col items-start gap-1">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Status
+                  </dt>
+                  <dd>
+                    <StatusBadge status={payment.subscription.status} showDot />
+                  </dd>
                 </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Facility</span>
-                  <span className="text-right">
-                    {payment.subscription.facility}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Status</span>
-                  <StatusBadge status={payment.subscription.status} showDot />
-                </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Final price</span>
-                  <span className="font-medium">
-                    {currencyFormatter.format(payment.subscription.finalPrice)}
-                  </span>
-                </div>
-                {canOpenSubscription ? (
-                  <Button asChild className="mt-2">
-                    <Link href={`/subscriptions/${payment.subscription.id}`}>
-                      Open subscription
-                    </Link>
-                  </Button>
-                ) : null}
-              </>
+              </dl>
             ) : (
               <p className="text-muted-foreground">
-                No linked subscription was returned.
+                This payment has no linked subscription.
               </p>
             )}
           </CardContent>
+          {payment.subscription && canOpenSubscription ? (
+            <CardFooter>
+              <Button asChild variant="outline">
+                <Link href={`/subscriptions/${payment.subscription.id}`}>
+                  Open subscription
+                </Link>
+              </Button>
+            </CardFooter>
+          ) : null}
         </Card>
       </div>
     </PageShell>

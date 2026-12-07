@@ -1,23 +1,12 @@
 import { notFound } from "next/navigation"
-import {
-  CalendarClock,
-  CheckCheck,
-  MessageSquareText,
-  UserRound,
-} from "lucide-react"
-
-import { markSessionFeedbackRead } from "@/app/(main)/member-actions"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
-import { MemberActionForm } from "@/components/screens/member/MemberActionForm"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+  MemberSessionFeedbackCard,
+  type MemberSessionFeedback,
+} from "@/components/screens/member/schedule/MemberSessionFeedbackCard"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { getScheduleSessionStatus } from "@/lib/features/shared/schedule/utils"
 import { createClient } from "@/lib/supabase/server"
 
@@ -35,122 +24,20 @@ type SessionRow = {
   } | null
 }
 
-type FeedbackRow = {
-  id: string
-  feedback: string
-  rating: number | null
-  next_steps: string | null
-  status: string
-  sent_at: string
-  member_read_at: string | null
-  users: { full_name: string | null } | null
-}
-
 interface MemberScheduleSessionPageProps {
   sessionId: string
 }
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "full",
+  timeZone: "Asia/Ho_Chi_Minh",
 })
 
 const timeFormatter = new Intl.DateTimeFormat("en-US", {
   hour: "2-digit",
   minute: "2-digit",
+  timeZone: "Asia/Ho_Chi_Minh",
 })
-
-const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-})
-
-function FeedbackCard({
-  feedback,
-  sessionId,
-}: {
-  feedback: FeedbackRow | null
-  sessionId: string
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MessageSquareText className="size-5" />
-          PT feedback
-        </CardTitle>
-        <CardDescription>
-          Feedback appears after your trainer sends it.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-5">
-        {feedback ? (
-          <>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between lg:flex-col">
-              <div>
-                <p className="font-medium">
-                  {feedback.users?.full_name ?? "Trainer"} feedback
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Sent {dateTimeFormatter.format(new Date(feedback.sent_at))}
-                </p>
-              </div>
-              <StatusBadge status={feedback.status} showDot />
-            </div>
-
-            {feedback.rating ? (
-              <div className="rounded-lg border p-3">
-                <p className="text-sm text-muted-foreground">Rating</p>
-                <p className="font-mono text-2xl font-semibold">
-                  {feedback.rating}/5
-                </p>
-              </div>
-            ) : null}
-
-            <div className="grid gap-2">
-              <h2 className="font-heading text-lg font-semibold">Feedback</h2>
-              <p className="text-sm leading-6 text-muted-foreground">
-                {feedback.feedback}
-              </p>
-            </div>
-
-            {feedback.next_steps ? (
-              <div className="grid gap-2">
-                <h2 className="font-heading text-lg font-semibold">
-                  Next steps
-                </h2>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {feedback.next_steps}
-                </p>
-              </div>
-            ) : null}
-
-            {feedback.status !== "read" ? (
-              <MemberActionForm
-                action={markSessionFeedbackRead}
-                submitLabel="Mark as read"
-              >
-                <input type="hidden" name="sessionId" value={sessionId} />
-                <input type="hidden" name="feedbackId" value={feedback.id} />
-              </MemberActionForm>
-            ) : (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCheck className="size-4" />
-                Read{" "}
-                {feedback.member_read_at
-                  ? dateTimeFormatter.format(new Date(feedback.member_read_at))
-                  : ""}
-              </div>
-            )}
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No PT feedback has been sent for this session yet.
-          </p>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
 
 export async function MemberScheduleSessionPage({
   sessionId,
@@ -178,7 +65,7 @@ export async function MemberScheduleSessionPage({
   }
 
   const session = sessionResult.data as unknown as SessionRow | null
-  const feedback = feedbackResult.data as FeedbackRow | null
+  const feedback = feedbackResult.data as MemberSessionFeedback | null
   const error = sessionResult.error ?? feedbackResult.error
   const startsAt = session ? new Date(session.starts_at) : null
   const endsAt = session ? new Date(session.ends_at) : null
@@ -187,9 +74,11 @@ export async function MemberScheduleSessionPage({
   return (
     <PageShell
       backHref="/schedule"
-      eyebrow="Member session"
       title={session ? `Session ${session.session_number}` : "Session"}
-      description="Review your generated PT session details and trainer feedback."
+      description={
+        session?.membership_subscriptions?.membership_packages?.name ??
+        "Personal training session"
+      }
     >
       {error ? (
         <Alert variant="destructive">
@@ -199,57 +88,65 @@ export async function MemberScheduleSessionPage({
       ) : null}
 
       {session && startsAt && endsAt ? (
-        <div className="grid gap-4">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
           <Card>
-            <CardHeader>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <CardTitle>
-                    {session.membership_subscriptions?.membership_packages
-                      ?.name ?? "PT package"}
-                  </CardTitle>
-                  <CardDescription>
-                    {session.membership_subscriptions?.gym_facilities?.name ??
-                      "Facility"}
-                  </CardDescription>
-                </div>
-                <StatusBadge status={sessionStatus} showDot />
-              </div>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b">
+              <h2 className="font-heading text-lg font-semibold">
+                Session details
+              </h2>
+              <StatusBadge status={sessionStatus} showDot />
             </CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-lg border p-3">
-                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <CalendarClock className="size-4" />
-                    Time
-                  </p>
-                  <p className="mt-1 font-medium">
-                    {dateFormatter.format(startsAt)}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {timeFormatter.format(startsAt)}-
-                    {timeFormatter.format(endsAt)}
-                  </p>
+            <CardContent>
+              <dl className="grid grid-cols-2 gap-4">
+                <div className="col-span-full">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Date and time
+                  </dt>
+                  <dd className="font-semibold">
+                    <time dateTime={session.starts_at}>
+                      {dateFormatter.format(startsAt)}
+                    </time>
+                  </dd>
+                  <dd className="text-sm text-muted-foreground">
+                    <time dateTime={session.starts_at}>
+                      {timeFormatter.format(startsAt)}
+                    </time>
+                    {"–"}
+                    <time dateTime={session.ends_at}>
+                      {timeFormatter.format(endsAt)}
+                    </time>
+                  </dd>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <UserRound className="size-4" />
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-muted-foreground">
                     Trainer
-                  </p>
-                  <p className="mt-1 font-medium">
+                  </dt>
+                  <dd className="font-medium wrap-break-word">
                     {session.users?.full_name ?? "Trainer"}
-                  </p>
+                  </dd>
                   {session.users?.phone ? (
-                    <p className="text-sm text-muted-foreground">
+                    <dd className="text-sm wrap-break-word text-muted-foreground">
                       {session.users.phone}
-                    </p>
+                    </dd>
                   ) : null}
                 </div>
-              </div>
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-muted-foreground">
+                    Facility
+                  </dt>
+                  <dd className="font-medium wrap-break-word">
+                    {session.membership_subscriptions?.gym_facilities?.name ??
+                      "Facility"}
+                  </dd>
+                </div>
+              </dl>
             </CardContent>
           </Card>
 
-          <FeedbackCard feedback={feedback} sessionId={session.id} />
+          <MemberSessionFeedbackCard
+            feedback={feedback}
+            sessionId={session.id}
+          />
         </div>
       ) : null}
     </PageShell>

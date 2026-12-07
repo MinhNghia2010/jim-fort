@@ -1,24 +1,15 @@
 "use client"
 
 import { useActionState, useEffect, useRef, useState } from "react"
-import {
-  Briefcase,
-  CircleAlert,
-  Dumbbell,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  Mail,
-  ShieldCheck,
-  User,
-} from "lucide-react"
+import { ChevronRight, CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
+import { AuthPanel } from "@/components/auth/AuthPanel"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import {
   InputGroup,
   InputGroupAddon,
@@ -44,25 +35,21 @@ const demoLoginAccounts = [
     role: "owner",
     label: "Owner",
     email: "owner@gmail.com",
-    icon: ShieldCheck,
   },
   {
     role: "manager",
     label: "Manager",
     email: "manager@gmail.com",
-    icon: Briefcase,
   },
   {
     role: "pt",
     label: "PT",
     email: "pt01@gmail.com",
-    icon: Dumbbell,
   },
   {
     role: "member",
     label: "Member",
     email: "member@gmail.com",
-    icon: User,
   },
 ] as const
 
@@ -97,135 +84,134 @@ export function LoginForm({ action }: LoginFormProps) {
   }, [pending, state.error])
 
   return (
-    <div className="flex flex-col gap-5">
-      <form action={formAction} className="flex flex-col gap-5">
-        <FieldGroup>
-          <Field data-invalid={isInvalid || undefined}>
-            <FieldLabel htmlFor="email">Email address</FieldLabel>
-            <InputGroup className="h-11 bg-background">
-              <InputGroupInput
+    <div className="rounded-xl border bg-card text-card-foreground">
+      <AuthPanel title="Sign in to Jim Fort">
+        <form action={formAction} className="flex flex-col gap-5">
+          <FieldGroup className="gap-4">
+            <Field data-invalid={isInvalid || undefined}>
+              <FieldLabel htmlFor="email">Email address</FieldLabel>
+              <Input
                 id="email"
                 name="email"
                 type="email"
                 autoComplete="email"
-                placeholder="name@example.com"
+                className="h-11 px-3"
                 required
                 aria-invalid={isInvalid}
               />
-              <InputGroupAddon align="inline-start">
-                <Mail />
-              </InputGroupAddon>
-            </InputGroup>
-          </Field>
+            </Field>
 
-          <Field data-invalid={isInvalid || undefined}>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
-            <InputGroup className="h-11 bg-background">
-              <InputGroupInput
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                required
-                aria-invalid={isInvalid}
-              />
-              <InputGroupAddon align="inline-start">
-                <Lock />
-              </InputGroupAddon>
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  size="icon-xs"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowPassword((value) => !value)}
-                >
-                  {showPassword ? <EyeOff /> : <Eye />}
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
-          </Field>
+            <Field data-invalid={isInvalid || undefined}>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <InputGroup className="h-11">
+                <InputGroupInput
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  className="h-full px-3"
+                  required
+                  aria-invalid={isInvalid}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-sm"
+                    aria-controls="password"
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    onClick={() => setShowPassword((value) => !value)}
+                  >
+                    {showPassword ? <EyeOff /> : <Eye />}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </Field>
 
-          {state.error ? (
-            <Alert variant="destructive">
-              <CircleAlert />
-              <AlertDescription>{state.error}</AlertDescription>
-            </Alert>
-          ) : null}
+            {state.error ? (
+              <Alert variant="destructive">
+                <CircleAlert />
+                <AlertDescription>{state.error}</AlertDescription>
+              </Alert>
+            ) : null}
 
-          <Field orientation="horizontal" className="items-center gap-2">
-            <Checkbox id="remember" name="remember" defaultChecked />
-            <FieldLabel htmlFor="remember" className="font-normal">
-              Keep me signed in
-            </FieldLabel>
-          </Field>
-        </FieldGroup>
+            <Field orientation="horizontal" className="items-center gap-2">
+              <Checkbox id="remember" name="remember" defaultChecked />
+              <FieldLabel htmlFor="remember" className="font-normal">
+                Keep me signed in
+              </FieldLabel>
+            </Field>
+          </FieldGroup>
 
-        <Button
-          type="submit"
-          size="lg"
-          className="h-11 w-full"
-          disabled={pending}
-          onClick={() => setSelectedDemoRole(null)}
-        >
-          {pending && selectedDemoRole === null ? (
-            <>
-              <Loader2 data-icon="inline-start" className="animate-spin" />
-              Signing in
-            </>
-          ) : (
-            "Sign in"
-          )}
-        </Button>
-      </form>
+          <Button
+            type="submit"
+            size="lg"
+            className="h-11 w-full hover:bg-primary/90"
+            disabled={pending}
+            onClick={() => setSelectedDemoRole(null)}
+          >
+            {pending && selectedDemoRole === null ? (
+              <>
+                <Loader2
+                  data-icon="inline-start"
+                  className="motion-safe:animate-spin"
+                />
+                Signing in
+              </>
+            ) : (
+              "Sign in"
+            )}
+          </Button>
+        </form>
+      </AuthPanel>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <div className="h-px flex-1 bg-border" />
-          <p className="text-xs font-medium text-muted-foreground">
-            Demo accounts
-          </p>
-          <div className="h-px flex-1 bg-border" />
-        </div>
+      <section
+        aria-labelledby="demo-accounts-heading"
+        className="border-t px-5 pt-4 pb-5 sm:px-8 sm:pt-5 sm:pb-6"
+      >
+        <h2 id="demo-accounts-heading" className="text-sm font-semibold">
+          Demo accounts
+        </h2>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-1 min-[420px]:grid-cols-2">
           {demoLoginAccounts.map((account) => {
-            const Icon = account.icon
             const isSelected = selectedDemoRole === account.role
 
             return (
               <form key={account.role} action={formAction}>
                 <Button
                   type="submit"
-                  variant="outline"
+                  variant="ghost"
                   name="demoRole"
                   value={account.role}
-                  className="h-auto min-h-11 w-full justify-start px-3 py-2 text-left whitespace-normal"
+                  className="h-auto min-h-12 w-full justify-between px-2 py-2 text-left whitespace-normal"
                   disabled={pending}
                   aria-label={`Sign in as ${account.label}`}
                   onClick={() => setSelectedDemoRole(account.role)}
                 >
-                  {pending && isSelected ? (
-                    <Loader2
-                      data-icon="inline-start"
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <Icon data-icon="inline-start" />
-                  )}
-                  <span className="flex min-w-0 flex-col items-start gap-0.5">
-                    <span className="text-sm leading-4 font-medium">
-                      {account.label}
-                    </span>
-                    <span className="text-xs leading-4 text-muted-foreground">
+                  <span className="flex min-w-0 flex-col leading-tight">
+                    <span>{account.label}</span>
+                    <span className="text-xs font-normal wrap-anywhere text-muted-foreground">
                       {account.email}
                     </span>
                   </span>
+                  {pending && isSelected ? (
+                    <Loader2
+                      aria-hidden="true"
+                      className="motion-safe:animate-spin"
+                    />
+                  ) : (
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="text-muted-foreground"
+                    />
+                  )}
                 </Button>
               </form>
             )
           })}
         </div>
-      </div>
+      </section>
     </div>
   )
 }

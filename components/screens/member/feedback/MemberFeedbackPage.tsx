@@ -12,10 +12,16 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { createClient } from "@/lib/supabase/server"
 
@@ -64,9 +70,8 @@ export async function MemberFeedbackPage() {
 
   return (
     <PageShell
-      eyebrow="Member"
-      title="Feedback"
-      description="Send facility feedback and view manager responses."
+      title="Facility feedback"
+      description="Send a message to your gym and read replies from its manager."
     >
       {error ? (
         <Alert variant="destructive">
@@ -75,103 +80,133 @@ export async function MemberFeedbackPage() {
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
-        <Card className="h-fit self-start">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+        <Card>
           <CardHeader>
-            <CardTitle>New feedback</CardTitle>
+            <h2 className="font-heading text-lg font-semibold">New feedback</h2>
             <CardDescription>
-              Feedback can be sent to facilities you have subscribed to.
+              Choose a facility where you’ve had a membership.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <MemberActionForm
               action={createFacilityFeedback}
               submitLabel="Send feedback"
+              buttonClassName="sm:w-fit"
             >
-              <div className="grid gap-2">
-                <Label htmlFor="facilityId">Facility</Label>
-                <FormSelect
-                  id="facilityId"
-                  name="facilityId"
-                  options={facilities.map((facility) => ({
-                    value: facility.facility_id,
-                    label: facility.gym_facilities?.name ?? "Jim Fort",
-                  }))}
-                  defaultValue={facilities[0]?.facility_id}
-                  placeholder="Select a facility"
-                  required
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="subject">Subject</Label>
-                <Input id="subject" name="subject" required />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="rating">Rating</Label>
-                <Input
-                  id="rating"
-                  name="rating"
-                  type="number"
-                  min="1"
-                  max="5"
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="message">Message</Label>
-                <Textarea id="message" name="message" required />
-              </div>
+              <FieldGroup className="gap-3">
+                <Field>
+                  <FieldLabel htmlFor="facilityId">Facility</FieldLabel>
+                  <FormSelect
+                    id="facilityId"
+                    name="facilityId"
+                    options={facilities.map((facility) => ({
+                      value: facility.facility_id,
+                      label: facility.gym_facilities?.name ?? "Jim Fort",
+                    }))}
+                    defaultValue={facilities[0]?.facility_id}
+                    placeholder="Select a facility"
+                    required
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="subject">Subject</FieldLabel>
+                  <Input id="subject" name="subject" required />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="message">Message</FieldLabel>
+                  <Textarea id="message" name="message" rows={4} required />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="rating">
+                    Rating from 1 to 5 (optional)
+                  </FieldLabel>
+                  <Input
+                    id="rating"
+                    name="rating"
+                    type="number"
+                    min="1"
+                    max="5"
+                    className="w-24"
+                  />
+                </Field>
+              </FieldGroup>
             </MemberActionForm>
           </CardContent>
         </Card>
 
-        <div className="grid gap-4">
-          {feedbacks.length ? (
-            feedbacks.map((feedback) => (
-              <Card key={feedback.id}>
-                <CardHeader>
-                  <CardTitle>{feedback.subject}</CardTitle>
-                  <CardDescription>
-                    {date.format(new Date(feedback.created_at))}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-4">
-                  <div className="flex flex-wrap gap-2">
-                    <StatusBadge status={feedback.status} showDot />
-                    {feedback.rating ? (
-                      <Badge variant="secondary">{feedback.rating}/5</Badge>
-                    ) : null}
-                  </div>
-                  <div className="grid gap-1">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Your message
-                    </p>
-                    <p className="text-sm leading-6 whitespace-pre-wrap">
-                      {feedback.message}
-                    </p>
-                  </div>
-                  <div className="grid gap-1">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Manager response
-                    </p>
-                    <p className="text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
-                      {feedback.manager_response ?? "No manager response yet."}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
-          ) : (
-            <Card>
-              <CardContent className="flex min-h-72 flex-col items-center justify-center gap-2 text-center">
-                <MessageCircle className="size-8 text-muted-foreground" />
-                <p className="font-medium">No feedback yet</p>
-                <p className="text-sm text-muted-foreground">
-                  Your submitted feedback will appear here.
-                </p>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+        <section aria-labelledby="member-feedback-history">
+          <Card className="gap-0 py-0">
+            <CardHeader className="py-4">
+              <h2
+                id="member-feedback-history"
+                className="font-heading text-lg font-semibold"
+              >
+                Sent feedback
+              </h2>
+            </CardHeader>
+            <CardContent className="px-0">
+              {feedbacks.length ? (
+                <ul className="divide-y divide-border border-t">
+                  {feedbacks.map((feedback) => (
+                    <li key={feedback.id} className="grid gap-3 px-4 py-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-semibold wrap-break-word">
+                            {feedback.subject}
+                          </h3>
+                          <time
+                            dateTime={feedback.created_at}
+                            className="text-xs text-muted-foreground"
+                          >
+                            {date.format(new Date(feedback.created_at))}
+                          </time>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {feedback.rating ? (
+                            <Badge variant="secondary">
+                              Rating {feedback.rating}/5
+                            </Badge>
+                          ) : null}
+                          <StatusBadge status={feedback.status} showDot />
+                        </div>
+                      </div>
+                      <p className="text-sm leading-6 wrap-break-word whitespace-pre-wrap">
+                        {feedback.message}
+                      </p>
+                      {feedback.manager_response ? (
+                        <div className="grid gap-1 rounded-lg bg-muted/60 px-3 py-2">
+                          <h4 className="text-xs font-semibold">
+                            Manager response
+                          </h4>
+                          <p className="text-sm leading-6 wrap-break-word whitespace-pre-wrap">
+                            {feedback.manager_response}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          No manager response yet.
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Empty className="border-t">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <MessageCircle />
+                    </EmptyMedia>
+                    <EmptyTitle>No feedback yet</EmptyTitle>
+                    <EmptyDescription>
+                      Your sent messages and manager replies will appear here.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              )}
+            </CardContent>
+          </Card>
+        </section>
       </div>
     </PageShell>
   )

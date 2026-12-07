@@ -1,8 +1,9 @@
-import { Users } from "lucide-react"
+import Link from "next/link"
+import { ChevronRight, Users } from "lucide-react"
 
 import { PageShell } from "@/components/PageShell"
-import { TableRowActions } from "@/components/TableRowActions"
-import { Badge } from "@/components/ui/badge"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -18,16 +19,9 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import {
   getScheduleSessionStatus,
   isUpcomingScheduleSession,
+  scheduleTimeZone,
 } from "@/lib/features/shared/schedule/utils"
 import { createClient } from "@/lib/supabase/server"
 
@@ -57,6 +51,7 @@ type ClientSummary = {
 const date = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: scheduleTimeZone,
 })
 
 function summarizeClients(sessions: SessionRow[], feedbacks: FeedbackRow[]) {
@@ -134,94 +129,128 @@ export async function PtMembersPage() {
   const feedbacks = (feedbackResult.data ?? []) as unknown as FeedbackRow[]
   const clients = summarizeClients(sessions, feedbacks)
 
+  const error = sessionResult.error ?? feedbackResult.error
+
   return (
     <PageShell
-      eyebrow="PT"
-      title="My Clients"
-      description="Members connected to your generated PT sessions."
+      title="My clients"
+      description="Review your clients’ appointments and feedback history."
     >
+      {error ? (
+        <Alert variant="destructive">
+          <AlertTitle>Client records could not be loaded</AlertTitle>
+          <AlertDescription>{error.message}</AlertDescription>
+        </Alert>
+      ) : null}
+
       {clients.length ? (
-        <Card className="gap-0 overflow-hidden py-0">
-          <CardHeader className="border-b py-4">
-            <CardTitle>Client directory</CardTitle>
+        <Card className="gap-0 py-0">
+          <CardHeader className="border-b py-4 sm:px-5">
+            <CardTitle>
+              <h2>Client directory</h2>
+            </CardTitle>
             <CardDescription>
-              Showing {clients.length} assigned clients.
+              {clients.length} {clients.length === 1 ? "client" : "clients"}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-0">
-            <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
-              <TableHeader className="bg-muted/40">
-                <TableRow>
-                  <TableHead className="h-12 pl-6">Member</TableHead>
-                  <TableHead className="h-12">Total</TableHead>
-                  <TableHead className="h-12">Upcoming</TableHead>
-                  <TableHead className="h-12">Completed</TableHead>
-                  <TableHead className="h-12">Feedback</TableHead>
-                  <TableHead className="h-12">Next session</TableHead>
-                  <TableHead className="h-12">Last session</TableHead>
-                  <TableHead className="h-12 w-[10%] text-center">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {clients.map((client) => (
-                  <TableRow key={client.memberId} className="h-[4.5rem]">
-                    <TableCell className="pl-6 font-medium">
+            <ul role="list" className="divide-y">
+              {clients.map((client) => (
+                <li
+                  key={client.memberId}
+                  className="grid items-center gap-x-6 gap-y-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"
+                >
+                  <div className="min-w-0">
+                    <h3 className="font-semibold wrap-break-word">
                       {client.name}
-                    </TableCell>
-                    <TableCell className="font-medium whitespace-nowrap tabular-nums">
-                      {client.totalSessions}
-                    </TableCell>
-                    <TableCell className="font-medium whitespace-nowrap tabular-nums">
-                      {client.upcomingSessions}
-                    </TableCell>
-                    <TableCell className="font-medium whitespace-nowrap tabular-nums">
-                      {client.completedSessions}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <Badge variant="secondary">{client.feedbackCount}</Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {client.nextSessionAt
-                        ? date.format(new Date(client.nextSessionAt))
-                        : "None"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {client.lastSessionAt
-                        ? date.format(new Date(client.lastSessionAt))
-                        : "None"}
-                    </TableCell>
-                    <TableCell className="w-[10%] text-center">
-                      <TableRowActions
-                        label={`Open actions for ${client.name}`}
-                        actions={[
-                          {
-                            href: `/members/${client.memberId}/sessions`,
-                            label: "Sessions",
-                          },
-                        ]}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </h3>
+                    <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                      {[
+                        { label: "Total", value: client.totalSessions },
+                        { label: "Upcoming", value: client.upcomingSessions },
+                        { label: "Completed", value: client.completedSessions },
+                        { label: "Feedback", value: client.feedbackCount },
+                      ].map(({ label, value }) => (
+                        <div key={label}>
+                          <dt className="text-xs text-muted-foreground">
+                            {label}
+                          </dt>
+                          <dd className="mt-0.5 font-medium tabular-nums">
+                            {value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+
+                  <dl className="grid grid-cols-2 gap-3 lg:col-start-1 xl:col-start-auto">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">
+                        Next session
+                      </dt>
+                      <dd className="mt-1">
+                        {client.nextSessionAt ? (
+                          <time dateTime={client.nextSessionAt}>
+                            {date.format(new Date(client.nextSessionAt))}
+                          </time>
+                        ) : (
+                          "None scheduled"
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">
+                        Last session
+                      </dt>
+                      <dd className="mt-1">
+                        {client.lastSessionAt ? (
+                          <time dateTime={client.lastSessionAt}>
+                            {date.format(new Date(client.lastSessionAt))}
+                          </time>
+                        ) : (
+                          "None yet"
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <Button
+                    asChild
+                    size="lg"
+                    variant="outline"
+                    className="justify-self-start lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-auto xl:row-auto"
+                  >
+                    <Link
+                      href={`/members/${client.memberId}/sessions`}
+                      aria-label={`View sessions for ${client.name}`}
+                    >
+                      View sessions
+                      <ChevronRight data-icon="inline-end" />
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
-      ) : (
-        <Empty className="min-h-80 border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Users />
-            </EmptyMedia>
-            <EmptyTitle>No clients yet</EmptyTitle>
-            <EmptyDescription>
-              Clients appear after a member accepts your assignment and pays.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
+      ) : !error ? (
+        <Card>
+          <CardContent>
+            <Empty className="min-h-56">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Users />
+                </EmptyMedia>
+                <EmptyTitle>No clients yet</EmptyTitle>
+                <EmptyDescription>
+                  Clients appear after a member accepts your assignment and
+                  pays.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </CardContent>
+        </Card>
+      ) : null}
     </PageShell>
   )
 }

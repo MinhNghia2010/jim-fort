@@ -1,6 +1,5 @@
 import { PageShell } from "@/components/PageShell"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { cn } from "@/lib/utils"
 
 import { MemberAcceptedPtCard } from "./MemberAcceptedPtCard"
 import { MemberCancelSubscriptionCard } from "./MemberCancelSubscriptionCard"
@@ -42,22 +41,12 @@ export async function MemberSubscriptionDetailPage({ subscriptionId }: Props) {
     subscription && isPtSubscription && isPtSetupPending
   )
   const showPreferenceForm = Boolean(showPtWorkflow && !pendingAssignment)
-  const showAcceptedSummary = Boolean(
-    subscription && acceptedAssignment && !showCheckout
-  )
-  const showStatusCard = Boolean(subscription && !showCheckout)
-  const showMainColumn = Boolean(
-    showStatusCard ||
-    showPreferenceForm ||
-    pendingAssignment ||
-    showAcceptedSummary
-  )
-
   return (
     <PageShell
-      eyebrow="Member"
       title={subscription?.membership_packages?.name ?? "Subscription"}
-      description="Complete PT setup, accept assignment, and manage payment."
+      description={
+        subscription?.gym_facilities?.name ?? "Review your membership plan."
+      }
       backHref="/subscriptions"
     >
       {error ? (
@@ -68,16 +57,7 @@ export async function MemberSubscriptionDetailPage({ subscriptionId }: Props) {
       ) : null}
 
       {subscription ? (
-        <div
-          className={cn(
-            "grid gap-4",
-            showCheckout
-              ? "lg:grid-cols-[minmax(0,1fr)_360px]"
-              : showMainColumn
-                ? "xl:grid-cols-[1fr_420px]"
-                : "lg:grid-cols-[minmax(0,1fr)_360px]"
-          )}
-        >
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           {showCheckout ? (
             <MemberSubscriptionCheckoutSection
               replacementSubscriptions={replacementSubscriptions}
@@ -85,32 +65,28 @@ export async function MemberSubscriptionDetailPage({ subscriptionId }: Props) {
             />
           ) : (
             <>
-              {showMainColumn ? (
-                <div className="grid gap-4">
-                  {showStatusCard ? (
-                    <MemberSubscriptionStatusCard subscription={subscription} />
-                  ) : null}
+              <div className="grid min-w-0 gap-4">
+                <MemberSubscriptionStatusCard subscription={subscription} />
 
-                  {showPreferenceForm ? (
-                    <MemberPtPreferenceCard
-                      preference={preference}
-                      pts={pts}
-                      subscription={subscription}
-                    />
-                  ) : null}
+                {showPreferenceForm ? (
+                  <MemberPtPreferenceCard
+                    preference={preference}
+                    pts={pts}
+                    subscription={subscription}
+                  />
+                ) : null}
 
-                  {showPtWorkflow && pendingAssignment ? (
-                    <MemberPtAssignmentDecisionCard
-                      assignment={pendingAssignment}
-                      subscription={subscription}
-                    />
-                  ) : showAcceptedSummary && acceptedAssignment ? (
-                    <MemberAcceptedPtCard assignment={acceptedAssignment} />
-                  ) : null}
-                </div>
-              ) : null}
+                {showPtWorkflow && pendingAssignment ? (
+                  <MemberPtAssignmentDecisionCard
+                    assignment={pendingAssignment}
+                    subscription={subscription}
+                  />
+                ) : acceptedAssignment ? (
+                  <MemberAcceptedPtCard assignment={acceptedAssignment} />
+                ) : null}
+              </div>
 
-              <div className="grid content-start gap-4">
+              <div className="grid min-w-0 content-start gap-4">
                 <MemberPaymentSummaryCard subscription={subscription} />
 
                 {subscription.status === "pending_pt_setup" ? (

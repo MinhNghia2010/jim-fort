@@ -17,7 +17,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -49,8 +48,8 @@ function MembershipDetail({
         className="mt-0.5 size-4 shrink-0 text-muted-foreground"
       />
       <div className="min-w-0">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="break-words font-medium">{value}</p>
+        <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+        <dd className="font-medium wrap-break-word">{value}</dd>
       </div>
     </div>
   )
@@ -72,13 +71,10 @@ export async function MemberCurrentMembershipCard() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Current membership</CardTitle>
-          <CardDescription>
-            Your active or pending membership plan.
-          </CardDescription>
+          <h2 className="font-heading text-lg font-semibold">Membership</h2>
         </CardHeader>
         <CardContent>
-          <Empty className="border">
+          <Empty className="p-0 md:p-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <PackageCheck />
@@ -105,50 +101,52 @@ export async function MemberCurrentMembershipCard() {
 
   return (
     <Card>
-      <CardHeader className="border-b">
-        <CardTitle>{membership.plan}</CardTitle>
-        <CardDescription>Current membership</CardDescription>
-        <CardAction>
-          <StatusBadge status={membership.status} showDot />
-        </CardAction>
+      <CardHeader className="flex flex-wrap items-start justify-between gap-2 border-b">
+        <div className="min-w-0">
+          <CardDescription>Current membership</CardDescription>
+          <h2 className="font-heading text-lg font-semibold wrap-break-word">
+            {membership.plan}
+          </h2>
+        </div>
+        <StatusBadge status={membership.status} showDot />
       </CardHeader>
-      <CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        <MembershipDetail
-          icon={Building2}
-          label="Facility"
-          value={membership.facility}
-        />
-        <MembershipDetail
-          icon={CreditCard}
-          label="Membership price"
-          value={formatSubscriptionMoney(membership.finalPrice)}
-        />
-        <MembershipDetail
-          icon={Dumbbell}
-          label="Package type"
-          value={membership.hasPt ? "PT package" : "Access package"}
-        />
-        <MembershipDetail
-          icon={PackageCheck}
-          label={membership.hasPt ? "Training sessions" : "Access duration"}
-          value={allowance}
-        />
-        <MembershipDetail
-          icon={CalendarDays}
-          label="Start date"
-          value={formatSubscriptionDate(membership.startsAt)}
-        />
-        <MembershipDetail
-          icon={CalendarDays}
-          label="Expiry date"
-          value={formatSubscriptionDate(membership.expiresAt)}
-        />
+      <CardContent>
+        <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <MembershipDetail
+            icon={Building2}
+            label="Facility"
+            value={membership.facility}
+          />
+          <MembershipDetail
+            icon={CreditCard}
+            label="Membership price"
+            value={formatSubscriptionMoney(membership.finalPrice)}
+          />
+          <MembershipDetail
+            icon={Dumbbell}
+            label="Package type"
+            value={membership.hasPt ? "PT package" : "Access package"}
+          />
+          <MembershipDetail
+            icon={PackageCheck}
+            label={membership.hasPt ? "Training sessions" : "Access duration"}
+            value={allowance}
+          />
+          <MembershipDetail
+            icon={CalendarDays}
+            label="Start date"
+            value={formatSubscriptionDate(membership.startsAt)}
+          />
+          <MembershipDetail
+            icon={CalendarDays}
+            label="Expiry date"
+            value={formatSubscriptionDate(membership.expiresAt)}
+          />
+        </dl>
       </CardContent>
-      <CardFooter className="justify-end">
+      <CardFooter>
         <Button asChild variant="outline">
-          <Link href={`/subscriptions/${membership.id}`}>
-            View membership
-          </Link>
+          <Link href={`/subscriptions/${membership.id}`}>View membership</Link>
         </Button>
       </CardFooter>
     </Card>

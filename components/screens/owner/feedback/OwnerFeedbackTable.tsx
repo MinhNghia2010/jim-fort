@@ -320,7 +320,7 @@ export function OwnerFeedbackTable({
             />
           </div>
 
-          <Table className="table-fixed text-[0.925rem] [&_td]:overflow-hidden [&_td]:whitespace-normal [&_th]:whitespace-normal">
+          <Table scrollLabel="Facility feedback" aria-label="Facility feedback" className="table-fixed text-[0.925rem] [&_td]:overflow-hidden [&_td]:whitespace-normal [&_th]:whitespace-normal">
             <colgroup>
               <col className="w-[30%]" />
               <col className="w-[16%]" />

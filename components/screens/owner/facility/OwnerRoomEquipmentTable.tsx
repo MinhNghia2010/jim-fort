@@ -328,7 +328,7 @@ export function OwnerRoomEquipmentTable({
           label="Filter equipment by purchase month"
         />
       </div>
-      <Table className="table-fixed text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+      <Table scrollLabel="Room equipment" aria-label="Room equipment" className="table-fixed text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
         <colgroup>
           <col className={canShowAction ? "w-[15%]" : "w-[17%]"} />
           <col className={canShowAction ? "w-[11%]" : "w-[12%]"} />

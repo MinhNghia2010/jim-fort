@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { CircleDollarSign, Tag, TicketCheck } from "lucide-react"
+
 
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import { OwnerVouchersTable } from "@/components/screens/owner/vouchers/OwnerVouchersTable"
 import type { OwnerVouchersPageProps } from "@/components/screens/owner/vouchers/OwnerVouchersPage"
 import {
@@ -70,42 +70,17 @@ export function OwnerVouchersClientContent({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <SummaryCard
-          title="Available vouchers"
-          value={isAllMonths ? activeVoucherCount : selectedActiveVoucherCount}
-          description={
-            isAllMonths
+      <MetricStrip label="Voucher summary" items={[{ label: "Available vouchers", value: isAllMonths ? activeVoucherCount : selectedActiveVoucherCount, description: isAllMonths
               ? "Active and currently redeemable"
-              : `Active in ${selectedMonthLabel}`
-          }
-          icon={Tag}
-        />
-        <SummaryCard
-          title="Redemptions"
-          value={isAllMonths ? redeemedVoucherCount : selectedRedemptionCount}
-          description={
-            isAllMonths
+              : `Active in ${selectedMonthLabel}` },
+{ label: "Redemptions", value: isAllMonths ? redeemedVoucherCount : selectedRedemptionCount, description: isAllMonths
               ? "Total voucher redemptions"
-              : `Redemptions in ${selectedMonthLabel}`
-          }
-          icon={TicketCheck}
-        />
-        <SummaryCard
-          title="Discount impact"
-          value={
-            isAllMonths
+              : `Redemptions in ${selectedMonthLabel}` },
+{ label: "Discount impact", value: isAllMonths
               ? discountImpactLabel
-              : currencyFormatter.format(selectedDiscountImpact)
-          }
-          description={
-            isAllMonths
+              : currencyFormatter.format(selectedDiscountImpact), description: isAllMonths
               ? "Total value from voucher redemptions"
-              : `Impact in ${selectedMonthLabel}`
-          }
-          icon={CircleDollarSign}
-        />
-      </div>
+              : `Impact in ${selectedMonthLabel}` }]} />
 
       <OwnerVouchersTable
         vouchers={vouchers}

@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { UserCheck, UserMinus, UserPlus, Users } from "lucide-react"
+
 
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import {
   MembersTable,
   type MemberTableRow,
@@ -71,32 +71,10 @@ export function OwnerMembersClientContent({
 
   return (
     <PageShell title="Members" description="Manage and track all gym members.">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SummaryCard
-          title="Total Members"
-          description={summaryScope}
-          icon={Users}
-          value={summaryMembers.length}
-        />
-        <SummaryCard
-          title="Active Members"
-          description={summaryScope}
-          icon={UserCheck}
-          value={activeMembers}
-        />
-        <SummaryCard
-          title="New This Month"
-          description={newMembersScope}
-          icon={UserPlus}
-          value={newMembers}
-        />
-        <SummaryCard
-          title="Churned"
-          description={summaryScope}
-          icon={UserMinus}
-          value={churnedMembers}
-        />
-      </div>
+      <MetricStrip label="Member summary" items={[{ label: "Total Members", value: summaryMembers.length, description: summaryScope },
+{ label: "Active Members", value: activeMembers, description: summaryScope },
+{ label: "New This Month", value: newMembers, description: newMembersScope },
+{ label: "Churned", value: churnedMembers, description: summaryScope }]} />
 
       <MembersTable
         members={members}

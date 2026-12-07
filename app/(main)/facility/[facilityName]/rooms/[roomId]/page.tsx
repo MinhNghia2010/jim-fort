@@ -18,7 +18,11 @@ export default async function FacilityRoomPage({
 
   return renderRolePage(role, {
     owner: (
-      <OwnerFacilityRoomPage facilityName={facilityName} roomId={roomId} />
+      <OwnerFacilityRoomPage
+        facilityName={facilityName}
+        roomId={roomId}
+        canAddEquipment
+      />
     ),
     manager: (
       <ManagerFacilityRoomPage facilityName={facilityName} roomId={roomId} />

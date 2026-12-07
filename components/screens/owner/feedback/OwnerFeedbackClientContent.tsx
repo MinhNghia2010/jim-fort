@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { MessageSquare, MessageSquareReply, Star, TicketX } from "lucide-react"
+
 
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import {
   OwnerFeedbackTable,
   type OwnerFeedbackRow,
@@ -76,44 +76,16 @@ export function OwnerFeedbackClientContent({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Total feedback"
-          value={summaryFeedbacks.length}
-          description={feedbackScope}
-          icon={MessageSquare}
-        />
-        <SummaryCard
-          title="Responded"
-          value={respondedCount}
-          description={
-            isAllMonths
+      <MetricStrip label="Feedback summary" items={[{ label: "Total feedback", value: summaryFeedbacks.length, description: feedbackScope },
+{ label: "Responded", value: respondedCount, description: isAllMonths
               ? "Feedback with manager response"
-              : `Responses in ${selectedMonthLabel}`
-          }
-          icon={MessageSquareReply}
-        />
-        <SummaryCard
-          title="No response"
-          value={noResponseCount}
-          description={
-            isAllMonths
+              : `Responses in ${selectedMonthLabel}` },
+{ label: "No response", value: noResponseCount, description: isAllMonths
               ? "Waiting for a manager response"
-              : `Waiting in ${selectedMonthLabel}`
-          }
-          icon={TicketX}
-        />
-        <SummaryCard
-          title="Average rating"
-          value={averageRatingLabel(summaryFeedbacks)}
-          description={
-            isAllMonths
+              : `Waiting in ${selectedMonthLabel}` },
+{ label: "Average rating", value: averageRatingLabel(summaryFeedbacks), description: isAllMonths
               ? "Rated feedback only"
-              : `Rated in ${selectedMonthLabel}`
-          }
-          icon={Star}
-        />
-      </div>
+              : `Rated in ${selectedMonthLabel}` }]} />
 
       <OwnerFeedbackTable
         feedbacks={feedbacks}

@@ -1,10 +1,9 @@
 "use client"
 
-import { Fragment, useState } from "react"
+import { useState } from "react"
 import { ClipboardList } from "lucide-react"
 
-import { StatusBadge } from "@/components/StatusBadge"
-import { TableRowActions } from "@/components/TableRowActions"
+import { ManagerMembershipRecordRow } from "@/components/screens/manager/ManagerMembershipRecordRow"
 import {
   ALL_MONTHS_VALUE,
   getTableMonthFilterOptions,
@@ -25,14 +24,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { formatSubscriptionMoney } from "@/lib/features/shared/subscriptions/detail-utils"
 
 export type ManagerSubscriptionTableRow = {
   id: string
@@ -47,11 +39,6 @@ type ManagerSubscriptionsTableProps = {
   rows: ManagerSubscriptionTableRow[]
 }
 
-const currency = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-})
-
 const appTimeZone = "Asia/Ho_Chi_Minh"
 
 const date = new Intl.DateTimeFormat("en-US", {
@@ -61,12 +48,6 @@ const date = new Intl.DateTimeFormat("en-US", {
 
 const month = new Intl.DateTimeFormat("en-US", {
   month: "long",
-  year: "numeric",
-  timeZone: appTimeZone,
-})
-
-const monthKey = new Intl.DateTimeFormat("en-US", {
-  month: "2-digit",
   year: "numeric",
   timeZone: appTimeZone,
 })
@@ -83,17 +64,31 @@ export function ManagerSubscriptionsTable({
   const filteredRows = rows.filter((row) =>
     matchesTableMonthFilter(row.created_at, monthFilter, appTimeZone)
   )
+  const subscriptionsByMonth = new Map<string, ManagerSubscriptionTableRow[]>()
+
+  for (const row of filteredRows) {
+    const label = month.format(new Date(row.created_at))
+    const subscriptions = subscriptionsByMonth.get(label)
+
+    if (subscriptions) {
+      subscriptions.push(row)
+    } else {
+      subscriptionsByMonth.set(label, [row])
+    }
+  }
 
   return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <CardHeader className="border-b py-4">
-        <CardTitle>Subscription directory</CardTitle>
-        <CardDescription>
-          Showing {filteredRows.length} of {rows.length} subscription records.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="px-0">
-        <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-end">
+    <Card className="@container min-w-0 gap-0 py-0">
+      <CardHeader className="border-b py-5 sm:px-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle role="heading" aria-level={2}>
+              Subscription directory
+            </CardTitle>
+            <CardDescription className="mt-1" aria-live="polite">
+              {filteredRows.length} of {rows.length} subscriptions
+            </CardDescription>
+          </div>
           <TableMonthFilter
             value={monthFilter}
             options={monthFilterOptions}
@@ -101,94 +96,50 @@ export function ManagerSubscriptionsTable({
             label="Filter subscriptions by created month"
           />
         </div>
-        <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
-          <TableHeader className="bg-muted/40">
-            <TableRow>
-              <TableHead className="h-12 pl-6">Member</TableHead>
-              <TableHead className="h-12">Package</TableHead>
-              <TableHead className="h-12 whitespace-nowrap">Date</TableHead>
-              <TableHead className="h-12 whitespace-nowrap">Status</TableHead>
-              <TableHead className="h-12 text-right whitespace-nowrap">
-                Amount
-              </TableHead>
-              <TableHead className="h-12 w-[10%] text-center">
-                Action
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredRows.length ? (
-              filteredRows.map((row, index) => {
-                const createdAt = new Date(row.created_at)
-                const previousRow = filteredRows[index - 1]
-                const currentMonthKey = monthKey.format(createdAt)
-                const previousMonthKey = previousRow
-                  ? monthKey.format(new Date(previousRow.created_at))
-                  : null
-                const showMonth = currentMonthKey !== previousMonthKey
-
-                return (
-                  <Fragment key={row.id}>
-                    {showMonth ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={6}
-                          className="bg-muted/50 py-2 pl-6 text-xs font-medium text-muted-foreground"
-                        >
-                          {month.format(createdAt)}
-                        </TableCell>
-                      </TableRow>
-                    ) : null}
-                    <TableRow className="h-[4.5rem]">
-                      <TableCell className="pl-6 font-medium">
-                        {row.users?.full_name ?? "Member"}
-                      </TableCell>
-                      <TableCell>
-                        {row.membership_packages?.name ?? "Membership"}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                        {date.format(createdAt)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <StatusBadge status={row.status} showDot />
-                      </TableCell>
-                      <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                        {currency.format(Number(row.final_price) || 0)}
-                      </TableCell>
-                      <TableCell className="w-[10%] text-center">
-                        <TableRowActions
-                          label={`Open actions for ${row.users?.full_name ?? "member"}`}
-                          actions={[
-                            {
-                              href: `/subscriptions/${row.id}`,
-                              label: "View detail",
-                            },
-                          ]}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  </Fragment>
-                )
-              })
-            ) : (
-              <TableRow>
-                <TableCell colSpan={6} className="h-64">
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <ClipboardList />
-                      </EmptyMedia>
-                      <EmptyTitle>No subscriptions found</EmptyTitle>
-                      <EmptyDescription>
-                        Membership subscription records will appear here.
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+      </CardHeader>
+      <CardContent className="divide-y px-0">
+        {filteredRows.length ? (
+          Array.from(subscriptionsByMonth, ([monthLabel, subscriptions]) => (
+            <div key={monthLabel}>
+              <h3 className="border-b bg-muted/40 px-4 py-2 text-sm font-medium text-muted-foreground sm:px-6">
+                {monthLabel}
+              </h3>
+              <ul role="list" className="divide-y">
+                {subscriptions.map((subscription) => (
+                  <ManagerMembershipRecordRow
+                    key={subscription.id}
+                    memberName={subscription.users?.full_name ?? "Member"}
+                    planName={
+                      subscription.membership_packages?.name ?? "Membership"
+                    }
+                    status={subscription.status}
+                    createdAt={subscription.created_at}
+                    createdLabel={date.format(
+                      new Date(subscription.created_at)
+                    )}
+                    amount={formatSubscriptionMoney(subscription.final_price)}
+                    href={`/subscriptions/${subscription.id}`}
+                    actionLabel="View subscription"
+                  />
+                ))}
+              </ul>
+            </div>
+          ))
+        ) : (
+          <Empty className="min-h-44">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ClipboardList />
+              </EmptyMedia>
+              <EmptyTitle>No subscriptions found</EmptyTitle>
+              <EmptyDescription>
+                {rows.length
+                  ? "Choose a different month to view subscriptions."
+                  : "Membership subscription records will appear here."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
       </CardContent>
     </Card>
   )

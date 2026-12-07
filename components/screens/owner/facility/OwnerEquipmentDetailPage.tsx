@@ -1,12 +1,5 @@
 import { notFound } from "next/navigation"
-import {
-  BadgeDollarSign,
-  Barcode,
-  CalendarDays,
-  Dumbbell,
-  Hash,
-  Send,
-} from "lucide-react"
+import { Hash, Send } from "lucide-react"
 
 import { reportEquipmentIssue } from "@/app/(main)/manager-actions"
 import {
@@ -18,7 +11,7 @@ import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
 import { ManagerActionForm } from "@/components/screens/manager/ManagerActionForm"
 import { OwnerEquipmentIssueReportsCard } from "@/components/screens/owner/facility/OwnerEquipmentIssueReportsCard"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import type { RoomEquipmentStatus } from "@/components/screens/owner/facility/OwnerRoomEquipmentTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
@@ -99,32 +92,10 @@ export async function OwnerEquipmentDetailPage({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Status"
-          value={statusLabels[equipment.status]}
-          description="Current equipment lifecycle"
-          icon={Dumbbell}
-        />
-        <SummaryCard
-          title="Purchase cost"
-          value={equipment.costLabel}
-          description="Recorded purchase price"
-          icon={BadgeDollarSign}
-        />
-        <SummaryCard
-          title="Purchased"
-          value={equipment.purchasedAtLabel}
-          description="Purchase date"
-          icon={CalendarDays}
-        />
-        <SummaryCard
-          title="Code"
-          value={equipment.code}
-          description="Facility equipment identifier"
-          icon={Barcode}
-        />
-      </div>
+      <MetricStrip label="Equipment details" items={[{ label: "Status", value: statusLabels[equipment.status], description: "Current equipment lifecycle" },
+{ label: "Purchase cost", value: equipment.costLabel, description: "Recorded purchase price" },
+{ label: "Purchased", value: equipment.purchasedAtLabel, description: "Purchase date" },
+{ label: "Code", value: equipment.code, description: "Facility equipment identifier" }]} />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Card>

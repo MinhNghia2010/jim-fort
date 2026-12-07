@@ -1,29 +1,17 @@
 import type { ReactNode } from "react"
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-
 interface AuthPanelProps {
   children: ReactNode
-  description?: string
   title: string
 }
 
-export function AuthPanel({ children, description, title }: AuthPanelProps) {
+export function AuthPanel({ children, title }: AuthPanelProps) {
   return (
-    <Card className="shadow-none">
-      <CardHeader>
-        <CardTitle className="text-2xl">{title}</CardTitle>
-        {description ? (
-          <CardDescription>{description}</CardDescription>
-        ) : null}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <section className="flex flex-col gap-6 p-5 sm:p-8">
+      <h1 className="text-center text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+        {title}
+      </h1>
+      {children}
+    </section>
   )
 }

@@ -4,7 +4,7 @@ import { Spinner } from "@/components/ui/spinner"
 
 export function WorkspaceLoadingScreen() {
   return (
-    <main
+    <div
       role="status"
       aria-label="Loading workspace"
       className="grid min-h-[calc(100svh-3.5rem)] place-items-center p-6"
@@ -20,6 +20,6 @@ export function WorkspaceLoadingScreen() {
           </span>
         </div>
       </div>
-    </main>
+    </div>
   )
 }

@@ -94,7 +94,7 @@ function PaymentActionButtons({
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+    <div className="flex flex-wrap gap-2">
       {hasReplacementWarning ? (
         <AlertDialog
           open={replacementDialogOpen}
@@ -103,7 +103,7 @@ function PaymentActionButtons({
           <Button
             type="button"
             disabled={pending}
-            className="w-full"
+            className="flex-1"
             onClick={handleReplacementPayClick}
           >
             {payButtonContent}
@@ -141,7 +141,7 @@ function PaymentActionButtons({
           disabled={pending}
           name="intent"
           value="pay"
-          className="w-full"
+          className="flex-1"
         >
           {payButtonContent}
         </Button>

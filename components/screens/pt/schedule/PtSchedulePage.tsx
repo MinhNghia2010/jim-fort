@@ -1,15 +1,9 @@
-import {
-  CalendarCheck,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  MessageSquareWarning,
-} from "lucide-react"
-
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
 import { ScheduleCalendarCard } from "@/components/screens/shared/schedule/ScheduleCalendarCard"
 import { ScheduleEmptyState } from "@/components/screens/shared/schedule/ScheduleEmptyState"
-import { ScheduleMetricGrid } from "@/components/screens/shared/schedule/ScheduleMetricGrid"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { getPtScheduleData } from "@/lib/features/pt/schedule/data"
 import {
   buildScheduleCalendarWeeks,
   getScheduleMonthSessions,
@@ -19,9 +13,6 @@ import {
   parseScheduleMonth,
   scheduleMonthTitle,
 } from "@/lib/features/shared/schedule/utils"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-
-import { getPtScheduleData } from "@/lib/features/pt/schedule/data"
 
 type PtSchedulePageProps = {
   month?: string
@@ -53,9 +44,8 @@ export async function PtSchedulePage({ month }: PtSchedulePageProps) {
 
   return (
     <PageShell
-      eyebrow="PT"
       title="Schedule"
-      description="View assigned member sessions and send feedback."
+      description="See your training appointments and open a session to send feedback."
     >
       {error ? (
         <Alert variant="destructive">
@@ -66,55 +56,28 @@ export async function PtSchedulePage({ month }: PtSchedulePageProps) {
 
       {sessions.length ? (
         <>
-          <ScheduleMetricGrid
-            metrics={[
-              {
-                title: "Month sessions",
-                description: scheduleMonthTitle.format(selectedMonth),
-                value: monthSessions.length,
-                icon: CalendarDays,
-              },
-              {
-                title: "Upcoming",
-                description: "Scheduled from now",
-                value: upcomingCount,
-                icon: Clock,
-              },
-              {
-                title: "Completed",
-                description: "Marked by session status",
-                value: completedCount,
-                icon: CheckCircle2,
-              },
-              {
-                title: "Needs feedback",
-                description: "Past sessions without feedback",
-                value: feedbackNeededCount,
-                icon: MessageSquareWarning,
-              },
-            ]}
-          />
-
-          {feedbackNeededCount ? (
-            <Alert>
-              <CalendarCheck />
-              <AlertTitle>Feedback waiting</AlertTitle>
-              <AlertDescription>
-                Open past sessions marked without feedback and send notes for
-                the member.
-              </AlertDescription>
-            </Alert>
-          ) : null}
-
           <ScheduleCalendarCard
             calendarWeeks={calendarWeeks}
-            description="Click a session to view summary and open detail."
+            description={
+              monthSessions.length
+                ? "Select a session to view its details."
+                : "No sessions scheduled this month."
+            }
             feedbackBySession={feedbackBySession}
             nextMonth={nextMonth}
             participantFallback="Member"
             previousMonth={previousMonth}
             selectedMonth={selectedMonth}
             sessionsByDay={sessionsByDay}
+          />
+          <MetricStrip
+            label={`${scheduleMonthTitle.format(selectedMonth)} summary`}
+            items={[
+              { label: "Sessions this month", value: monthSessions.length },
+              { label: "Upcoming", value: upcomingCount },
+              { label: "Completed", value: completedCount },
+              { label: "Feedback to send", value: feedbackNeededCount },
+            ]}
           />
         </>
       ) : (

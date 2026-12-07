@@ -285,7 +285,7 @@ export function OwnerVouchersTable({
             label="Filter vouchers by start month"
           />
         </div>
-        <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+        <Table scrollLabel="Voucher codes" aria-label="Voucher codes" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
           <TableHeader className="bg-muted/40">
             <TableRow>
               <TableHead className="h-12 pl-6">

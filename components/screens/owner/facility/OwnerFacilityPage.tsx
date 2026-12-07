@@ -1,18 +1,12 @@
 import Link from "next/link"
-import { ArrowRight, Building2, Dumbbell, MapPin, Users } from "lucide-react"
+import { ArrowRight, Building2 } from "lucide-react"
 
 import { getFacilityHref, getFacilityPageData } from "@/app/(main)/facility/data"
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -20,23 +14,14 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 
 export async function OwnerFacilityPage() {
   const data = await getFacilityPageData()
 
   return (
     <PageShell
-      eyebrow="Facility"
-      title="Facility"
-      description="Review gym locations, rooms, equipment coverage, and active facility usage."
+      title="Facilities"
+      description="Find a gym location and review its rooms, equipment, staff, and members."
     >
       {data.errorMessage ? (
         <Alert variant="destructive">
@@ -45,116 +30,79 @@ export async function OwnerFacilityPage() {
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Facilities"
-          value={data.facilities.length}
-          description="Accessible gym locations"
-          icon={Building2}
-        />
-        <SummaryCard
-          title="Rooms"
-          value={data.totalRooms}
-          description="Facility rooms configured"
-          icon={MapPin}
-        />
-        <SummaryCard
-          title="Equipment"
-          value={data.totalEquipment}
-          description={`${data.activeEquipment} active equipment records`}
-          icon={Dumbbell}
-        />
-        <SummaryCard
-          title="Active members"
-          value={data.activeMembers}
-          description="Members with active subscriptions"
-          icon={Users}
-        />
-      </div>
+      <MetricStrip
+        label="Facilities summary"
+        items={[
+          { label: "Locations", value: data.facilities.length },
+          { label: "Rooms", value: data.totalRooms },
+          {
+            label: "Equipment",
+            value: data.totalEquipment,
+            description: `${data.activeEquipment} active`,
+          },
+          { label: "Active members", value: data.activeMembers },
+        ]}
+      />
 
-      <Card className="gap-0 overflow-hidden py-0">
-        <CardHeader className="border-b py-4">
-          <CardTitle>Facility directory</CardTitle>
-          <CardDescription>
-            Showing {data.facilities.length} accessible facilities.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="px-0">
-          <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
-            <TableHeader className="bg-muted/40">
-              <TableRow>
-                <TableHead className="h-12 pl-6">Facility</TableHead>
-                <TableHead className="h-12">Address</TableHead>
-                <TableHead className="h-12">Rooms</TableHead>
-                <TableHead className="h-12">Equipment</TableHead>
-                <TableHead className="h-12">Staff</TableHead>
-                <TableHead className="h-12">Members</TableHead>
-                <TableHead className="h-12 w-[100px] pr-6 text-right">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.facilities.length ? (
-                data.facilities.map((facility) => (
-                  <TableRow key={facility.id} className="h-[4.5rem]">
-                    <TableCell className="pl-6">
-                      <div className="min-w-0">
-                        <p className="leading-5 font-semibold break-words">
-                          {facility.name}
-                        </p>
-                        <p className="text-sm break-words text-muted-foreground">
-                          {facility.phone}
-                        </p>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {facility.address}
-                    </TableCell>
-                    <TableCell className="font-mono font-medium whitespace-nowrap tabular-nums">
-                      {facility.roomCount}
-                    </TableCell>
-                    <TableCell className="font-mono font-medium whitespace-nowrap tabular-nums">
-                      {facility.equipmentCount}
-                    </TableCell>
-                    <TableCell className="font-mono font-medium whitespace-nowrap tabular-nums">
-                      {facility.activeStaffCount}
-                    </TableCell>
-                    <TableCell className="font-mono font-medium whitespace-nowrap tabular-nums">
-                      {facility.activeMemberCount}
-                    </TableCell>
-                    <TableCell className="pr-6 text-right">
-                      <Button variant="ghost" size="sm" asChild>
-                        <Link href={getFacilityHref(facility.name)}>
-                          Details
-                          <ArrowRight className="ml-1 size-4" />
-                        </Link>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-64">
-                    <Empty>
-                      <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <Building2 />
-                        </EmptyMedia>
-                        <EmptyTitle>No facilities found</EmptyTitle>
-                        <EmptyDescription>
-                          Facility records from the live gym_facilities table
-                          will appear here.
-                        </EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <section aria-labelledby="facility-directory" className="flex flex-col gap-4">
+        <h2 id="facility-directory" className="text-xl font-semibold">
+          Location directory
+        </h2>
+        {data.facilities.length ? (
+          <Card className="py-0">
+            <CardContent>
+              <ul className="divide-y">
+                {data.facilities.map((facility) => (
+                  <li
+                    key={facility.id}
+                    className="grid items-center gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto]"
+                  >
+                    <div className="min-w-0">
+                      <h3 className="text-base font-semibold wrap-anywhere">
+                        {facility.name}
+                      </h3>
+                      <p className="wrap-anywhere text-muted-foreground">{facility.address}</p>
+                      <p className="wrap-anywhere text-muted-foreground">{facility.phone}</p>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {[
+                        { label: "Rooms", value: facility.roomCount },
+                        { label: "Equipment", value: facility.equipmentCount },
+                        { label: "Active staff", value: facility.activeStaffCount },
+                        { label: "Active members", value: facility.activeMemberCount },
+                      ].map(({ label, value }) => (
+                        <div key={label}>
+                          <dt className="text-muted-foreground">{label}</dt>
+                          <dd className="font-semibold tabular-nums">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <Button variant="outline" asChild className="w-fit">
+                      <Link
+                        href={getFacilityHref(facility.name)}
+                        aria-label={`View ${facility.name}`}
+                      >
+                        View facility
+                        <ArrowRight data-icon="inline-end" aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ) : (
+          <Empty className="border bg-card">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Building2 aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>No facilities found</EmptyTitle>
+              <EmptyDescription>Locations available to your account will appear here.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
+      </section>
     </PageShell>
   )
 }

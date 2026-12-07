@@ -23,22 +23,20 @@ export function MemberPaymentSummaryCard({
 }: MemberPaymentSummaryCardProps) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Payment summary</CardTitle>
-        <CardDescription>
-          {subscription.gym_facilities?.name ?? "Jim Fort"}
-        </CardDescription>
+      <CardHeader className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <CardTitle>Payment summary</CardTitle>
+          {actions ? (
+            <CardDescription className="wrap-break-word">
+              {subscription.membership_packages?.name ?? "Membership"}
+            </CardDescription>
+          ) : null}
+        </div>
+        {actions ? <StatusBadge status={subscription.status} showDot /> : null}
       </CardHeader>
       <CardContent className="grid gap-3 text-sm">
         <SubscriptionSummaryRow
-          label="Plan"
-          value={subscription.membership_packages?.name ?? "Membership"}
-        />
-        <SubscriptionSummaryRow label="Status">
-          <StatusBadge status={subscription.status} showDot />
-        </SubscriptionSummaryRow>
-        <SubscriptionSummaryRow
-          label="Base"
+          label="Plan price"
           value={formatSubscriptionMoney(subscription.base_price)}
         />
         <SubscriptionSummaryRow
@@ -47,7 +45,7 @@ export function MemberPaymentSummaryCard({
         />
         <div className="flex items-center justify-between gap-4 border-t pt-3 text-base">
           <span className="font-medium">Total</span>
-          <span className="font-semibold">
+          <span className="text-xl font-semibold tabular-nums">
             {formatSubscriptionMoney(subscription.final_price)}
           </span>
         </div>

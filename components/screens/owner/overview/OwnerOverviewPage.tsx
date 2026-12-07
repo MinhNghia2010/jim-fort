@@ -1,8 +1,6 @@
-import { Activity, BadgeCheck, DollarSign, UserPlus, Users } from "lucide-react"
-
 import { FiveMonthBarChart } from "@/components/FiveMonthBarChart"
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
 import {
   currencyFormatter,
   type OwnerOverviewPageProps,
@@ -13,7 +11,12 @@ import { FacilityDistributionCard } from "./FacilityDistributionCard"
 import { MembershipTypesCard } from "./MembershipTypesCard"
 import { RevenueOverview } from "./RevenueOverview"
 
-const averageMonthlyIcons = [DollarSign, UserPlus, BadgeCheck] as const
+function describeMonthlyGrowth(growth: number | undefined, fallback: string) {
+  if (growth === undefined) return fallback
+  if (growth === 0) return "Same as last month"
+
+  return `${Math.abs(growth)}% ${growth > 0 ? "higher" : "lower"} than last month`
+}
 
 export function OwnerOverviewPage({
   totalRevenue,
@@ -36,10 +39,10 @@ export function OwnerOverviewPage({
 }: OwnerOverviewPageProps) {
   return (
     <PageShell
-      title="Owner Overview"
-      description="Revenue, membership activity, facility usage, and operational health."
+      title="Overview"
+      description="Track revenue, membership trends, and facility activity."
     >
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] xl:items-end">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <RevenueOverview
           totalRevenue={totalRevenue}
           previousRevenue={previousRevenue}
@@ -47,71 +50,78 @@ export function OwnerOverviewPage({
           growth={revenueGrowth}
           periodLabel={periodLabel}
         />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <SummaryCard
-            title="Total Members"
-            description="Active members"
-            icon={Users}
-            value={totalMembers.toLocaleString("en-US")}
-            growth={memberGrowth}
+        <MetricStrip
+          label="Current month"
+          className="content-center"
+          items={[
+            {
+              label: "Revenue this month",
+              value: currencyFormatter.format(monthlyRevenue),
+              description: describeMonthlyGrowth(
+                monthlyRevenueGrowth,
+                "Membership payments"
+              ),
+            },
+            {
+              label: "Active members",
+              value: totalMembers,
+              description: describeMonthlyGrowth(
+                memberGrowth,
+                "Members with active subscriptions"
+              ),
+            },
+          ]}
+        />
+      </div>
+
+      <section aria-labelledby="owner-trends" className="flex flex-col gap-4">
+        <h2 id="owner-trends" className="text-xl font-semibold">
+          Revenue and membership trends
+        </h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <FiveMonthBarChart
+            title="Revenue by month"
+            metricLabel="Revenue"
+            valueFormat="currency"
+            data={revenueByMonth}
+            detailsHref="/revenue"
           />
-          <SummaryCard
-            title="Monthly Revenue"
-            description="This month"
-            icon={DollarSign}
-            value={currencyFormatter.format(monthlyRevenue)}
-            growth={monthlyRevenueGrowth}
-            variant="emphasis"
+          <FiveMonthBarChart
+            title="New members by month"
+            metricLabel="New members"
+            data={membersByMonth}
+            detailsHref="/members"
           />
         </div>
-      </section>
-
-      <FacilityDistributionCard
-        title="Facility distribution"
-        description="Room share across active memberships"
-        items={facilityDistribution}
-        detailsHref="/facility"
-      />
-
-      <section className="grid gap-4 lg:grid-cols-3">
-        <MembershipTypesCard
-          memberships={membershipTypes}
-          totalActive={totalActiveMemberships}
-        />
-        <FiveMonthBarChart
-          title="Revenue by month"
-          metricLabel="Revenue"
-          valueFormat="currency"
-          data={revenueByMonth}
-          detailsHref="/revenue"
-        />
-        <FiveMonthBarChart
-          title="Members by month"
-          metricLabel="Members"
-          data={membersByMonth}
-          detailsHref="/members"
+        <MetricStrip
+          label="Monthly averages"
+          items={averageMonthlyMetrics.map((metric) => ({
+            label: metric.label,
+            value: metric.value,
+            description: metric.detail ?? "Five-month average",
+          }))}
         />
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <EquipmentOverviewCard
-          rooms={equipmentRooms}
-          statusCounts={equipmentStatusCounts}
+      <section aria-labelledby="owner-facilities" className="flex flex-col gap-4">
+        <h2 id="owner-facilities" className="text-xl font-semibold">
+          Facilities and plans
+        </h2>
+        <FacilityDistributionCard
+          title="Room usage"
+          description="Room share across active memberships"
+          items={facilityDistribution}
+          detailsHref="/facility"
         />
-        <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-          {averageMonthlyMetrics.map((metric, index) => {
-            const Icon = averageMonthlyIcons[index] ?? Activity
-
-            return (
-              <SummaryCard
-                key={metric.label}
-                title={metric.label}
-                description={metric.detail ?? "Five-month average"}
-                icon={Icon}
-                value={metric.value}
-              />
-            )
-          })}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <MembershipTypesCard
+            memberships={membershipTypes}
+            totalActive={totalActiveMemberships}
+          />
+          <EquipmentOverviewCard
+            rooms={equipmentRooms}
+            statusCounts={equipmentStatusCounts}
+          />
         </div>
       </section>
     </PageShell>

@@ -1,22 +1,11 @@
-import {
-  Building2,
-  CalendarClock,
-  CircleDot,
-  MessageSquareReply,
-  MessageSquareText,
-  Phone,
-  SearchX,
-  ShieldCheck,
-  Star,
-  UserRound,
-} from "lucide-react"
+import { Building2, CalendarClock, MessageSquareReply, MessageSquareText, Phone, SearchX, ShieldCheck, UserRound } from "lucide-react"
 import Link from "next/link"
 
 import { respondFacilityFeedback } from "@/app/(main)/manager-actions"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
 import { ManagerActionForm } from "@/components/screens/manager/ManagerActionForm"
-import { SummaryCard } from "@/components/SummaryCard"
+import { MetricStrip } from "@/components/MetricStrip"
 import type { FacilityFeedbackStatus } from "@/components/screens/owner/feedback/OwnerFeedbackTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -257,32 +246,10 @@ export async function OwnerFeedbackDetailPage({
 
       {feedback ? (
         <>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard
-              title="Status"
-              value={statusLabels[feedback.status]}
-              description="Current feedback state"
-              icon={CircleDot}
-            />
-            <SummaryCard
-              title="Rating"
-              value={ratingLabel(feedback.rating)}
-              description="Member facility rating"
-              icon={Star}
-            />
-            <SummaryCard
-              title="Submitted"
-              value={formatDate(feedback.created_at)}
-              description={formatTimeDetail(feedback.created_at)}
-              icon={CalendarClock}
-            />
-            <SummaryCard
-              title="Response"
-              value={responseState}
-              description="Manager or owner reply"
-              icon={MessageSquareReply}
-            />
-          </div>
+          <MetricStrip label="Feedback details" items={[{ label: "Status", value: statusLabels[feedback.status], description: "Current feedback state" },
+{ label: "Rating", value: ratingLabel(feedback.rating), description: "Member facility rating" },
+{ label: "Submitted", value: formatDate(feedback.created_at), description: formatTimeDetail(feedback.created_at) },
+{ label: "Response", value: responseState, description: "Manager or owner reply" }]} />
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="grid gap-4">

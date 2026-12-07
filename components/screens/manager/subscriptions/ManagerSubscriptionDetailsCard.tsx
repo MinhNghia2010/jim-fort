@@ -1,8 +1,3 @@
-import { StatusBadge } from "@/components/StatusBadge"
-import { SubscriptionDetailRow } from "@/components/screens/shared/subscriptions/SubscriptionInfoRows"
-import {
-  formatSubscriptionDate,
-} from "@/lib/features/shared/subscriptions/detail-utils"
 import {
   Card,
   CardContent,
@@ -10,64 +5,55 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-
 import type { SubscriptionRow } from "@/lib/features/manager/subscriptions/detail-data"
+import { formatSubscriptionDate } from "@/lib/features/shared/subscriptions/detail-utils"
 
 type ManagerSubscriptionDetailsCardProps = {
-  facilityName: string
-  memberName: string
-  memberPhone: string
-  planDescription: string
+  planDescription?: string | null
   subscription: SubscriptionRow
 }
 
 export function ManagerSubscriptionDetailsCard({
-  facilityName,
-  memberName,
-  memberPhone,
   planDescription,
   subscription,
 }: ManagerSubscriptionDetailsCardProps) {
+  const lifecycleDates = [
+    { label: "Started", value: subscription.starts_at },
+    { label: "Expires", value: subscription.expires_at },
+    { label: "Activated", value: subscription.activated_at },
+    { label: "Cancelled", value: subscription.cancelled_at },
+    { label: "Updated", value: subscription.updated_at },
+  ]
+
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader className="border-b">
-        <CardTitle>Subscription details</CardTitle>
-        <CardDescription>{planDescription}</CardDescription>
+        <CardTitle role="heading" aria-level={2}>
+          Membership lifecycle
+        </CardTitle>
+        {planDescription ? (
+          <CardDescription className="wrap-anywhere">
+            {planDescription}
+          </CardDescription>
+        ) : null}
       </CardHeader>
-      <CardContent className="grid gap-5">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <SubscriptionDetailRow label="Member" value={memberName} />
-          <SubscriptionDetailRow label="Member phone" value={memberPhone} />
-          <SubscriptionDetailRow label="Facility" value={facilityName} />
-          <SubscriptionDetailRow label="Status">
-            <StatusBadge status={subscription.status} showDot />
-          </SubscriptionDetailRow>
-          <SubscriptionDetailRow
-            label="Started"
-            value={formatSubscriptionDate(subscription.starts_at)}
-          />
-          <SubscriptionDetailRow
-            label="Expires"
-            value={formatSubscriptionDate(subscription.expires_at)}
-          />
-          <SubscriptionDetailRow
-            label="Activated"
-            value={formatSubscriptionDate(subscription.activated_at)}
-          />
-          <SubscriptionDetailRow
-            label="Cancelled"
-            value={formatSubscriptionDate(subscription.cancelled_at)}
-          />
-          <SubscriptionDetailRow
-            label="Updated"
-            value={formatSubscriptionDate(subscription.updated_at)}
-          />
-        </div>
+      <CardContent className="grid gap-4">
+        <dl className="divide-y">
+          {lifecycleDates.map(({ label, value }) => (
+            <div
+              key={label}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0"
+            >
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="font-medium">{formatSubscriptionDate(value)}</dd>
+            </div>
+          ))}
+        </dl>
 
         {subscription.cancelled_reason ? (
-          <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-            <p className="font-medium">Cancellation reason</p>
-            <p className="mt-1 text-muted-foreground">
+          <div className="border-t pt-4">
+            <h3 className="font-medium">Cancellation reason</h3>
+            <p className="mt-1 wrap-anywhere text-muted-foreground">
               {subscription.cancelled_reason}
             </p>
           </div>

@@ -8,13 +8,7 @@ import {
   sortSubscriptionSlots,
 } from "@/lib/features/shared/subscriptions/detail-utils"
 import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 
 import type {
@@ -37,12 +31,11 @@ export function ManagerSubscriptionPtSetupCard({
   )
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader className="border-b">
-        <CardTitle>PT setup</CardTitle>
-        <CardDescription>
-          Member preferences and trainer assignment history.
-        </CardDescription>
+        <CardTitle role="heading" aria-level={2}>
+          Personal training
+        </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-5">
         {preference ? (
@@ -78,7 +71,10 @@ export function ManagerSubscriptionPtSetupCard({
               {preferenceSlots.length ? (
                 <div className="flex flex-wrap gap-2">
                   {preferenceSlots.map((slot) => (
-                    <Badge key={formatSubscriptionSlot(slot)} variant="secondary">
+                    <Badge
+                      key={formatSubscriptionSlot(slot)}
+                      variant="secondary"
+                    >
                       {formatSubscriptionSlot(slot)}
                     </Badge>
                   ))}
@@ -98,15 +94,17 @@ export function ManagerSubscriptionPtSetupCard({
 
         <Separator />
 
-        <div className="grid gap-3">
+        <div className="grid gap-2">
           <h3 className="font-medium">Assignment history</h3>
           {assignments.length ? (
-            assignments.map((assignment) => (
-              <ManagerSubscriptionAssignmentCard
-                assignment={assignment}
-                key={assignment.id}
-              />
-            ))
+            <ul role="list" className="divide-y">
+              {assignments.map((assignment) => (
+                <ManagerSubscriptionAssignmentRow
+                  assignment={assignment}
+                  key={assignment.id}
+                />
+              ))}
+            </ul>
           ) : (
             <p className="text-sm text-muted-foreground">
               No trainer assignment has been proposed.
@@ -118,22 +116,22 @@ export function ManagerSubscriptionPtSetupCard({
   )
 }
 
-type ManagerSubscriptionAssignmentCardProps = {
+type ManagerSubscriptionAssignmentRowProps = {
   assignment: AssignmentRow
 }
 
-function ManagerSubscriptionAssignmentCard({
+function ManagerSubscriptionAssignmentRow({
   assignment,
-}: ManagerSubscriptionAssignmentCardProps) {
+}: ManagerSubscriptionAssignmentRowProps) {
   const trainer = getSingleRelation(assignment.users)
   const assignmentSlots = sortSubscriptionSlots(
     assignment.membership_pt_assignment_schedule_slots
   )
 
   return (
-    <div className="rounded-lg border p-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+    <li className="py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 wrap-anywhere">
           <p className="font-medium">{trainer?.full_name ?? "Trainer"}</p>
           <p className="text-sm text-muted-foreground">
             Assigned {formatSubscriptionDate(assignment.assigned_at)}
@@ -142,13 +140,14 @@ function ManagerSubscriptionAssignmentCard({
         <StatusBadge status={assignment.status} showDot />
       </div>
       {assignment.schedule_note ? (
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-3 text-sm wrap-anywhere text-muted-foreground">
           {assignment.schedule_note}
         </p>
       ) : null}
       {assignment.member_response_note ? (
-        <p className="mt-2 text-sm text-muted-foreground">
-          Member note: {assignment.member_response_note}
+        <p className="mt-2 text-sm wrap-anywhere text-muted-foreground">
+          <span className="font-medium">Member note</span> ·{" "}
+          {assignment.member_response_note}
         </p>
       ) : null}
       {assignmentSlots.length ? (
@@ -160,6 +159,6 @@ function ManagerSubscriptionAssignmentCard({
           ))}
         </div>
       ) : null}
-    </div>
+    </li>
   )
 }

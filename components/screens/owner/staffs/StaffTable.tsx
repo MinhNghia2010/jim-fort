@@ -320,7 +320,7 @@ export function StaffTable({
             />
           </div>
 
-          <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+          <Table scrollLabel="Staff directory" aria-label="Staff directory" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
             <TableHeader className="bg-muted/40">
               <TableRow>
                 <TableHead className="h-12 pl-6">

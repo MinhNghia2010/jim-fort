@@ -1,22 +1,12 @@
-import {
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  MessageSquareText,
-} from "lucide-react"
+import Link from "next/link"
+import { CalendarDays, ChevronRight } from "lucide-react"
 
+import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
-import { TableRowActions } from "@/components/TableRowActions"
-import { ScheduleMetricGrid } from "@/components/screens/shared/schedule/ScheduleMetricGrid"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -25,16 +15,9 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import {
   getScheduleSessionStatus,
   isUpcomingScheduleSession,
+  scheduleTimeZone,
 } from "@/lib/features/shared/schedule/utils"
 import { createClient } from "@/lib/supabase/server"
 
@@ -59,6 +42,7 @@ type FeedbackRow = {
 const date = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: scheduleTimeZone,
 })
 
 export async function PtMemberSessionsPage({ memberId }: Props) {
@@ -79,7 +63,7 @@ export async function PtMemberSessionsPage({ memberId }: Props) {
   const feedbackBySession = new Map(
     feedbacks.map((feedback) => [feedback.session_id, feedback])
   )
-  const memberName = sessions[0]?.users?.full_name ?? "Member"
+  const memberName = sessions[0]?.users?.full_name
   const now = new Date()
   const upcomingCount = sessions.filter((session) =>
     isUpcomingScheduleSession(session, now)
@@ -94,10 +78,10 @@ export async function PtMemberSessionsPage({ memberId }: Props) {
 
   return (
     <PageShell
-      eyebrow="PT"
-      title={`${memberName} Sessions`}
-      description="All sessions generated for this client."
+      title={memberName ?? "Client sessions"}
+      description="Training appointments and feedback for this client."
       backHref="/members"
+      backLabel="Back to clients"
     >
       {error ? (
         <Alert variant="destructive">
@@ -108,115 +92,108 @@ export async function PtMemberSessionsPage({ memberId }: Props) {
 
       {sessions.length ? (
         <>
-          <ScheduleMetricGrid
-            metrics={[
-              {
-                title: "Total sessions",
-                description: "Generated for this client",
-                value: sessions.length,
-                icon: CalendarDays,
-              },
-              {
-                title: "Upcoming",
-                description: "Scheduled future sessions",
-                value: upcomingCount,
-                icon: Clock,
-              },
-              {
-                title: "Completed",
-                description: "Finished session records",
-                value: completedCount,
-                icon: CheckCircle2,
-              },
-              {
-                title: "Feedback sent",
-                description: "Sessions with PT feedback",
-                value: feedbackCount,
-                icon: MessageSquareText,
-              },
+          <MetricStrip
+            label="Client session summary"
+            items={[
+              { label: "Total sessions", value: sessions.length },
+              { label: "Upcoming", value: upcomingCount },
+              { label: "Completed", value: completedCount },
+              { label: "Feedback sent", value: feedbackCount },
             ]}
           />
 
-          <Card className="gap-0 overflow-hidden py-0">
-            <CardHeader className="border-b py-4">
-              <CardTitle>Session directory</CardTitle>
-              <CardDescription>
-                Showing {sessions.length} sessions for {memberName}.
-              </CardDescription>
+          <Card className="gap-0 py-0">
+            <CardHeader className="border-b py-4 sm:px-5">
+              <CardTitle>
+                <h2>Training sessions</h2>
+              </CardTitle>
             </CardHeader>
             <CardContent className="px-0">
-              <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
-                <TableHeader className="bg-muted/40">
-                  <TableRow>
-                    <TableHead className="h-12 pl-6">Session</TableHead>
-                    <TableHead className="h-12">Start</TableHead>
-                    <TableHead className="h-12">End</TableHead>
-                    <TableHead className="h-12">Status</TableHead>
-                    <TableHead className="h-12">Feedback</TableHead>
-                    <TableHead className="h-12 w-[10%] text-center">
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sessions.map((session) => {
-                    const feedback = feedbackBySession.get(session.id)
-                    const status = getScheduleSessionStatus(session, now)
+              <ul role="list" className="divide-y">
+                {sessions.map((session) => {
+                  const feedback = feedbackBySession.get(session.id)
 
-                    return (
-                      <TableRow key={session.id} className="h-[4.5rem]">
-                        <TableCell className="pl-6 font-medium">
-                          #{session.session_number}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">
-                          {date.format(new Date(session.starts_at))}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">
-                          {date.format(new Date(session.ends_at))}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          <StatusBadge status={status} showDot />
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          <StatusBadge
-                            status={feedback?.status ?? "not sent"}
-                            showDot
-                          >
-                            {feedback?.status ?? "not sent"}
-                          </StatusBadge>
-                        </TableCell>
-                        <TableCell className="w-[10%] text-center">
-                          <TableRowActions
-                            label={`Open actions for session ${session.session_number}`}
-                            actions={[
-                              {
-                                href: `/schedule/sessions/${session.id}`,
-                                label: "Open",
-                              },
-                            ]}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
+                  return (
+                    <li
+                      key={session.id}
+                      className="grid items-center gap-x-5 gap-y-3 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"
+                    >
+                      <div className="min-w-0">
+                        <h3 className="font-semibold">
+                          Session {session.session_number}
+                        </h3>
+                        <p className="mt-0.5 text-muted-foreground">
+                          {date.formatRange(
+                            new Date(session.starts_at),
+                            new Date(session.ends_at)
+                          )}
+                        </p>
+                      </div>
+
+                      <dl className="flex flex-wrap gap-x-5 gap-y-3 lg:col-start-1 xl:col-start-auto">
+                        <div>
+                          <dt className="text-xs text-muted-foreground">
+                            Status
+                          </dt>
+                          <dd className="mt-1">
+                            <StatusBadge
+                              status={getScheduleSessionStatus(session, now)}
+                              showDot
+                            />
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">
+                            Feedback
+                          </dt>
+                          <dd className="mt-1">
+                            <StatusBadge
+                              status={feedback?.status ?? "not sent"}
+                              showDot
+                            />
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <Button
+                        asChild
+                        size="lg"
+                        variant="outline"
+                        className="justify-self-start lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-auto xl:row-auto"
+                      >
+                        <Link
+                          href={`/schedule/sessions/${session.id}`}
+                          aria-label={`View session ${session.session_number}`}
+                        >
+                          View session
+                          <ChevronRight data-icon="inline-end" />
+                        </Link>
+                      </Button>
+                    </li>
+                  )
+                })}
+              </ul>
             </CardContent>
           </Card>
         </>
-      ) : (
-        <Empty className="min-h-80 border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <CalendarDays />
-            </EmptyMedia>
-            <EmptyTitle>No sessions for this client</EmptyTitle>
-            <EmptyDescription>
-              Sessions appear here after the member accepts and pays.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
+      ) : !error ? (
+        <Card>
+          <CardContent>
+            <Empty className="min-h-56">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CalendarDays />
+                </EmptyMedia>
+                <EmptyTitle>No sessions for this client</EmptyTitle>
+                <EmptyDescription>
+                  Sessions appear here after the member accepts the assignment
+                  and pays.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </CardContent>
+        </Card>
+      ) : null}
     </PageShell>
   )
 }

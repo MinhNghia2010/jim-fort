@@ -1,15 +1,16 @@
 "use client"
 
+import Link from "next/link"
 import { ReceiptText } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
-import { TableRowActions } from "@/components/TableRowActions"
 import {
   ALL_MONTHS_VALUE,
   getTableMonthFilterOptions,
   matchesTableMonthFilter,
   TableMonthFilter,
 } from "@/components/TableMonthFilter"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyDescription,
@@ -17,14 +18,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { formatSubscriptionLabel } from "@/lib/features/shared/subscriptions/detail-utils"
 import { useState } from "react"
 
 export type MemberPaymentTableRow = {
@@ -71,7 +65,15 @@ export function MemberPaymentsTable({ payments }: MemberPaymentsTableProps) {
 
   return (
     <>
-      <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-end">
+      <div className="flex flex-col gap-2 border-y px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <span
+          className="text-sm text-muted-foreground"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {filteredPayments.length}{" "}
+          {filteredPayments.length === 1 ? "payment" : "payments"}
+        </span>
         <TableMonthFilter
           value={monthFilter}
           options={monthFilterOptions}
@@ -79,66 +81,58 @@ export function MemberPaymentsTable({ payments }: MemberPaymentsTableProps) {
           label="Filter payments by month"
         />
       </div>
-      <Table className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
-        <TableHeader className="bg-muted/40">
-          <TableRow>
-            <TableHead className="h-12 pl-6">Amount</TableHead>
-            <TableHead className="h-12">Status</TableHead>
-            <TableHead className="h-12">Method</TableHead>
-            <TableHead className="h-12">Date</TableHead>
-            <TableHead className="h-12 w-[10%] text-center">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filteredPayments.length ? (
-            filteredPayments.map((payment) => (
-              <TableRow key={payment.id} className="h-[4.5rem]">
-                <TableCell className="pl-6 font-medium whitespace-nowrap">
-                  {currency.format(Number(payment.amount) || 0)}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
+      {filteredPayments.length ? (
+        <ul className="divide-y divide-border">
+          {filteredPayments.map((payment) => {
+            const amount = currency.format(Number(payment.amount) || 0)
+            const paymentDate = getPaymentDate(payment)
+            const formattedDate = date.format(new Date(paymentDate))
+
+            return (
+              <li
+                key={payment.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_6rem_auto] sm:gap-x-5"
+              >
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="font-semibold tabular-nums">{amount}</p>
+                  <p className="text-xs wrap-break-word text-muted-foreground">
+                    {formatSubscriptionLabel(payment.method)} ·{" "}
+                    <time dateTime={paymentDate}>{formattedDate}</time>
+                  </p>
+                </div>
+                <div className="justify-self-end sm:justify-self-start">
                   <StatusBadge status={payment.status} showDot />
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {payment.method ?? "Not set"}
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {date.format(new Date(getPaymentDate(payment)))}
-                </TableCell>
-                <TableCell className="w-[10%] text-center">
-                  <TableRowActions
-                    label="Open payment actions"
-                    actions={[
-                      {
-                        href: `/payments/${payment.id}`,
-                        label: "Details",
-                      },
-                    ]}
-                  />
-                </TableCell>
-              </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={5} className="h-64">
-                <Empty>
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <ReceiptText />
-                    </EmptyMedia>
-                    <EmptyTitle>No payments found</EmptyTitle>
-                    <EmptyDescription>
-                      Choose a different month to view payment records.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+                </div>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="col-span-full mt-1 w-fit sm:col-span-1 sm:mt-0"
+                >
+                  <Link
+                    href={`/payments/${payment.id}`}
+                    aria-label={`View payment of ${amount} on ${formattedDate}`}
+                  >
+                    View payment
+                  </Link>
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ReceiptText />
+            </EmptyMedia>
+            <EmptyTitle>No payments found</EmptyTitle>
+            <EmptyDescription>
+              Choose a different month to view payment records.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      )}
     </>
   )
 }

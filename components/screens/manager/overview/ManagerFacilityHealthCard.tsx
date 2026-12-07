@@ -1,19 +1,18 @@
 import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
-import { TableActionButton } from "@/components/TableActionButton"
+import { Button } from "@/components/ui/button"
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import type { EquipmentStatus } from "@/lib/owner-overview"
-
 import { formatPercent } from "@/lib/features/manager/overview/utils"
+import type { EquipmentStatus } from "@/lib/owner-overview"
 
 type EquipmentStatusCount = {
   count: number
@@ -23,6 +22,7 @@ type EquipmentStatusCount = {
 type ManagerFacilityHealthCardProps = {
   activeStaffCount: number
   equipmentCounts: EquipmentStatusCount[]
+  equipmentIssueCount: number
   equipmentTotal: number
   facilityCount: number
   roomCount: number
@@ -31,64 +31,73 @@ type ManagerFacilityHealthCardProps = {
 export function ManagerFacilityHealthCard({
   activeStaffCount,
   equipmentCounts,
+  equipmentIssueCount,
   equipmentTotal,
   facilityCount,
   roomCount,
 }: ManagerFacilityHealthCardProps) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Facility health</CardTitle>
-        <CardDescription>
-          Coverage and equipment status across managed facilities.
-        </CardDescription>
-        <CardAction>
-          <TableActionButton asChild tone="view">
-            <Link href="/facility">Details</Link>
-          </TableActionButton>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
-          <FacilityHealthStat label="Facilities" value={facilityCount} />
-          <FacilityHealthStat label="Rooms" value={roomCount} />
-          <FacilityHealthStat label="Active staff" value={activeStaffCount} />
-        </div>
+  const facilityMetrics = [
+    { label: "Facilities", value: facilityCount },
+    { label: "Rooms", value: roomCount },
+    { label: "Active staff", value: activeStaffCount },
+  ]
 
-        <div className="flex flex-col gap-5 py-2">
+  return (
+    <Card className="min-w-0 gap-0 py-0">
+      <CardHeader className="border-b py-5 sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle role="heading" aria-level={2}>
+              Facility health
+            </CardTitle>
+            <CardDescription className="mt-1">
+              {equipmentIssueCount === 1
+                ? "1 equipment issue"
+                : `${equipmentIssueCount} equipment issues`}
+            </CardDescription>
+          </div>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/facility">
+              View facilities
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5 py-4 sm:px-6">
+        <dl className="grid grid-cols-3 gap-3 border-b pb-4">
+          {facilityMetrics.map(({ label, value }) => (
+            <div key={label} className="flex min-w-0 flex-col gap-1">
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="font-heading text-xl leading-tight font-semibold tabular-nums">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <ul role="list" className="grid gap-3">
           {equipmentCounts.map((equipment) => (
-            <div
+            <li
               key={equipment.status}
-              className="grid grid-cols-[minmax(9rem,auto)_minmax(0,1fr)_3rem] items-center gap-6"
+              className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3"
             >
-              <StatusBadge status={equipment.status} showDot />
+              <StatusBadge
+                status={equipment.status}
+                className="w-fit"
+                showDot
+              />
               <Progress
+                className="[&_[data-slot=progress-indicator]]:bg-muted-foreground/55"
                 value={formatPercent(equipment.count, equipmentTotal)}
                 aria-label={`${equipment.status} equipment share`}
               />
-              <span className="text-right font-mono text-sm text-muted-foreground tabular-nums">
+              <span className="min-w-5 text-right text-sm text-muted-foreground tabular-nums">
                 {equipment.count}
               </span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </CardContent>
     </Card>
-  )
-}
-
-type FacilityHealthStatProps = {
-  label: string
-  value: number
-}
-
-function FacilityHealthStat({ label, value }: FacilityHealthStatProps) {
-  return (
-    <div className="rounded-lg border bg-muted/30 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-heading text-2xl font-semibold tabular-nums">
-        {value}
-      </p>
-    </div>
   )
 }

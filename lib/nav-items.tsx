@@ -13,7 +13,6 @@ import {
   UserCog,
   Users,
   ReceiptText,
-  SquarePercent,
   FilePenLine,
 } from "lucide-react"
 
@@ -25,27 +24,23 @@ export { isRole } from "@/lib/routes"
 
 export type NavContext = {
   facilityName?: string
-  username?: string
 }
 
 export type NavItem = {
   title: string
-  href?: string
-  icon?: LucideIcon
+  href: string
+  icon: LucideIcon
   roles: Role[]
-  exact?: boolean
-  children?: NavItem[]
 }
 
-type NavItemConfig = Omit<NavItem, "href" | "children"> & {
-  href?: string | ((ctx: NavContext) => string)
-  children?: NavItemConfig[]
+type NavItemConfig = Omit<NavItem, "href"> & {
+  href: string | ((ctx: NavContext) => string)
 }
 
 export const roleLabels: Record<Role, string> = {
   owner: "Owner",
   manager: "Manager",
-  pt: "PT",
+  pt: "Trainer",
   member: "Member",
 }
 
@@ -67,91 +62,66 @@ export const navItemConfigs: NavItemConfig[] = [
     href: "/overview",
     icon: LayoutDashboard,
     roles: allRoles,
-    exact: true,
   },
   {
     title: "Revenue",
     href: "/revenue",
     icon: CircleDollarSign,
     roles: ["owner"],
-    exact: true,
   },
   {
     title: "Members",
     href: "/members",
     icon: Users,
     roles: ["owner", "manager"],
-    exact: true,
   },
   {
-    title: "My Clients",
+    title: "My clients",
     href: "/members",
     icon: Users,
     roles: ["pt"],
-    exact: true,
   },
   {
-    title: "Staffs",
+    title: "Staff",
     href: "/staffs",
     icon: UserCog,
     roles: ["owner", "manager"],
-    exact: true,
-  },
-  {
-    title: "Trainers",
-    href: "/trainers",
-    icon: Dumbbell,
-    roles: ["member"],
-    exact: true,
   },
   {
     title: "Schedule",
     href: "/schedule",
     icon: CalendarDays,
     roles: ["pt", "member"],
-    exact: true,
   },
   {
-    title: "Memberships & Vouchers",
-    icon: SquarePercent,
-    roles: ["owner", "manager"],
-    children: [
-      {
-        title: "Memberships",
-        href: "/memberships",
-        icon: CreditCard,
-        roles: ["owner", "manager"],
-        exact: true,
-      },
-      {
-        title: "Vouchers",
-        href: "/vouchers",
-        icon: Ticket,
-        roles: ["owner", "manager"],
-        exact: true,
-      },
-    ],
-  },
-  {
-    title: "Membership Plans",
+    title: "Memberships",
     href: "/memberships",
-    icon: BadgePercent,
-    roles: ["member"],
-    exact: true,
+    icon: CreditCard,
+    roles: ["owner", "manager"],
+  },
+  {
+    title: "Vouchers",
+    href: "/vouchers",
+    icon: Ticket,
+    roles: ["owner", "manager"],
   },
   {
     title: "Subscriptions",
     href: "/subscriptions",
     icon: ClipboardList,
     roles: ["manager", "member"],
-    exact: true,
+  },
+  {
+    title: "Membership plans",
+    href: "/memberships",
+    icon: BadgePercent,
+    roles: ["member"],
   },
   {
     title: "Requests",
     href: "/request",
     icon: FilePenLine,
-    roles: ["manager"],
-    exact: true,
+    roles: ["manager", "pt"],
   },
   {
     title: "Facility",
@@ -164,78 +134,33 @@ export const navItemConfigs: NavItemConfig[] = [
     href: "/payments",
     icon: ReceiptText,
     roles: ["member"],
-    exact: true,
+  },
+  {
+    title: "Trainers",
+    href: "/trainers",
+    icon: Dumbbell,
+    roles: ["member"],
   },
   {
     title: "Feedback",
     href: "/feedback",
     icon: MessageCircle,
     roles: ["owner", "manager", "member"],
-    exact: true,
   },
 ]
 
-function resolveHref(
-  href: NavItemConfig["href"],
-  ctx: NavContext
-): string | undefined {
-  if (!href) {
-    return undefined
-  }
-
-  if (typeof href === "function") {
-    return href(ctx)
-  }
-
-  return href
-}
-
-function resolveNavItem(item: NavItemConfig, ctx: NavContext): NavItem {
-  return {
-    ...item,
-    href: resolveHref(item.href, ctx),
-    children: item.children?.map((child) => resolveNavItem(child, ctx)),
-  }
-}
-
-function filterNavItemsByRole(
-  items: NavItemConfig[],
+export function getNavItemsForRole(
   role: Role,
-  ctx: NavContext
+  ctx: NavContext = {}
 ): NavItem[] {
-  return items
+  return navItemConfigs
     .filter((item) => item.roles.includes(role))
-    .map((item) => {
-      const filteredChildren = item.children
-        ? filterNavItemsByRole(item.children, role, ctx)
-        : undefined
-
-      return resolveNavItem(
-        {
-          ...item,
-          children: filteredChildren,
-        },
-        ctx
-      )
-    })
-}
-
-export function getNavItemsForRole(role: Role, ctx: NavContext = {}) {
-  return filterNavItemsByRole(navItemConfigs, role, ctx)
+    .map((item) => ({
+      ...item,
+      href: typeof item.href === "function" ? item.href(ctx) : item.href,
+    }))
 }
 
 export function isNavItemActive(pathname: string, item: NavItem): boolean {
-  if (item.children?.some((child) => isNavItemActive(pathname, child))) {
-    return true
-  }
-
-  if (!item.href) {
-    return false
-  }
-
-  if (item.exact) {
-    return pathname === item.href
-  }
-
   return pathname === item.href || pathname.startsWith(`${item.href}/`)
 }
