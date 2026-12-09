@@ -1,10 +1,7 @@
 import Link from "next/link"
 import { ArrowRight, Building2 } from "lucide-react"
 
-import {
-  getFacilityHref,
-  getFacilityPageData,
-} from "@/app/(main)/facility/data"
+import { getFacilityHref, getFacilityPageData } from "@/app/(main)/facility/data"
 import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -22,7 +19,10 @@ export async function OwnerFacilityPage() {
   const data = await getFacilityPageData()
 
   return (
-    <PageShell title="Facilities" description="Locations, rooms and equipment.">
+    <PageShell
+      title="Facilities"
+      description="Find a gym location and review its rooms, equipment, staff, and members."
+    >
       {data.errorMessage ? (
         <Alert variant="destructive">
           <AlertTitle>Facility data could not be loaded</AlertTitle>
@@ -44,10 +44,7 @@ export async function OwnerFacilityPage() {
         ]}
       />
 
-      <section
-        aria-labelledby="facility-directory"
-        className="flex flex-col gap-4"
-      >
+      <section aria-labelledby="facility-directory" className="flex flex-col gap-4">
         <h2 id="facility-directory" className="text-xl font-semibold">
           Location directory
         </h2>
@@ -64,31 +61,19 @@ export async function OwnerFacilityPage() {
                       <h3 className="text-base font-semibold wrap-anywhere">
                         {facility.name}
                       </h3>
-                      <p className="wrap-anywhere text-muted-foreground">
-                        {facility.address}
-                      </p>
-                      <p className="wrap-anywhere text-muted-foreground">
-                        {facility.phone}
-                      </p>
+                      <p className="wrap-anywhere text-muted-foreground">{facility.address}</p>
+                      <p className="wrap-anywhere text-muted-foreground">{facility.phone}</p>
                     </div>
                     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                       {[
                         { label: "Rooms", value: facility.roomCount },
                         { label: "Equipment", value: facility.equipmentCount },
-                        {
-                          label: "Active staff",
-                          value: facility.activeStaffCount,
-                        },
-                        {
-                          label: "Active members",
-                          value: facility.activeMemberCount,
-                        },
+                        { label: "Active staff", value: facility.activeStaffCount },
+                        { label: "Active members", value: facility.activeMemberCount },
                       ].map(({ label, value }) => (
                         <div key={label}>
                           <dt className="text-muted-foreground">{label}</dt>
-                          <dd className="font-semibold tabular-nums">
-                            {value}
-                          </dd>
+                          <dd className="font-semibold tabular-nums">{value}</dd>
                         </div>
                       ))}
                     </dl>
@@ -113,9 +98,7 @@ export async function OwnerFacilityPage() {
                 <Building2 aria-hidden="true" />
               </EmptyMedia>
               <EmptyTitle>No facilities found</EmptyTitle>
-              <EmptyDescription>
-                Locations available to your account will appear here.
-              </EmptyDescription>
+              <EmptyDescription>Locations available to your account will appear here.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}

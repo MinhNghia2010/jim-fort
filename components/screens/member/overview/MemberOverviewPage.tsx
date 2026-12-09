@@ -1,6 +1,5 @@
 import Link from "next/link"
 import {
-  ArrowRight,
   CalendarDays,
   ChevronRight,
   CreditCard,
@@ -16,8 +15,6 @@ import {
   isUpcomingScheduleSession,
   scheduleTimeZone,
 } from "@/lib/features/shared/schedule/utils"
-import { getAuthenticatedUser } from "@/lib/auth/current-user"
-import { formatToday, getGreeting } from "@/lib/greeting"
 import { createClient } from "@/lib/supabase/server"
 
 type SubscriptionRow = {
@@ -98,7 +95,7 @@ function TrainingSession({
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3 first:pt-0 last:pb-0">
       {first ? (
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <CalendarDays aria-hidden="true" className="size-5" />
         </span>
       ) : null}
@@ -133,10 +130,7 @@ function TrainingSession({
 }
 
 export async function MemberOverviewPage() {
-  const [supabase, user] = await Promise.all([
-    createClient(),
-    getAuthenticatedUser(),
-  ])
+  const supabase = await createClient()
   const [subscriptionsResult, sessionsResult, paymentsResult, feedbackResult] =
     await Promise.all([
       supabase
@@ -190,7 +184,6 @@ export async function MemberOverviewPage() {
     sessionsResult.error ??
     paymentsResult.error ??
     feedbackResult.error
-  const nextSession = upcomingSessions.at(0)
   const accountActivity = [
     {
       title: "Total paid",
@@ -214,24 +207,8 @@ export async function MemberOverviewPage() {
 
   return (
     <PageShell
-      variant="hero"
-      eyebrow={formatToday()}
-      title={getGreeting(user.fullName)}
-      description={
-        nextSession
-          ? `Next session: ${dateFormatter.format(new Date(nextSession.starts_at))} at ${timeFormatter.format(new Date(nextSession.starts_at))}.`
-          : activeSubscriptions.length
-            ? "No sessions booked yet."
-            : "Pick a plan to start training."
-      }
-      actions={
-        <Button asChild size="lg">
-          <Link href={nextSession ? "/schedule" : "/memberships"}>
-            {nextSession ? "Open schedule" : "Browse plans"}
-            <ArrowRight data-icon="inline-end" aria-hidden="true" />
-          </Link>
-        </Button>
-      }
+      title="Overview"
+      description="Find your next training session and check your membership."
     >
       {error ? (
         <Alert variant="destructive">

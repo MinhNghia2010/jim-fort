@@ -55,7 +55,7 @@ export function ManagerRequestQueueCard({
             size="sm"
           >
             <Link href="/request">
-              All requests
+              View requests
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Link>
           </Button>

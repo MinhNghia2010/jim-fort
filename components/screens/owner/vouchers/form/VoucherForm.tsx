@@ -257,7 +257,9 @@ export function VoucherForm({
           <Card>
             <CardHeader>
               <CardTitle>Discount and availability</CardTitle>
-              <CardDescription>Discount, dates and quantity.</CardDescription>
+              <CardDescription>
+                Configure the discount, launch window, and redemption quantity.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <FieldGroup>
@@ -448,7 +450,8 @@ export function VoucherForm({
             </div>
           </CardContent>
           <CardFooter className="text-xs text-muted-foreground">
-            Quantity is the max number of redemptions.
+            The saved quantity becomes the maximum redemption count for this
+            code.
           </CardFooter>
         </Card>
       </form>

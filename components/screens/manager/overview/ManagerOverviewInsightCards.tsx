@@ -56,7 +56,9 @@ export function ManagerOverviewInsightCards({
           <CardTitle role="heading" aria-level={2}>
             Membership mix
           </CardTitle>
-          <CardDescription>Top active plans</CardDescription>
+          <CardDescription>
+            Most common active membership plans.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {topPackages.length ? (
@@ -72,6 +74,7 @@ export function ManagerOverviewInsightCards({
                     </span>
                   </div>
                   <Progress
+                    className="[&_[data-slot=progress-indicator]]:bg-muted-foreground/55"
                     value={formatPercent(count, activeSubscriptionCount)}
                     aria-label={`${packageName} active subscription share`}
                   />
@@ -118,11 +121,8 @@ export function ManagerOverviewInsightCards({
                 </CardDescription>
               ) : null}
             </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/feedback">
-                All feedback
-                <ArrowRight data-icon="inline-end" aria-hidden="true" />
-              </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/feedback">View feedback</Link>
             </Button>
           </div>
         </CardHeader>

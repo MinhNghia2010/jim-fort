@@ -58,7 +58,7 @@ export function OwnerCreateRoomForm({
       backLabel="Back to facility"
       eyebrow={facility.name}
       title="Add room"
-      description="Add a room to this facility."
+      description="Create a room and set its initial operating status."
     >
       <form action={formAction} className="w-full max-w-3xl">
         <input type="hidden" name="facilityId" value={facility.id} />
@@ -107,7 +107,9 @@ export function OwnerCreateRoomForm({
               </div>
 
               <Field>
-                <FieldLabel htmlFor="room-description">Description</FieldLabel>
+                <FieldLabel htmlFor="room-description">
+                  Description
+                </FieldLabel>
                 <Textarea
                   id="room-description"
                   name="description"

@@ -71,7 +71,7 @@ export async function MemberFeedbackPage() {
   return (
     <PageShell
       title="Facility feedback"
-      description="Message your gym and read replies."
+      description="Send a message to your gym and read replies from its manager."
     >
       {error ? (
         <Alert variant="destructive">

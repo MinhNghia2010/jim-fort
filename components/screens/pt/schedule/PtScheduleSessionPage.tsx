@@ -74,7 +74,7 @@ export async function PtScheduleSessionPage({ sessionId }: Props) {
   return (
     <PageShell
       title={session ? `Session ${session.session_number}` : "Session details"}
-      description="Session details and your feedback."
+      description="Review the appointment and share feedback with the member."
       backHref="/schedule"
       backLabel="Back to schedule"
     >

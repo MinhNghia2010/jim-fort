@@ -38,7 +38,7 @@ export async function ManagerSubscriptionsPage() {
   return (
     <PageShell
       title="Subscriptions"
-      description="Status, pricing and payments."
+      description="Check membership status, final prices, and payment history."
     >
       {error ? (
         <Alert variant="destructive">

@@ -113,7 +113,7 @@ export async function OwnerStaffDetailPage({
       backLabel="Back to staff"
       eyebrow="Staff directory"
       title={staff?.name ?? "Staff detail"}
-      description="Contact, role and assignment."
+      description="Review staff contact, role, facility assignment, and notes."
       actions={
         staff ? (
           <Button asChild>
@@ -134,34 +134,12 @@ export async function OwnerStaffDetailPage({
 
       {staff ? (
         <>
-          <MetricStrip
-            label="Staff details"
-            items={[
-              {
-                label: "Status",
-                value: statusLabels[staff.status],
-                description: "Current staff state",
-              },
-              {
-                label: "Role",
-                value: staff.role ?? "Staff",
-                description:
-                  staff.kind === "login_user"
-                    ? "Login account role"
-                    : "Directory staff role",
-              },
-              {
-                label: "Phone",
-                value: staff.phone ?? "Not recorded",
-                description: "Contact number",
-              },
-              {
-                label: "Hired",
-                value: staff.hiredAt ? formatDate(staff.hiredAt) : "N/A",
-                description: "Employment start date",
-              },
-            ]}
-          />
+          <MetricStrip label="Staff details" items={[{ label: "Status", value: statusLabels[staff.status], description: "Current staff state" },
+{ label: "Role", value: staff.role ?? "Staff", description: staff.kind === "login_user"
+                  ? "Login account role"
+                  : "Directory staff role" },
+{ label: "Phone", value: staff.phone ?? "Not recorded", description: "Contact number" },
+{ label: "Hired", value: staff.hiredAt ? formatDate(staff.hiredAt) : "N/A", description: "Employment start date" }]} />
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card>

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+
 import { PageShell } from "@/components/PageShell"
 import { MetricStrip } from "@/components/MetricStrip"
 import {
@@ -64,7 +65,10 @@ export function OwnerFeedbackClientContent({
     : `Facility feedback in ${selectedMonthLabel}`
 
   return (
-    <PageShell title="Feedback" description="Member feedback and replies.">
+    <PageShell
+      title="Feedback"
+      description="Review member facility feedback and manager responses."
+    >
       {errorMessage ? (
         <Alert variant="destructive">
           <AlertTitle>Feedback could not be loaded</AlertTitle>
@@ -72,37 +76,16 @@ export function OwnerFeedbackClientContent({
         </Alert>
       ) : null}
 
-      <MetricStrip
-        label="Feedback summary"
-        items={[
-          {
-            label: "Total feedback",
-            value: summaryFeedbacks.length,
-            description: feedbackScope,
-          },
-          {
-            label: "Responded",
-            value: respondedCount,
-            description: isAllMonths
+      <MetricStrip label="Feedback summary" items={[{ label: "Total feedback", value: summaryFeedbacks.length, description: feedbackScope },
+{ label: "Responded", value: respondedCount, description: isAllMonths
               ? "Feedback with manager response"
-              : `Responses in ${selectedMonthLabel}`,
-          },
-          {
-            label: "No response",
-            value: noResponseCount,
-            description: isAllMonths
+              : `Responses in ${selectedMonthLabel}` },
+{ label: "No response", value: noResponseCount, description: isAllMonths
               ? "Waiting for a manager response"
-              : `Waiting in ${selectedMonthLabel}`,
-          },
-          {
-            label: "Average rating",
-            value: averageRatingLabel(summaryFeedbacks),
-            description: isAllMonths
+              : `Waiting in ${selectedMonthLabel}` },
+{ label: "Average rating", value: averageRatingLabel(summaryFeedbacks), description: isAllMonths
               ? "Rated feedback only"
-              : `Rated in ${selectedMonthLabel}`,
-          },
-        ]}
-      />
+              : `Rated in ${selectedMonthLabel}` }]} />
 
       <OwnerFeedbackTable
         feedbacks={feedbacks}

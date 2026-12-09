@@ -1,11 +1,22 @@
+import { Dumbbell } from "lucide-react"
+
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item"
 import type {
   EquipmentStatus,
   EquipmentStatusCount,
@@ -19,32 +30,18 @@ interface EquipmentOverviewCardProps {
 
 const equipmentStatusConfig: Record<
   EquipmentStatus,
-  { label: string; dotClass: string; barClass: string }
+  { label: string; colorClass: string }
 > = {
-  active: {
-    label: "Active",
-    dotClass: "bg-success",
-    barClass: "bg-none bg-success",
-  },
-  maintenance: {
-    label: "Maintenance",
-    dotClass: "bg-warning",
-    barClass: "bg-none bg-warning",
-  },
-  broken: {
-    label: "Broken",
-    dotClass: "bg-destructive",
-    barClass: "bg-none bg-destructive",
-  },
-  retired: {
-    label: "Retired",
-    dotClass: "bg-muted-foreground",
-    barClass: "bg-none bg-muted-foreground",
-  },
+  active: { label: "Active", colorClass: "bg-chart-1" },
+  maintenance: { label: "Maintenance", colorClass: "bg-chart-4" },
+  broken: { label: "Broken", colorClass: "bg-chart-3" },
+  retired: { label: "Retired", colorClass: "bg-chart-5" },
 }
 
 function getPercentage(count: number, total: number) {
-  if (!total) return 0
+  if (!total) {
+    return 0
+  }
 
   return Math.round((count / total) * 1000) / 10
 }
@@ -58,55 +55,53 @@ export function EquipmentOverviewCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Equipment</CardTitle>
-        <CardDescription>
-          {total.toLocaleString("en-US")} machines
-          {rooms.length ? ` in ${rooms.length} rooms` : ""}
-        </CardDescription>
+        <CardTitle>Gym equipment</CardTitle>
+        <CardDescription>Status across facility rooms</CardDescription>
+        <CardAction className="text-primary">
+          <Dumbbell aria-hidden="true" className="size-4" />
+        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <ul className="flex flex-col gap-3.5">
+        <div className="grid gap-2 sm:grid-cols-3">
+          {rooms.map((room) => (
+            <Item key={room} variant="muted" size="sm">
+              <ItemContent>
+                <ItemTitle className="w-full justify-center text-center">
+                  {room}
+                </ItemTitle>
+              </ItemContent>
+            </Item>
+          ))}
+        </div>
+        <ItemGroup className="gap-1">
           {statusCounts.map(({ status, count }) => {
             const config = equipmentStatusConfig[status]
             const percentage = getPercentage(count, total)
 
             return (
-              <li
-                key={status}
-                className="grid grid-cols-[7rem_minmax(0,1fr)_3.5rem] items-center gap-3 text-sm"
-              >
-                <span className="flex items-center gap-2">
+              <Item key={status} size="xs">
+                <ItemMedia>
                   <span
-                    aria-hidden="true"
-                    className={cn("size-2 rounded-full", config.dotClass)}
+                    className={cn("size-2 rounded-full", config.colorClass)}
                   />
-                  {config.label}
-                </span>
-                <Progress
-                  value={percentage}
-                  indicatorClassName={config.barClass}
-                  aria-label={`${config.label} equipment: ${count} (${percentage}%)`}
-                />
-                <span className="text-right font-semibold tabular-nums">
-                  {count}
-                </span>
-              </li>
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle className="font-normal">{config.label}</ItemTitle>
+                </ItemContent>
+                <ItemActions className="text-xs text-muted-foreground tabular-nums">
+                  {percentage}%
+                </ItemActions>
+              </Item>
             )
           })}
-        </ul>
-        {rooms.length ? (
-          <ul aria-label="Rooms" className="flex flex-wrap gap-1.5">
-            {rooms.map((room) => (
-              <li
-                key={room}
-                className="rounded-full border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
-              >
-                {room}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        </ItemGroup>
       </CardContent>
+      <CardFooter className="mt-auto justify-between">
+        <span className="text-xs text-muted-foreground">Total equipment</span>
+        <span className="font-heading font-semibold tabular-nums">
+          {total.toLocaleString("en-US")}
+        </span>
+      </CardFooter>
     </Card>
   )
 }

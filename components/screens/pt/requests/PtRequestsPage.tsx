@@ -45,7 +45,7 @@ export async function PtRequestsPage() {
   return (
     <PageShell
       title="Assignment requests"
-      description="Proposed schedules and member replies."
+      description="Review proposed training schedules and track member decisions."
     >
       {error ? (
         <Alert variant="destructive">

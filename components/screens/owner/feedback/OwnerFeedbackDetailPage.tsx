@@ -1,13 +1,4 @@
-import {
-  Building2,
-  CalendarClock,
-  MessageSquareReply,
-  MessageSquareText,
-  Phone,
-  SearchX,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react"
+import { Building2, CalendarClock, MessageSquareReply, MessageSquareText, Phone, SearchX, ShieldCheck, UserRound } from "lucide-react"
 import Link from "next/link"
 
 import { respondFacilityFeedback } from "@/app/(main)/manager-actions"
@@ -164,7 +155,7 @@ function FeedbackNotFoundContent({ feedbackId }: OwnerFeedbackDetailPageProps) {
     <PageShell
       backHref="/feedback"
       title="Feedback not found"
-      description="This feedback is not available."
+      description="This feedback record is not available from the current owner account."
     >
       <Card className="max-w-xl">
         <CardHeader>
@@ -244,7 +235,7 @@ export async function OwnerFeedbackDetailPage({
       backHref="/feedback"
       eyebrow={facilityName}
       title={feedback?.subject ?? "Feedback detail"}
-      description="Feedback and manager reply."
+      description="Review the member feedback, facility context, and manager response."
     >
       {error ? (
         <Alert variant="destructive">
@@ -255,31 +246,10 @@ export async function OwnerFeedbackDetailPage({
 
       {feedback ? (
         <>
-          <MetricStrip
-            label="Feedback details"
-            items={[
-              {
-                label: "Status",
-                value: statusLabels[feedback.status],
-                description: "Current feedback state",
-              },
-              {
-                label: "Rating",
-                value: ratingLabel(feedback.rating),
-                description: "Member facility rating",
-              },
-              {
-                label: "Submitted",
-                value: formatDate(feedback.created_at),
-                description: formatTimeDetail(feedback.created_at),
-              },
-              {
-                label: "Response",
-                value: responseState,
-                description: "Manager or owner reply",
-              },
-            ]}
-          />
+          <MetricStrip label="Feedback details" items={[{ label: "Status", value: statusLabels[feedback.status], description: "Current feedback state" },
+{ label: "Rating", value: ratingLabel(feedback.rating), description: "Member facility rating" },
+{ label: "Submitted", value: formatDate(feedback.created_at), description: formatTimeDetail(feedback.created_at) },
+{ label: "Response", value: responseState, description: "Manager or owner reply" }]} />
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="grid gap-4">

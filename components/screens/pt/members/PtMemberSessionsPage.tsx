@@ -79,7 +79,7 @@ export async function PtMemberSessionsPage({ memberId }: Props) {
   return (
     <PageShell
       title={memberName ?? "Client sessions"}
-      description="Sessions and feedback."
+      description="Training appointments and feedback for this client."
       backHref="/members"
       backLabel="Back to clients"
     >

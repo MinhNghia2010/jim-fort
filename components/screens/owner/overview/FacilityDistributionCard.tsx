@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -33,10 +33,10 @@ export function FacilityDistributionCard({
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
         <CardAction>
-          <Button variant="ghost" size="sm" asChild>
-            <Link href={detailsHref} aria-label={`${title} details`}>
+          <Button variant="outline" size="sm" asChild>
+            <Link href={detailsHref}>
               Details
-              <ArrowRight data-icon="inline-end" />
+              <ArrowUpRight data-icon="inline-end" />
             </Link>
           </Button>
         </CardAction>

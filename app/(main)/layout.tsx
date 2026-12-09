@@ -1,6 +1,5 @@
 import { Suspense, type ReactNode } from "react"
 import Link from "next/link"
-import { Dumbbell } from "lucide-react"
 
 import { AppSidebar, type AppSidebarUser } from "@/components/AppSidebar"
 import { NavigationHistoryTracker } from "@/components/NavigationHistoryTracker"
@@ -53,7 +52,7 @@ export default async function MainLayout({
       <SidebarProvider className="h-svh overflow-hidden">
         <a
           href="#workspace-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-foreground focus:ring-2 focus:ring-ring"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-foreground focus:ring-2"
         >
           Skip to content
         </a>
@@ -63,31 +62,15 @@ export default async function MainLayout({
           <Suspense fallback={null}>
             <RedirectToast />
           </Suspense>
-          <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-card/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/75 sm:px-6 xl:px-10">
-            <SidebarTrigger
-              size="icon"
-              className="-ml-1 text-muted-foreground hover:text-foreground"
-            />
-            <span
-              aria-hidden="true"
-              className="hidden h-6 w-px bg-border md:block"
-            />
+          <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4 sm:px-6 xl:px-10">
+            <SidebarTrigger size="icon" />
             <Link
               href="/overview"
-              className="flex items-center gap-2 rounded-md md:hidden"
+              className="text-base font-semibold md:hidden"
             >
-              <span className="flex size-7 items-center justify-center rounded-md bg-brand text-brand-foreground">
-                <Dumbbell aria-hidden="true" className="size-4" />
-              </span>
-              <span className="font-heading text-lg font-bold tracking-wide uppercase">
-                Jim Fort
-              </span>
+              Jim Fort
             </Link>
-            <span className="ml-auto inline-flex items-center gap-2 rounded-full border bg-muted px-3 py-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase md:ml-0">
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-brand"
-              />
+            <span className="ml-auto text-sm text-muted-foreground md:ml-0">
               {roleLabels[role]} workspace
             </span>
           </header>

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+
 import { PageShell } from "@/components/PageShell"
 import { MetricStrip } from "@/components/MetricStrip"
 import { OwnerVouchersTable } from "@/components/screens/owner/vouchers/OwnerVouchersTable"
@@ -60,7 +61,7 @@ export function OwnerVouchersClientContent({
     <PageShell
       eyebrow={facilityLabel}
       title="Vouchers"
-      description="Codes, limits and redemptions."
+      description="Discount codes, launch windows, quantities, and redemption impact."
     >
       {errorMessage ? (
         <Alert variant="destructive">
@@ -69,36 +70,17 @@ export function OwnerVouchersClientContent({
         </Alert>
       ) : null}
 
-      <MetricStrip
-        label="Voucher summary"
-        items={[
-          {
-            label: "Available vouchers",
-            value: isAllMonths
-              ? activeVoucherCount
-              : selectedActiveVoucherCount,
-            description: isAllMonths
+      <MetricStrip label="Voucher summary" items={[{ label: "Available vouchers", value: isAllMonths ? activeVoucherCount : selectedActiveVoucherCount, description: isAllMonths
               ? "Active and currently redeemable"
-              : `Active in ${selectedMonthLabel}`,
-          },
-          {
-            label: "Redemptions",
-            value: isAllMonths ? redeemedVoucherCount : selectedRedemptionCount,
-            description: isAllMonths
+              : `Active in ${selectedMonthLabel}` },
+{ label: "Redemptions", value: isAllMonths ? redeemedVoucherCount : selectedRedemptionCount, description: isAllMonths
               ? "Total voucher redemptions"
-              : `Redemptions in ${selectedMonthLabel}`,
-          },
-          {
-            label: "Discount impact",
-            value: isAllMonths
+              : `Redemptions in ${selectedMonthLabel}` },
+{ label: "Discount impact", value: isAllMonths
               ? discountImpactLabel
-              : currencyFormatter.format(selectedDiscountImpact),
-            description: isAllMonths
+              : currencyFormatter.format(selectedDiscountImpact), description: isAllMonths
               ? "Total value from voucher redemptions"
-              : `Impact in ${selectedMonthLabel}`,
-          },
-        ]}
-      />
+              : `Impact in ${selectedMonthLabel}` }]} />
 
       <OwnerVouchersTable
         vouchers={vouchers}

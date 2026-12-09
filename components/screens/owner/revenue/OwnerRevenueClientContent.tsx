@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+
 import { PageShell } from "@/components/PageShell"
 import { MetricStrip } from "@/components/MetricStrip"
 import { OwnerRevenueTable } from "@/components/screens/owner/revenue/OwnerRevenueTable"
@@ -86,7 +87,7 @@ export function OwnerRevenueClientContent({
   return (
     <PageShell
       title="Revenue History"
-      description="Paid membership revenue over time."
+      description="Paid revenue history by day, month, and year. Starting with membership subscription payments."
     >
       {errorMessage ? (
         <Alert variant="destructive">
@@ -95,48 +96,25 @@ export function OwnerRevenueClientContent({
         </Alert>
       ) : null}
 
-      <MetricStrip
-        label="Revenue summary"
-        items={[
-          {
-            label: isAllMonths ? "Today" : selectedMonthLabel,
-            value: isAllMonths
+      <MetricStrip label="Revenue summary" items={[{ label: isAllMonths ? "Today" : selectedMonthLabel, value: isAllMonths
               ? todayTotalLabel
-              : currencyFormatter.format(selectedMonthTotal),
-            description: "Paid membership subscriptions",
-          },
-          {
-            label: isAllMonths
-              ? currentMonthLabel
-              : `${selectedYearLabel} total`,
-            value: isAllMonths
+              : currencyFormatter.format(selectedMonthTotal), description: "Paid membership subscriptions" },
+{ label: isAllMonths ? currentMonthLabel : `${selectedYearLabel} total`, value: isAllMonths
               ? monthTotalLabel
-              : currencyFormatter.format(selectedYearTotal),
-            description: "Paid membership subscriptions",
-          },
-          {
-            label: isAllMonths ? "This year" : "Average payment",
-            value: isAllMonths
+              : currencyFormatter.format(selectedYearTotal), description: "Paid membership subscriptions" },
+{ label: isAllMonths ? "This year" : "Average payment", value: isAllMonths
               ? yearTotalLabel
-              : currencyFormatter.format(selectedAverage),
-            description: "Paid membership subscriptions",
-          },
-          {
-            label: "Membership payments",
-            value: isAllMonths
-              ? membershipPaymentCount
-              : selectedMonthRows.length,
-            description: isAllMonths
+              : currencyFormatter.format(selectedAverage), description: "Paid membership subscriptions" },
+{ label: "Membership payments", value: isAllMonths ? membershipPaymentCount : selectedMonthRows.length, description: isAllMonths
               ? "Total paid subscription records"
-              : `Paid records in ${selectedMonthLabel}`,
-          },
-        ]}
-      />
+              : `Paid records in ${selectedMonthLabel}` }]} />
 
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="border-b py-4">
-          <CardTitle>Payments</CardTitle>
-          <CardDescription>Paid membership payments</CardDescription>
+          <CardTitle>Membership subscription payments</CardTitle>
+          <CardDescription>
+            Paid membership payment records from the live subscription flow.
+          </CardDescription>
         </CardHeader>
         <CardContent className="px-0">
           <OwnerRevenueTable

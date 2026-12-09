@@ -19,13 +19,6 @@ type EquipmentStatusCount = {
   status: EquipmentStatus
 }
 
-const equipmentBarClass: Record<EquipmentStatus, string> = {
-  active: "bg-none bg-success",
-  maintenance: "bg-none bg-warning",
-  broken: "bg-none bg-destructive",
-  retired: "bg-none bg-muted-foreground",
-}
-
 type ManagerFacilityHealthCardProps = {
   activeStaffCount: number
   equipmentCounts: EquipmentStatusCount[]
@@ -63,9 +56,9 @@ export function ManagerFacilityHealthCard({
                 : `${equipmentIssueCount} equipment issues`}
             </CardDescription>
           </div>
-          <Button asChild variant="ghost" size="sm">
+          <Button asChild variant="outline" size="sm">
             <Link href="/facility">
-              Facilities
+              View facilities
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Link>
           </Button>
@@ -94,7 +87,7 @@ export function ManagerFacilityHealthCard({
                 showDot
               />
               <Progress
-                indicatorClassName={equipmentBarClass[equipment.status]}
+                className="[&_[data-slot=progress-indicator]]:bg-muted-foreground/55"
                 value={formatPercent(equipment.count, equipmentTotal)}
                 aria-label={`${equipment.status} equipment share`}
               />

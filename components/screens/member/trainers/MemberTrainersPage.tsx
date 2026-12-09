@@ -46,7 +46,10 @@ export async function MemberTrainersPage() {
   }
 
   return (
-    <PageShell title="Trainers" description="Trainers at your gyms.">
+    <PageShell
+      title="Trainers"
+      description="Find personal trainers at the gyms where you’ve had a membership."
+    >
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>Trainers could not be loaded</AlertTitle>

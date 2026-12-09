@@ -45,7 +45,7 @@ export async function PtSchedulePage({ month }: PtSchedulePageProps) {
   return (
     <PageShell
       title="Schedule"
-      description="Your sessions. Open one to leave feedback."
+      description="See your training appointments and open a session to send feedback."
     >
       {error ? (
         <Alert variant="destructive">
@@ -81,7 +81,7 @@ export async function PtSchedulePage({ month }: PtSchedulePageProps) {
           />
         </>
       ) : (
-        <ScheduleEmptyState description="Sessions show up once a member accepts and pays." />
+        <ScheduleEmptyState description="Sessions appear after a member accepts your assignment and pays." />
       )}
     </PageShell>
   )

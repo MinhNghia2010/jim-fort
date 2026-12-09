@@ -49,7 +49,7 @@ export function MemberPtPreferenceCard({
         <CardTitle>PT preferences</CardTitle>
         <CardDescription>
           {preference
-            ? "Waiting for the manager. You can edit this until a trainer is proposed."
+            ? "Your request is waiting for the manager response. You can update it until a trainer is proposed."
             : "Send your preferences first so the manager can propose a trainer and schedule."}
         </CardDescription>
       </CardHeader>

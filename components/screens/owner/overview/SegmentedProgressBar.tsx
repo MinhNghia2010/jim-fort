@@ -15,7 +15,7 @@ export function SegmentedProgressBar({ items }: SegmentedProgressBarProps) {
   }
 
   return (
-    <div className="flex w-full animate-reveal-x overflow-hidden rounded-lg border bg-muted/40">
+    <div className="flex w-full overflow-hidden rounded-lg border bg-muted/40">
       {items.map((item) => (
         <div
           key={item.label}
