@@ -973,6 +973,41 @@ export async function createFacilityFeedback(
   return {}
 }
 
+export async function cancelPtSession(
+  _state: MemberActionState,
+  formData: FormData
+): Promise<MemberActionState> {
+  const sessionId = stringValue(formData, "sessionId")
+
+  if (!sessionId) {
+    return { error: "Select a session to cancel." }
+  }
+
+  const context = await getMemberContext()
+
+  if ("error" in context) {
+    return { error: context.error }
+  }
+
+  const { data: cancelled, error } = await context.supabase.rpc(
+    "cancel_member_pt_session",
+    { p_session_id: sessionId }
+  )
+
+  if (error) {
+    return { error: "Unable to cancel this session. Please try again." }
+  }
+
+  if (!cancelled) {
+    return { error: "This session is no longer available to cancel." }
+  }
+
+  revalidatePath("/schedule")
+  revalidatePath(`/schedule/sessions/${sessionId}`)
+
+  return { message: "Session cancelled. Your trainer was notified." }
+}
+
 export async function markSessionFeedbackRead(
   _state: MemberActionState,
   formData: FormData

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { AppSidebar, type AppSidebarUser } from "@/components/AppSidebar"
 import { NavigationHistoryTracker } from "@/components/NavigationHistoryTracker"
 import { RedirectToast } from "@/components/RedirectToast"
+import { PtScheduleNotifications } from "@/components/screens/pt/schedule/PtScheduleNotifications"
 import {
   SidebarInset,
   SidebarProvider,
@@ -73,6 +74,9 @@ export default async function MainLayout({
             <span className="ml-auto text-sm text-muted-foreground md:ml-0">
               {roleLabels[role]} workspace
             </span>
+            {role === "pt" ? (
+              <PtScheduleNotifications key={user.id} ptId={user.id} />
+            ) : null}
           </header>
           <main
             id="workspace-content"
