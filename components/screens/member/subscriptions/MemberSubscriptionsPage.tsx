@@ -57,10 +57,7 @@ export async function MemberSubscriptionsPage() {
   const rows = subscriptions.map(toTableRow)
 
   return (
-    <PageShell
-      title="Subscriptions"
-      description="Check your memberships and pick up where you left off with setup or payment."
-    >
+    <PageShell title="Subscriptions" description="Your plans and what's next.">
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>Subscriptions could not be loaded</AlertTitle>

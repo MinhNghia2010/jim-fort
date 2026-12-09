@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/motion/CountUp"
 import { cn } from "@/lib/utils"
 
 interface MetricStripProps {
@@ -31,9 +32,7 @@ export function MetricStrip({ label, items, className }: MetricStripProps) {
           </dt>
           <dd className="mt-2 flex flex-col gap-1">
             <span className="font-heading text-3xl leading-none font-bold tracking-tight wrap-anywhere tabular-nums">
-              {typeof item.value === "number"
-                ? item.value.toLocaleString("en-US")
-                : item.value}
+              <CountUp value={item.value} />
             </span>
             {item.description ? (
               <span className="text-sm leading-snug text-muted-foreground">

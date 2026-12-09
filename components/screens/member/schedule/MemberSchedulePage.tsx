@@ -87,7 +87,7 @@ export async function MemberSchedulePage({ month }: MemberSchedulePageProps) {
           </dl>
         </>
       ) : (
-        <ScheduleEmptyState description="Your sessions will appear after you accept your trainer assignment and pay for your subscription." />
+        <ScheduleEmptyState description="Sessions show up after you accept a trainer and pay." />
       )}
     </PageShell>
   )

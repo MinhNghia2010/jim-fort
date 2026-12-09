@@ -55,7 +55,7 @@ function VoucherNotFoundContent({
       backHref="/vouchers"
       backLabel="Back to vouchers"
       title="Voucher not found"
-      description="This voucher could not be found from the current live voucher data."
+      description="This voucher could not be found."
     >
       <Card className="max-w-xl">
         <CardHeader>
@@ -90,11 +90,13 @@ function VoucherDetailContent({
       backHref="/vouchers"
       eyebrow={facilityLabel}
       title={voucher.code}
-      description="Voucher details, limits, dates, and redemption history."
+      description="Limits, dates and redemptions."
       actions={
         canManage ? (
           <Button asChild>
-            <Link href={`/vouchers/edit?voucher=${encodeURIComponent(voucher.code)}`}>
+            <Link
+              href={`/vouchers/edit?voucher=${encodeURIComponent(voucher.code)}`}
+            >
               <Pencil data-icon="inline-start" />
               Edit voucher
             </Link>
@@ -109,9 +111,26 @@ function VoucherDetailContent({
         </Alert>
       ) : null}
 
-      <MetricStrip label="Voucher details" items={[{ label: "Discount", value: voucher.discountLabel, description: "Saved voucher discount" },
-{ label: "Usage", value: `${voucher.usage} / ${voucher.quantity}`, description: "Redemptions used" },
-{ label: "Discount impact", value: voucher.discountImpactLabel, description: "Total redeemed discount" }]} />
+      <MetricStrip
+        label="Voucher details"
+        items={[
+          {
+            label: "Discount",
+            value: voucher.discountLabel,
+            description: "Saved voucher discount",
+          },
+          {
+            label: "Usage",
+            value: `${voucher.usage} / ${voucher.quantity}`,
+            description: "Redemptions used",
+          },
+          {
+            label: "Discount impact",
+            value: voucher.discountImpactLabel,
+            description: "Total redeemed discount",
+          },
+        ]}
+      />
 
       <Card>
         <CardHeader className="border-b">
@@ -172,9 +191,7 @@ function VoucherDetailContent({
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="border-b py-4">
           <CardTitle>Redemption history</CardTitle>
-          <CardDescription>
-            Payments that used this voucher.
-          </CardDescription>
+          <CardDescription>Payments that used this voucher.</CardDescription>
         </CardHeader>
         <CardContent className="px-0">
           <OwnerVoucherRedemptionsTable redemptions={redemptions} />

@@ -46,7 +46,7 @@ export async function OwnerRoomEquipmentPage({
       backHref={roomBackHref}
       eyebrow={facilityNameLabel}
       title={`${roomName} equipment`}
-      description="Review room machines, status, identifiers, purchase details, and notes."
+      description="Machine details and status."
     >
       {data.errorMessage ? (
         <Alert variant="destructive">

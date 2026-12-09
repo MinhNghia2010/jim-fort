@@ -1,11 +1,7 @@
-import { BadgePercent } from "lucide-react"
-
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -31,51 +27,44 @@ export function MembershipTypesCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Membership types</CardTitle>
-        <CardDescription>Share of active subscriptions</CardDescription>
-        <CardAction className="text-primary">
-          <BadgePercent aria-hidden="true" className="size-4" />
-        </CardAction>
+        <CardTitle>Membership mix</CardTitle>
+        <CardDescription>Active plans by type</CardDescription>
       </CardHeader>
-      <CardContent className="flex min-h-40 items-center gap-4">
+      <CardContent className="flex min-h-40 flex-col items-center gap-5 sm:flex-row">
         {memberships.length ? (
           <>
-            <MembershipDistributionChart data={distribution} />
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <MembershipDistributionChart
+              data={distribution}
+              centerValue={totalActive}
+            />
+            <ul className="flex w-full min-w-0 flex-1 flex-col gap-2.5">
               {memberships.map((membership) => (
-                <div
+                <li
                   key={membership.label}
-                  className="flex min-w-0 items-center gap-2 text-xs"
+                  className="flex min-w-0 items-center gap-2.5 text-sm"
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "size-2 shrink-0 rounded-full",
+                      "size-2.5 shrink-0 rounded-sm",
                       membership.dotColorClass
                     )}
                   />
-                  <span className="truncate text-muted-foreground">
-                    {membership.label}
+                  <span className="truncate">{membership.label}</span>
+                  <span className="ml-auto text-muted-foreground tabular-nums">
+                    {membership.count.toLocaleString("en-US")}
                   </span>
-                  <span className="ml-auto font-mono font-medium tabular-nums">
+                  <span className="w-12 text-right font-semibold tabular-nums">
                     {membership.percentage}%
                   </span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            No active membership distribution is available yet.
-          </p>
+          <p className="text-sm text-muted-foreground">No active plans yet.</p>
         )}
       </CardContent>
-      <CardFooter className="mt-auto justify-between">
-        <span className="text-xs text-muted-foreground">Total active</span>
-        <span className="font-heading font-semibold tabular-nums">
-          {totalActive.toLocaleString("en-US")}
-        </span>
-      </CardFooter>
     </Card>
   )
 }

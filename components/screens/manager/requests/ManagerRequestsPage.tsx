@@ -23,10 +23,7 @@ export async function ManagerRequestsPage() {
   ).length
 
   return (
-    <PageShell
-      title="Requests"
-      description="Review subscriptions waiting for payment or a trainer assignment."
-    >
+    <PageShell title="Requests" description="Waiting on payment or a trainer.">
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>Requests could not be loaded</AlertTitle>

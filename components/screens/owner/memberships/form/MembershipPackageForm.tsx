@@ -593,10 +593,9 @@ export function MembershipPackageForm({
 
           <Card>
             <CardHeader>
-              <CardTitle>Card style and preview highlights</CardTitle>
+              <CardTitle>Card style</CardTitle>
               <CardDescription>
-                These controls tune the live card preview. The persisted data is
-                still the package fields above.
+                Preview only. Not saved with the plan.
               </CardDescription>
             </CardHeader>
             <CardContent>

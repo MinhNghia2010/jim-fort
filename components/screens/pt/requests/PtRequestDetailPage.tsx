@@ -138,7 +138,7 @@ export async function PtRequestDetailPage({
       backHref="/request"
       backLabel="Back to requests"
       title={memberName ?? "Assignment details"}
-      description="Review the proposed training schedule and the member’s response."
+      description="Proposed schedule and member reply."
     >
       {error ? (
         <Alert variant="destructive">

@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 
-
 import { PageShell } from "@/components/PageShell"
 import { MetricStrip } from "@/components/MetricStrip"
 import {
@@ -70,11 +69,32 @@ export function OwnerMembersClientContent({
     monthFilter === ALL_MONTHS_VALUE ? currentMonthLabel : selectedMonthLabel
 
   return (
-    <PageShell title="Members" description="Manage and track all gym members.">
-      <MetricStrip label="Member summary" items={[{ label: "Total Members", value: summaryMembers.length, description: summaryScope },
-{ label: "Active Members", value: activeMembers, description: summaryScope },
-{ label: "New This Month", value: newMembers, description: newMembersScope },
-{ label: "Churned", value: churnedMembers, description: summaryScope }]} />
+    <PageShell title="Members" description="Everyone with a membership.">
+      <MetricStrip
+        label="Member summary"
+        items={[
+          {
+            label: "Total Members",
+            value: summaryMembers.length,
+            description: summaryScope,
+          },
+          {
+            label: "Active Members",
+            value: activeMembers,
+            description: summaryScope,
+          },
+          {
+            label: "New This Month",
+            value: newMembers,
+            description: newMembersScope,
+          },
+          {
+            label: "Churned",
+            value: churnedMembers,
+            description: summaryScope,
+          },
+        ]}
+      />
 
       <MembersTable
         members={members}

@@ -1,6 +1,8 @@
 import type { LucideIcon } from "lucide-react"
 import { TrendingDown, TrendingUp } from "lucide-react"
 
+import { CountUp } from "@/components/motion/CountUp"
+
 import {
   Card,
   CardContent,
@@ -38,13 +40,13 @@ export function SummaryCard({
   return (
     <Card
       className={cn(
-        "relative min-w-0",
+        "lift-on-hover relative min-w-0",
         isEmphasis &&
           "bg-sidebar text-white ring-sidebar-border before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-brand",
         className
       )}
     >
-      <CardHeader className="flex flex-row items-start justify-between gap-3">
+      <CardHeader className="flex flex-row items-start justify-between gap-2 px-4 sm:gap-3 sm:px-5">
         <div className="min-w-0">
           <CardTitle
             className={cn(
@@ -56,6 +58,7 @@ export function SummaryCard({
           </CardTitle>
           <CardDescription
             className={cn(
+              "hidden sm:block",
               isEmphasis ? "text-sidebar-foreground" : "text-muted-foreground"
             )}
           >
@@ -65,18 +68,18 @@ export function SummaryCard({
         <span
           aria-hidden="true"
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-lg",
+            "flex size-8 shrink-0 items-center justify-center rounded-lg sm:size-10",
             isEmphasis
               ? "bg-brand text-brand-foreground"
               : "bg-accent text-accent-foreground"
           )}
         >
-          <Icon className="size-5" />
+          <Icon className="size-4 sm:size-5" />
         </span>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2">
-        <p className="font-heading text-4xl leading-none font-bold tracking-tight tabular-nums">
-          {value}
+      <CardContent className="flex flex-col gap-2 px-4 sm:px-5">
+        <p className="font-heading text-[1.75rem] leading-none font-bold tracking-tight wrap-anywhere tabular-nums sm:text-4xl">
+          <CountUp value={value} />
         </p>
         {growth !== undefined && (
           <div
@@ -101,7 +104,7 @@ export function SummaryCard({
               {isDecline ? "−" : "+"}
               {Math.abs(growth)}%
             </span>
-            <span>{growthLabel}</span>
+            <span className="hidden sm:inline">{growthLabel}</span>
           </div>
         )}
       </CardContent>

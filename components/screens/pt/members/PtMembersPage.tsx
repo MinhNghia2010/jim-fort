@@ -134,7 +134,7 @@ export async function PtMembersPage() {
   return (
     <PageShell
       title="My clients"
-      description="Review your clients’ appointments and feedback history."
+      description="Your clients and their sessions."
     >
       {error ? (
         <Alert variant="destructive">

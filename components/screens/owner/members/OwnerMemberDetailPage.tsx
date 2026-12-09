@@ -182,13 +182,15 @@ export async function OwnerMemberDetailPage({
       backLabel="Back to members"
       eyebrow={viewerLabel}
       title={member?.name ?? "Member detail"}
-      description="Review contact details, subscription history, payments, and PT sessions."
+      description="Profile, plans, payments and sessions."
       actions={
         member && (showSessionsLink || canEdit) ? (
           <>
             {showSessionsLink ? (
               <Button asChild>
-                <Link href={`/members/${member.id}/sessions`}>View sessions</Link>
+                <Link href={`/members/${member.id}/sessions`}>
+                  View sessions
+                </Link>
               </Button>
             ) : null}
             {canEdit ? (
@@ -212,12 +214,33 @@ export async function OwnerMemberDetailPage({
 
       {member ? (
         <>
-          <MetricStrip label="Member activity summary" items={[{ label: "Subscriptions", value: member.subscriptions.length, description: `${activeSubscriptions} active subscriptions` },
-{ label: "Paid revenue", value: currencyFormatter.format(paidRevenue), description: "Paid membership payments" },
-{ label: "PT sessions", value: member.sessions.length, description: "Generated training sessions" },
-{ label: "Joined", value: formatDate(
-                currentSubscription?.createdAt ?? member.createdAt
-              ), description: "Earliest available record" }]} />
+          <MetricStrip
+            label="Member activity summary"
+            items={[
+              {
+                label: "Subscriptions",
+                value: member.subscriptions.length,
+                description: `${activeSubscriptions} active subscriptions`,
+              },
+              {
+                label: "Paid revenue",
+                value: currencyFormatter.format(paidRevenue),
+                description: "Paid membership payments",
+              },
+              {
+                label: "PT sessions",
+                value: member.sessions.length,
+                description: "Generated training sessions",
+              },
+              {
+                label: "Joined",
+                value: formatDate(
+                  currentSubscription?.createdAt ?? member.createdAt
+                ),
+                description: "Earliest available record",
+              },
+            ]}
+          />
 
           <div className="grid items-start gap-4 xl:has-[>:nth-child(2)]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <Card>
@@ -308,7 +331,11 @@ export async function OwnerMemberDetailPage({
             </CardHeader>
             <CardContent className="px-0">
               {member.subscriptions.length ? (
-                <Table scrollLabel="Member subscription history" aria-label="Member subscription history" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+                <Table
+                  scrollLabel="Member subscription history"
+                  aria-label="Member subscription history"
+                  className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+                >
                   <TableHeader className="bg-muted/40">
                     <TableRow>
                       <TableHead className="h-12 pl-6">Plan</TableHead>
@@ -376,7 +403,11 @@ export async function OwnerMemberDetailPage({
             </CardHeader>
             <CardContent className="px-0">
               {member.sessions.length ? (
-                <Table scrollLabel="Member payments" aria-label="Member payments" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+                <Table
+                  scrollLabel="Member payments"
+                  aria-label="Member payments"
+                  className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+                >
                   <TableHeader className="bg-muted/40">
                     <TableRow>
                       <TableHead className="h-12 pl-6">Session</TableHead>

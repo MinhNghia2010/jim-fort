@@ -241,7 +241,7 @@ export async function MemberMembershipsPage() {
   return (
     <PageShell
       title="Membership plans"
-      description="Compare gym access and personal training plans by facility."
+      description="Gym and PT plans by facility."
     >
       {error ? (
         <Alert variant="destructive">

@@ -37,7 +37,7 @@ export function ManagerCreateMemberPage({
       backHref="/members"
       backLabel="Members"
       title="Create member"
-      description="Set up a member login and select their first membership plan."
+      description="Create a login and first plan."
     >
       {planOptions.length ? (
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.5fr)]">

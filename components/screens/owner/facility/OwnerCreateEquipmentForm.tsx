@@ -66,7 +66,7 @@ export function OwnerCreateEquipmentForm({
       backLabel="Back to room"
       eyebrow={`${facility.name} / ${room.name}`}
       title="Add equipment"
-      description="Create an individual machine record with its identifiers, purchase details, and initial status."
+      description="Add a machine to this room."
     >
       <form action={formAction} className="w-full max-w-5xl">
         <input type="hidden" name="facilityId" value={facility.id} />
@@ -120,9 +120,7 @@ export function OwnerCreateEquipmentForm({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel htmlFor="equipment-category">
-                    Category
-                  </FieldLabel>
+                  <FieldLabel htmlFor="equipment-category">Category</FieldLabel>
                   <Input
                     id="equipment-category"
                     name="category"

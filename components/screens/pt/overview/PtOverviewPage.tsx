@@ -1,13 +1,16 @@
 import Link from "next/link"
 import {
+  ArrowRight,
+  CalendarClock,
   CalendarDays,
   ChevronRight,
   ClipboardList,
   MessageSquareText,
+  Users,
 } from "lucide-react"
 
-import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
+import { SummaryCard } from "@/components/SummaryCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -29,6 +32,8 @@ import {
   scheduleShortDate,
   scheduleTime,
 } from "@/lib/features/shared/schedule/utils"
+import { getAuthenticatedUser } from "@/lib/auth/current-user"
+import { formatToday, getGreeting, pluralize } from "@/lib/greeting"
 import { createClient } from "@/lib/supabase/server"
 
 type SessionRow = {
@@ -45,7 +50,10 @@ type FeedbackRow = {
 }
 
 export async function PtOverviewPage() {
-  const supabase = await createClient()
+  const [supabase, user] = await Promise.all([
+    createClient(),
+    getAuthenticatedUser(),
+  ])
   const [sessionResult, feedbackResult] = await Promise.all([
     supabase
       .from("membership_pt_sessions")
@@ -78,8 +86,24 @@ export async function PtOverviewPage() {
 
   return (
     <PageShell
-      title="Overview"
-      description="Your training schedule, member feedback, and assignment requests."
+      variant="hero"
+      eyebrow={formatToday()}
+      title={getGreeting(user.fullName)}
+      description={
+        todaySessions.length
+          ? `You have ${pluralize(todaySessions.length, "session")} today.`
+          : upcomingSessions.length
+            ? "No sessions today. Your next one is on the schedule."
+            : "No sessions booked yet."
+      }
+      actions={
+        <Button asChild size="lg">
+          <Link href="/schedule">
+            Open schedule
+            <ArrowRight data-icon="inline-end" aria-hidden="true" />
+          </Link>
+        </Button>
+      }
     >
       {error ? (
         <Alert variant="destructive">
@@ -88,16 +112,44 @@ export async function PtOverviewPage() {
         </Alert>
       ) : null}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]">
+      <div className="motion-stagger grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <SummaryCard
+          variant="emphasis"
+          title="Today"
+          description="Sessions booked"
+          icon={CalendarClock}
+          value={todaySessions.length}
+        />
+        <SummaryCard
+          title="Upcoming"
+          description="Sessions ahead"
+          icon={CalendarDays}
+          value={upcomingSessions.length}
+        />
+        <SummaryCard
+          title="Clients"
+          description="People you train"
+          icon={Users}
+          value={clients.size}
+        />
+        <SummaryCard
+          title="Feedback due"
+          description="Past sessions"
+          icon={MessageSquareText}
+          value={needsFeedback.length}
+        />
+      </div>
+
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]">
         <Card className="min-w-0 gap-0 py-0">
           <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b py-4 sm:px-5">
             <CardTitle>
               <h2>Upcoming sessions</h2>
             </CardTitle>
-            <Button asChild size="lg">
+            <Button asChild variant="ghost" size="sm">
               <Link href="/schedule">
-                View schedule
-                <ChevronRight data-icon="inline-end" />
+                All sessions
+                <ArrowRight data-icon="inline-end" aria-hidden="true" />
               </Link>
             </Button>
           </CardHeader>
@@ -111,16 +163,16 @@ export async function PtOverviewPage() {
                     <li key={session.id}>
                       <Link
                         href={`/schedule/sessions/${session.id}`}
-                        className="flex min-h-17 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:px-5"
+                        className="flex min-h-17 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:px-5"
                       >
                         <time
                           dateTime={session.starts_at}
-                          className="grid min-w-16 shrink-0 justify-items-center rounded-lg bg-muted/65 px-2.5 py-1.5 leading-tight"
+                          className="grid min-w-16 shrink-0 justify-items-center rounded-lg bg-accent px-2.5 py-1.5 leading-tight text-accent-foreground"
                         >
                           <span className="font-semibold tabular-nums">
                             {scheduleTime.format(startsAt)}
                           </span>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs">
                             {scheduleShortDate.format(startsAt)}
                           </span>
                         </time>
@@ -149,7 +201,7 @@ export async function PtOverviewPage() {
                   </EmptyMedia>
                   <EmptyTitle>No upcoming sessions</EmptyTitle>
                   <EmptyDescription>
-                    New sessions will appear here once they are scheduled.
+                    Booked sessions show up here.
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -163,9 +215,7 @@ export async function PtOverviewPage() {
               <CardTitle>
                 <h2>Feedback to send</h2>
               </CardTitle>
-              <CardDescription>
-                Past sessions waiting for your notes.
-              </CardDescription>
+              <CardDescription>Past sessions without notes</CardDescription>
             </CardHeader>
             <CardContent className="px-0">
               {needsFeedback.length ? (
@@ -191,7 +241,7 @@ export async function PtOverviewPage() {
                             </time>
                           </p>
                         </div>
-                        <Button asChild variant="outline" size="lg">
+                        <Button asChild variant="outline" size="sm">
                           <Link
                             href={`/schedule/sessions/${session.id}`}
                             aria-label={`Add feedback for ${memberName}, session ${session.session_number}`}
@@ -222,11 +272,9 @@ export async function PtOverviewPage() {
                 <CardTitle>
                   <h2>Assignment requests</h2>
                 </CardTitle>
-                <CardDescription>
-                  Check proposed schedules and member decisions.
-                </CardDescription>
+                <CardDescription>Schedules you proposed</CardDescription>
               </div>
-              <Button asChild variant="outline" size="lg">
+              <Button asChild variant="outline">
                 <Link href="/request">
                   <ClipboardList data-icon="inline-start" />
                   View requests
@@ -236,16 +284,6 @@ export async function PtOverviewPage() {
           </Card>
         </div>
       </div>
-
-      <MetricStrip
-        label="Training summary"
-        items={[
-          { label: "Clients", value: clients.size },
-          { label: "Sessions today", value: todaySessions.length },
-          { label: "Upcoming sessions", value: upcomingSessions.length },
-          { label: "Feedback to send", value: needsFeedback.length },
-        ]}
-      />
     </PageShell>
   )
 }

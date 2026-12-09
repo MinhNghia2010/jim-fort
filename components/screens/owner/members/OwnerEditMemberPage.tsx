@@ -31,7 +31,7 @@ export async function OwnerEditMemberPage({
       backHref={`/members/${memberId}`}
       eyebrow="Member directory"
       title="Edit Member"
-      description="Update the member profile and login metadata."
+      description="Update profile and login details."
     >
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>

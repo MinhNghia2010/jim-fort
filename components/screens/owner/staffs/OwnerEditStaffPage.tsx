@@ -56,7 +56,7 @@ export async function OwnerEditStaffPage({
       backHref={`/staffs/${staffId}`}
       eyebrow="Staff directory"
       title="Edit Staff"
-      description="Review the selected staff profile in an edit-ready layout."
+      description="Update staff details."
     >
       {loadError ? (
         <Alert variant="destructive">
