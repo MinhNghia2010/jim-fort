@@ -32,55 +32,76 @@ export function SummaryCard({
   className,
 }: SummaryCardProps) {
   const isEmphasis = variant === "emphasis"
-  const GrowthIcon =
-    growth !== undefined && growth < 0 ? TrendingDown : TrendingUp
+  const isDecline = growth !== undefined && growth < 0
+  const GrowthIcon = isDecline ? TrendingDown : TrendingUp
 
   return (
     <Card
       className={cn(
-        "min-w-0",
-        isEmphasis && "bg-foreground text-background ring-foreground/10",
+        "relative min-w-0",
+        isEmphasis &&
+          "bg-sidebar text-white ring-sidebar-border before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-brand",
         className
       )}
     >
-      <CardHeader className="flex flex-row items-center justify-between gap-3">
+      <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div className="min-w-0">
           <CardTitle
             className={cn(
-              isEmphasis ? "text-background" : "text-card-foreground"
+              "text-base",
+              isEmphasis ? "text-white" : "text-card-foreground"
             )}
           >
             {title}
           </CardTitle>
           <CardDescription
             className={cn(
-              isEmphasis ? "text-background/60" : "text-muted-foreground"
+              isEmphasis ? "text-sidebar-foreground" : "text-muted-foreground"
             )}
           >
             {description}
           </CardDescription>
         </div>
-        <Icon
+        <span
           aria-hidden="true"
           className={cn(
-            "size-5 shrink-0",
-            isEmphasis ? "text-background/60" : "text-muted-foreground"
+            "flex size-10 shrink-0 items-center justify-center rounded-lg",
+            isEmphasis
+              ? "bg-brand text-brand-foreground"
+              : "bg-accent text-accent-foreground"
           )}
-        />
+        >
+          <Icon className="size-5" />
+        </span>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
+        <p className="font-heading text-4xl leading-none font-bold tracking-tight tabular-nums">
+          {value}
+        </p>
         {growth !== undefined && (
           <div
             className={cn(
-              "flex items-center gap-1 text-xs",
-              isEmphasis ? "text-background/70" : "text-muted-foreground"
+              "flex items-center gap-1.5 text-xs",
+              isEmphasis ? "text-sidebar-foreground" : "text-muted-foreground"
             )}
           >
-            <GrowthIcon aria-hidden="true" className="size-3.5" />
-            <span>
-              {Math.abs(growth)}% {growthLabel}
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold",
+                isEmphasis
+                  ? isDecline
+                    ? "bg-red-500/15 text-red-300"
+                    : "bg-green-500/15 text-green-300"
+                  : isDecline
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-success/10 text-success"
+              )}
+            >
+              <GrowthIcon aria-hidden="true" className="size-3.5" />
+              {isDecline ? "−" : "+"}
+              {Math.abs(growth)}%
             </span>
+            <span>{growthLabel}</span>
           </div>
         )}
       </CardContent>

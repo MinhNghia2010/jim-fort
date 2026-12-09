@@ -80,27 +80,26 @@ function formatStatusLabel(status: string | null | undefined) {
 
 function toneClassName(tone: StatusTone) {
   return cn(
-    "gap-1.5 rounded-md border px-2.5 py-1 font-medium",
+    "h-6 gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold",
     tone === "success" &&
-      "border-chart-2/30 bg-chart-2/10 text-chart-2 dark:border-chart-2/40 dark:bg-chart-2/20",
+      "border-success/25 bg-success/10 text-success dark:bg-success/15",
     tone === "warning" &&
-      "border-chart-4/40 bg-chart-4/20 text-chart-5 dark:border-chart-4/40 dark:bg-chart-4/20 dark:text-chart-4",
+      "border-warning/30 bg-warning/10 text-warning dark:bg-warning/15",
     tone === "danger" &&
-      "border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/20",
-    tone === "neutral" &&
-      "border-muted-foreground/30 bg-muted text-muted-foreground",
-    tone === "info" && "border-primary/30 bg-primary/10 text-primary"
+      "border-destructive/25 bg-destructive/10 text-destructive dark:bg-destructive/15",
+    tone === "neutral" && "border-border bg-muted text-muted-foreground",
+    tone === "info" && "border-info/25 bg-info/10 text-info dark:bg-info/15"
   )
 }
 
 function dotClassName(tone: StatusTone) {
   return cn(
     "size-1.5 rounded-full",
-    tone === "success" && "bg-chart-2",
-    tone === "warning" && "bg-chart-4",
+    tone === "success" && "bg-success",
+    tone === "warning" && "bg-warning",
     tone === "danger" && "bg-destructive",
     tone === "neutral" && "bg-muted-foreground",
-    tone === "info" && "bg-primary"
+    tone === "info" && "bg-info"
   )
 }
 

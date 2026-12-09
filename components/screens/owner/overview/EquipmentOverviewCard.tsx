@@ -32,9 +32,9 @@ const equipmentStatusConfig: Record<
   EquipmentStatus,
   { label: string; colorClass: string }
 > = {
-  active: { label: "Active", colorClass: "bg-chart-1" },
+  active: { label: "Active", colorClass: "bg-chart-2" },
   maintenance: { label: "Maintenance", colorClass: "bg-chart-4" },
-  broken: { label: "Broken", colorClass: "bg-chart-3" },
+  broken: { label: "Broken", colorClass: "bg-destructive" },
   retired: { label: "Retired", colorClass: "bg-chart-5" },
 }
 

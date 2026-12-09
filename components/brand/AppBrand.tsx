@@ -25,7 +25,7 @@ export function AppBrand({
     >
       <div
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground",
+          "flex size-10 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-brand to-primary text-brand-foreground",
           size === "lg" && "size-12 rounded-xl"
         )}
       >
@@ -34,15 +34,15 @@ export function AppBrand({
       <div className="flex min-w-0 flex-col gap-1">
         <span
           className={cn(
-            "truncate text-base leading-none font-semibold",
-            size === "lg" && "text-lg"
+            "truncate font-heading text-xl leading-none font-bold tracking-wide uppercase",
+            size === "lg" && "text-2xl"
           )}
         >
           Jim Fort
         </span>
         {showSubtitle ? (
-          <span className="truncate text-xs text-muted-foreground">
-            Gym management
+          <span className="truncate text-[0.7rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+            Gym operations
           </span>
         ) : null}
       </div>

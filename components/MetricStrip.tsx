@@ -15,17 +15,22 @@ export function MetricStrip({ label, items, className }: MetricStripProps) {
     <dl
       aria-label={label}
       className={cn(
-        "grid grid-cols-2 gap-x-5 gap-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5",
+        "grid grid-cols-2 gap-x-6 gap-y-5 rounded-xl bg-card p-5 text-card-foreground shadow-card ring-1 ring-border sm:p-6",
         items.length === 3 && "sm:grid-cols-3",
         items.length > 3 && "lg:grid-cols-4",
         className
       )}
     >
       {items.map((item) => (
-        <div key={item.label} className="min-w-0">
-          <dt className="text-sm font-medium">{item.label}</dt>
-          <dd className="mt-1 flex flex-col gap-1">
-            <span className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere tabular-nums">
+        <div
+          key={item.label}
+          className="flex min-w-0 flex-col border-l-2 border-border pl-3 first:border-brand"
+        >
+          <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {item.label}
+          </dt>
+          <dd className="mt-2 flex flex-col gap-1">
+            <span className="font-heading text-3xl leading-none font-bold tracking-tight wrap-anywhere tabular-nums">
               {typeof item.value === "number"
                 ? item.value.toLocaleString("en-US")
                 : item.value}

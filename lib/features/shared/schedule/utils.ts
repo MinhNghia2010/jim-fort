@@ -21,7 +21,15 @@ export type CalendarDay = {
 export type CalendarWeek = CalendarDay[]
 
 export const scheduleTimeZone = "Asia/Bangkok"
-export const scheduleWeekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+export const scheduleWeekdays = [
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+  "Sun",
+]
 
 export const scheduleMonthTitle = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -163,7 +171,7 @@ export function buildScheduleCalendarWeeks(
 
 export function scheduleSessionClass(status: string) {
   if (status === "completed") {
-    return "border-emerald-200 bg-emerald-50 text-emerald-950 hover:bg-emerald-100"
+    return "border-success/25 bg-success/10 text-foreground hover:bg-success/15"
   }
 
   if (status === "cancelled" || status === "missed") {
@@ -171,7 +179,7 @@ export function scheduleSessionClass(status: string) {
   }
 
   if (status === "rescheduled") {
-    return "border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100"
+    return "border-warning/25 bg-warning/10 text-foreground hover:bg-warning/15"
   }
 
   return "border-primary/20 bg-primary/10 text-foreground hover:bg-primary/15"
