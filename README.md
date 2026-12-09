@@ -82,9 +82,9 @@ Route access is defined in `lib/routes.ts` for four roles:
 
 ## Supabase Notes
 
-The app is currently wired to a Supabase project through environment variables. Historical migration files have intentionally been reset from `supabase/migrations`, so this repository does not currently provide a full database rebuild path from migrations alone.
+The app is currently wired to a Supabase project through environment variables. The migrations in `supabase/migrations` assume the existing Jim Fort database schema is already installed. A fresh database needs a baseline schema before it can run these migrations.
 
-If you want the repo to become self-contained again, create a fresh baseline migration from the current database schema before relying on local resets or new environments.
+Apply the PT schedule notifications migration to the app's database before deploying the feature. It adds the member cancellation function and registers PT notifications with Supabase Realtime. For a local Supabase instance with the baseline schema, run `supabase migration up --local`.
 
 Useful Supabase CLI commands:
 

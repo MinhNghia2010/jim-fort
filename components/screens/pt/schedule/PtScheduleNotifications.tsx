@@ -1,0 +1,227 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { Bell } from "lucide-react"
+import Link from "next/link"
+import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
+  formatScheduleSessionRange,
+  scheduleShortDate,
+} from "@/lib/features/shared/schedule/utils"
+import { createClient } from "@/lib/supabase/client"
+import { cn } from "@/lib/utils"
+
+type ScheduleNotification = {
+  id: string
+  session_id: string
+  kind: "scheduled" | "cancelled"
+  member_name: string | null
+  starts_at: string
+  ends_at: string
+  read_at: string | null
+}
+
+let nextChannelId = 0
+
+function notificationTitle(notification: ScheduleNotification) {
+  return notification.kind === "scheduled"
+    ? "New training session"
+    : "Training session cancelled"
+}
+
+function notificationDetails({
+  member_name,
+  starts_at,
+  ends_at,
+}: ScheduleNotification) {
+  return [
+    member_name,
+    scheduleShortDate.format(new Date(starts_at)),
+    formatScheduleSessionRange(starts_at, ends_at),
+  ]
+    .filter(Boolean)
+    .join(" · ")
+}
+
+export function PtScheduleNotifications({ ptId }: { ptId: string }) {
+  const [notifications, setNotifications] = useState<ScheduleNotification[]>([])
+  const [loadStatus, setLoadStatus] = useState<"loading" | "ready" | "error">(
+    "loading"
+  )
+  const [open, setOpen] = useState(false)
+  const hasUnread = notifications.some((item) => !item.read_at)
+
+  useEffect(() => {
+    const supabase = createClient()
+    let active = true
+    let requestVersion = 0
+    let refreshTimer: number | undefined
+
+    async function loadNotifications() {
+      const version = ++requestVersion
+      const { data, error } = await supabase
+        .from("pt_schedule_notifications")
+        .select("id,session_id,kind,member_name,starts_at,ends_at,read_at")
+        .eq("pt_id", ptId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(30)
+        .returns<ScheduleNotification[]>()
+
+      if (!active || version !== requestVersion) return
+
+      if (error) {
+        setLoadStatus("error")
+        return
+      }
+
+      setNotifications(data)
+      setLoadStatus("ready")
+    }
+
+    function queueRefresh() {
+      if (!active) return
+
+      window.clearTimeout(refreshTimer)
+      refreshTimer = window.setTimeout(loadNotifications, 150)
+    }
+
+    const filter = {
+      schema: "public",
+      table: "pt_schedule_notifications",
+      filter: `pt_id=eq.${ptId}`,
+    }
+
+    const channel = supabase
+      .channel(`pt-schedule-notifications:${ptId}:${++nextChannelId}`)
+      .on<ScheduleNotification>(
+        "postgres_changes",
+        { ...filter, event: "INSERT" },
+        ({ new: notification }) => {
+          if (!active) return
+
+          toast.info(notificationTitle(notification), {
+            id: notification.id,
+            description: notificationDetails(notification),
+          })
+          queueRefresh()
+        }
+      )
+      .on("postgres_changes", { ...filter, event: "UPDATE" }, queueRefresh)
+      .subscribe((status) => {
+        if (active && status === "SUBSCRIBED") void loadNotifications()
+      })
+
+    void loadNotifications()
+    window.addEventListener("focus", loadNotifications)
+
+    return () => {
+      active = false
+      window.clearTimeout(refreshTimer)
+      window.removeEventListener("focus", loadNotifications)
+      void supabase.removeChannel(channel)
+    }
+  }, [ptId])
+
+  async function markRead(notification: ScheduleNotification) {
+    if (notification.read_at) return
+
+    const readAt = new Date().toISOString()
+    const { error } = await createClient()
+      .from("pt_schedule_notifications")
+      .update({ read_at: readAt })
+      .eq("id", notification.id)
+      .eq("pt_id", ptId)
+      .is("read_at", null)
+
+    if (!error) {
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notification.id ? { ...item, read_at: readAt } : item
+        )
+      )
+    }
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          aria-label={
+            hasUnread
+              ? "Unread schedule notifications"
+              : "Schedule notifications"
+          }
+          className="relative md:ml-auto"
+          size="icon"
+          variant="ghost"
+        >
+          <Bell aria-hidden="true" />
+          {hasUnread ? (
+            <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />
+          ) : null}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        aria-label="Schedule notifications"
+        className="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0"
+      >
+        <h2 className="border-b px-3 py-2.5 font-semibold">
+          Schedule notifications
+        </h2>
+        {loadStatus === "error" ? (
+          <p className="px-3 py-2 text-muted-foreground" role="status">
+            Schedule notifications could not be loaded.
+          </p>
+        ) : null}
+        {notifications.length ? (
+          <ul className="max-h-80 divide-y overflow-y-auto">
+            {notifications.map((notification) => (
+              <li key={notification.id}>
+                <Link
+                  className="block px-3 py-2.5 hover:bg-muted focus-visible:bg-muted"
+                  href={`/schedule/sessions/${notification.session_id}`}
+                  prefetch={false}
+                  onClick={() => {
+                    setOpen(false)
+                    void markRead(notification)
+                  }}
+                >
+                  <span
+                    className={cn(
+                      "block",
+                      !notification.read_at && "font-semibold"
+                    )}
+                  >
+                    {!notification.read_at ? (
+                      <span className="sr-only">Unread. </span>
+                    ) : null}
+                    {notificationTitle(notification)}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {notificationDetails(notification)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {!notifications.length && loadStatus !== "error" ? (
+          <p className="px-3 py-4 text-muted-foreground" role="status">
+            {loadStatus === "loading"
+              ? "Loading notifications…"
+              : "No schedule notifications yet."}
+          </p>
+        ) : null}
+      </PopoverContent>
+    </Popover>
+  )
+}

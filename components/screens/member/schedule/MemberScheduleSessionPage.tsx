@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation"
+import { cancelPtSession } from "@/app/(main)/member-actions"
+import { DeleteConfirmationButton } from "@/components/DeleteConfirmationButton"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
 import {
@@ -69,7 +71,12 @@ export async function MemberScheduleSessionPage({
   const error = sessionResult.error ?? feedbackResult.error
   const startsAt = session ? new Date(session.starts_at) : null
   const endsAt = session ? new Date(session.ends_at) : null
-  const sessionStatus = session ? getScheduleSessionStatus(session) : null
+  const now = new Date()
+  const sessionStatus = session ? getScheduleSessionStatus(session, now) : null
+  const canCancel =
+    startsAt &&
+    startsAt > now &&
+    (sessionStatus === "scheduled" || sessionStatus === "rescheduled")
 
   return (
     <PageShell
@@ -140,6 +147,19 @@ export async function MemberScheduleSessionPage({
                   </dd>
                 </div>
               </dl>
+              {canCancel ? (
+                <DeleteConfirmationButton
+                  action={cancelPtSession}
+                  className="mt-4"
+                  confirmLabel="Cancel session"
+                  description="Your trainer will be notified that this training session is cancelled."
+                  inputName="sessionId"
+                  inputValue={session.id}
+                  label="Cancel session"
+                  successMessage="Session cancelled."
+                  title="Cancel this training session?"
+                />
+              ) : null}
             </CardContent>
           </Card>
 
