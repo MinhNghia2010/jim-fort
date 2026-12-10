@@ -17,11 +17,18 @@ export function SegmentedProgressBar({ items }: SegmentedProgressBarProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex h-9 w-full gap-1.5" aria-hidden="true">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <span
             key={item.label}
-            className={cn("min-w-2 rounded-xl", item.colorClass)}
-            style={{ flexBasis: 0, flexGrow: Math.max(item.percentage, 1) }}
+            className={cn(
+              "min-w-2 origin-left animate-grow-x rounded-xl",
+              item.colorClass
+            )}
+            style={{
+              flexBasis: 0,
+              flexGrow: Math.max(item.percentage, 1),
+              animationDelay: `${200 + index * 80}ms`,
+            }}
           />
         ))}
       </div>

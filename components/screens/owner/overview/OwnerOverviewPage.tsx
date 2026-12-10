@@ -75,7 +75,7 @@ export function OwnerOverviewPage({
         </>
       }
     >
-      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+      <div className="tile-stagger grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <SummaryCard
           variant="emphasis"
           title="Total revenue"

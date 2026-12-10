@@ -58,7 +58,14 @@
   --shadow-lift: var(--lift-shadow);
   --shadow-pop: var(--pop-shadow);
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-rise: rise 0.5s var(--ease-out-soft) backwards;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-rise: rise 0.9s var(--ease-out-expo) backwards;
+  --animate-rise-sm: rise-sm 0.55s var(--ease-out-quart) backwards;
+  --animate-grow-x: grow-x 1s var(--ease-out-expo) backwards;
+  --animate-pop: pop 0.6s var(--ease-spring) backwards;
 }
 
 :root {
@@ -173,15 +180,58 @@
   --sidebar-ring: #ededeb;
 }
 
+/* Motion. Only transform and opacity animate, so the work stays on the
+   compositor. Durations and curves follow the reference dashboard: long
+   expo-out entrances, short ease-in exits, a little spring on pop-ups. */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(22px) scale(0.985);
   }
-  to {
-    opacity: 1;
+}
+@keyframes rise-sm {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes title-char {
+  from {
+    transform: translateY(110%) rotate(5deg);
+  }
+}
+@keyframes roll-digit {
+  from {
     transform: translateY(0);
   }
+}
+@keyframes fade-in-late {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Lets the active-tab pill stretch: its two edges move on different clocks. */
+@property --pill-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --pill-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
 @layer utilities {
@@ -189,19 +239,35 @@
     animation: var(--animate-rise);
   }
   .rise-stagger > *:nth-child(2) {
-    animation-delay: 50ms;
+    animation-delay: 70ms;
   }
   .rise-stagger > *:nth-child(3) {
-    animation-delay: 100ms;
+    animation-delay: 140ms;
   }
   .rise-stagger > *:nth-child(4) {
-    animation-delay: 150ms;
+    animation-delay: 210ms;
   }
   .rise-stagger > *:nth-child(5) {
-    animation-delay: 200ms;
+    animation-delay: 280ms;
   }
   .rise-stagger > *:nth-child(n + 6) {
-    animation-delay: 250ms;
+    animation-delay: 350ms;
+  }
+  /* KPI grids: tiles arrive one after another inside their section. */
+  .rise-stagger > .tile-stagger {
+    animation: none;
+  }
+  .tile-stagger > * {
+    animation: var(--animate-rise);
+  }
+  .tile-stagger > *:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .tile-stagger > *:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .tile-stagger > *:nth-child(n + 4) {
+    animation-delay: 180ms;
   }
   .no-scrollbar {
     scrollbar-width: none;
@@ -211,13 +277,144 @@
   }
 }
 
+/* Loading skeleton: stays invisible for fast navigations, so quick page
+   changes don't flash a placeholder. */
+.delayed-reveal {
+  animation: fade-in-late 0.3s ease-out 180ms backwards;
+}
+
+/* Page title: each letter slides up out of a mask. */
+.title-word {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  vertical-align: bottom;
+}
+.title-char {
+  display: inline-block;
+  transform-origin: 0 100%;
+  animation: title-char 0.8s cubic-bezier(0.165, 0.84, 0.44, 1) backwards;
+}
+
+@keyframes tick-on {
+  from {
+    stroke-opacity: 0.22;
+  }
+}
+.gauge-tick-on {
+  animation: tick-on 0.3s ease-out backwards;
+}
+
+/* Rolling digits for headline numbers. */
+.roll-col {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.roll-strip {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--digit) * -10%));
+  animation: roll-digit 1.1s var(--ease-out-expo) backwards;
+}
+
+/* Active tab pill in the top navigation. A black copy of the labels sits
+   over the track and is clipped to the active tab, so the label colour
+   flips exactly where the pill is while it moves. */
+.nav-pill {
+  clip-path: inset(0 var(--pill-r) 0 var(--pill-l) round 999px);
+  transition:
+    --pill-l 0.36s var(--ease-out-quart),
+    --pill-r 0.55s var(--ease-in-out-cubic),
+    opacity 0.2s ease;
+}
+.nav-pill[data-dir="right"] {
+  transition:
+    --pill-l 0.55s var(--ease-in-out-cubic),
+    --pill-r 0.36s var(--ease-out-quart),
+    opacity 0.2s ease;
+}
+.nav-pill[data-instant] {
+  transition: none;
+}
+/* Before the pill has measured itself (no JS yet), mark the tab directly. */
+.nav-track:not([data-pill-ready]) > [data-active="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Table rows settle in after the card that holds them. */
+[data-slot="table-body"] > tr:nth-child(-n + 16) {
+  animation: var(--animate-rise-sm);
+  animation-delay: calc(120ms + var(--row-delay, 0ms));
+}
+[data-slot="table-body"] > tr:nth-child(2) {
+  --row-delay: 25ms;
+}
+[data-slot="table-body"] > tr:nth-child(3) {
+  --row-delay: 50ms;
+}
+[data-slot="table-body"] > tr:nth-child(4) {
+  --row-delay: 75ms;
+}
+[data-slot="table-body"] > tr:nth-child(5) {
+  --row-delay: 100ms;
+}
+[data-slot="table-body"] > tr:nth-child(6) {
+  --row-delay: 125ms;
+}
+[data-slot="table-body"] > tr:nth-child(7) {
+  --row-delay: 150ms;
+}
+[data-slot="table-body"] > tr:nth-child(8) {
+  --row-delay: 175ms;
+}
+[data-slot="table-body"] > tr:nth-child(9) {
+  --row-delay: 200ms;
+}
+[data-slot="table-body"] > tr:nth-child(10) {
+  --row-delay: 225ms;
+}
+[data-slot="table-body"] > tr:nth-child(11) {
+  --row-delay: 250ms;
+}
+[data-slot="table-body"] > tr:nth-child(12) {
+  --row-delay: 275ms;
+}
+[data-slot="table-body"] > tr:nth-child(13) {
+  --row-delay: 300ms;
+}
+[data-slot="table-body"] > tr:nth-child(14) {
+  --row-delay: 325ms;
+}
+[data-slot="table-body"] > tr:nth-child(15) {
+  --row-delay: 350ms;
+}
+[data-slot="table-body"] > tr:nth-child(16) {
+  --row-delay: 375ms;
+}
+
+/* Light/dark switch: the new theme grows out of the toggle as a circle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -295,6 +492,15 @@
   }
   body {
     @apply bg-background font-medium text-foreground;
+  }
+  /* Soft light from the corners. It lives on its own fixed layer, so
+     scrolling never repaints it (background-attachment: fixed would). */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background-image:
       radial-gradient(
         60rem 40rem at 85% -10%,
@@ -306,16 +512,13 @@
         rgb(255 255 255 / 0.4),
         transparent 70%
       );
-    background-attachment: fixed;
   }
-  .dark body {
-    background-image:
-      radial-gradient(
-        60rem 40rem at 85% -10%,
-        rgb(255 255 255 / 0.04),
-        transparent 70%
-      ),
-      none;
+  .dark body::before {
+    background-image: radial-gradient(
+      60rem 40rem at 85% -10%,
+      rgb(255 255 255 / 0.04),
+      transparent 70%
+    );
   }
   h1,
   h2,

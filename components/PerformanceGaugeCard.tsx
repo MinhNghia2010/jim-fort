@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 
+import { RollingNumber } from "@/components/RollingNumber"
 import { cn } from "@/lib/utils"
 
 interface PerformanceGaugeCardProps {
@@ -71,6 +72,10 @@ export function PerformanceGaugeCard({
                 y2={outer.y}
                 stroke="currentColor"
                 strokeOpacity={isOn ? 0.95 : 0.22}
+                className={isOn ? "gauge-tick-on" : undefined}
+                style={
+                  isOn ? { animationDelay: `${200 + index * 22}ms` } : undefined
+                }
                 strokeWidth={isMajor ? 2.5 : 2}
                 strokeLinecap="round"
               />
@@ -84,19 +89,28 @@ export function PerformanceGaugeCard({
             strokeWidth={10}
             strokeLinecap="round"
           />
-          <circle
-            cx={knob.x}
-            cy={knob.y}
-            r={9}
-            fill="currentColor"
-            stroke="var(--primary)"
-            strokeWidth={3}
-          />
-          <circle cx={knob.x} cy={knob.y} r={3} fill="var(--primary)" />
+          <g
+            className="animate-pop"
+            style={{
+              transformBox: "fill-box",
+              transformOrigin: "center",
+              animationDelay: `${200 + Math.round((value / 100) * (TICKS - 1)) * 22}ms`,
+            }}
+          >
+            <circle
+              cx={knob.x}
+              cy={knob.y}
+              r={9}
+              fill="currentColor"
+              stroke="var(--primary)"
+              strokeWidth={3}
+            />
+            <circle cx={knob.x} cy={knob.y} r={3} fill="var(--primary)" />
+          </g>
         </svg>
         <div className="absolute inset-x-0 bottom-0 flex flex-col items-center">
           <span className="font-heading text-[2.4rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
-            {value}
+            <RollingNumber value={value} delay={250} />
           </span>
           <span className="mt-1 text-xs text-primary-foreground/65">
             {scoreLabel}

@@ -44,7 +44,7 @@ export function EquipmentOverviewCard({
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-5">
         <ul className="flex flex-col gap-3.5">
-          {statusCounts.map(({ status, count }) => {
+          {statusCounts.map(({ status, count }, index) => {
             const config = equipmentStatusConfig[status]
 
             return (
@@ -68,10 +68,13 @@ export function EquipmentOverviewCard({
                 >
                   <span
                     className={cn(
-                      "block h-full rounded-full",
+                      "block h-full origin-left animate-grow-x rounded-full",
                       config.colorClass
                     )}
-                    style={{ width: `${(count / max) * 100}%` }}
+                    style={{
+                      width: `${(count / max) * 100}%`,
+                      animationDelay: `${250 + index * 70}ms`,
+                    }}
                   />
                 </span>
                 <span className="text-right font-semibold tabular-nums">

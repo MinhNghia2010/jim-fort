@@ -3,7 +3,7 @@ export function WorkspaceLoadingScreen() {
     <div
       role="status"
       aria-label="Loading workspace"
-      className="flex flex-col gap-5 py-6 md:gap-6 md:py-8"
+      className="delayed-reveal flex flex-col gap-5 py-6 md:gap-6 md:py-8"
     >
       <div className="h-11 w-56 animate-pulse rounded-full bg-foreground/[0.06]" />
       <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">

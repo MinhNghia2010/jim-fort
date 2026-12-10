@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/RollingNumber"
 import { cn } from "@/lib/utils"
 
 interface MetricStripProps {
@@ -15,7 +16,7 @@ export function MetricStrip({ label, items, className }: MetricStripProps) {
     <dl
       aria-label={label}
       className={cn(
-        "grid grid-cols-2 gap-3 md:gap-4",
+        "tile-stagger grid grid-cols-2 gap-3 md:gap-4",
         items.length === 3 && "lg:grid-cols-3",
         items.length >= 4 && "lg:grid-cols-4",
         className
@@ -28,7 +29,7 @@ export function MetricStrip({ label, items, className }: MetricStripProps) {
           <div
             key={item.label}
             className={cn(
-              "flex min-w-0 flex-col gap-2 rounded-card px-5 py-[1.125rem]",
+              "flex min-w-0 flex-col gap-2 rounded-card px-5 py-[1.125rem] transition-[transform,box-shadow] duration-500 ease-out-quart hover:-translate-y-[3px] hover:shadow-lift",
               isLead
                 ? "bg-primary text-primary-foreground shadow-lift"
                 : "bg-card shadow-card"
@@ -44,9 +45,14 @@ export function MetricStrip({ label, items, className }: MetricStripProps) {
             </dt>
             <dd className="flex flex-col gap-1.5">
               <span className="font-heading text-[1.6rem] leading-none font-semibold tracking-[-0.02em] wrap-anywhere tabular-nums sm:text-[1.75rem]">
-                {typeof item.value === "number"
-                  ? item.value.toLocaleString("en-US")
-                  : item.value}
+                <RollingNumber
+                  value={
+                    typeof item.value === "number"
+                      ? item.value.toLocaleString("en-US")
+                      : item.value
+                  }
+                  delay={150 + index * 60}
+                />
               </span>
               {item.description ? (
                 <span

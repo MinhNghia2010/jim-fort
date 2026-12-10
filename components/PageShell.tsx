@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { AnimatedTitle } from "@/components/AnimatedTitle"
 import { HistoryBackButton } from "@/components/HistoryBackButton"
 
 const workspaceLabels = new Set(["member", "owner", "manager", "pt"])
@@ -28,35 +29,35 @@ export function PageShell({
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-4 pt-4 pb-6 md:gap-5 md:pt-6">
-      <header className="flex animate-rise flex-col gap-3">
+      <header className="flex flex-col gap-3">
         {backHref ? (
           <HistoryBackButton
             fallbackHref={backHref}
             label={backLabel}
             variant="secondary"
             size="sm"
-            className="w-fit"
+            className="w-fit animate-rise-sm"
           />
         ) : null}
 
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1.5">
             {context ? (
-              <p className="text-[13px] font-semibold wrap-anywhere text-muted-foreground">
+              <p className="animate-rise-sm text-[13px] font-semibold wrap-anywhere text-muted-foreground">
                 {context}
               </p>
             ) : null}
             <h1 className="font-heading text-[2rem] leading-[1.05] font-semibold tracking-[-0.025em] wrap-anywhere sm:text-[2.35rem]">
-              {title}
+              <AnimatedTitle text={title} />
             </h1>
             {description ? (
-              <p className="max-w-prose text-sm text-muted-foreground">
+              <p className="max-w-prose animate-rise-sm text-sm text-muted-foreground [animation-delay:120ms]">
                 {description}
               </p>
             ) : null}
           </div>
           {actions ? (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex shrink-0 animate-rise-sm flex-wrap items-center gap-2 [animation-delay:160ms]">
               {actions}
             </div>
           ) : null}

@@ -15,7 +15,7 @@ type ScheduleMetricGridProps = {
 
 export function ScheduleMetricGrid({ metrics }: ScheduleMetricGridProps) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+    <div className="tile-stagger grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
       {metrics.map((metric, index) => (
         <SummaryCard
           key={metric.title}

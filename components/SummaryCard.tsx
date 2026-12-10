@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react"
 import { ArrowDown, ArrowUp } from "lucide-react"
 
+import { RollingNumber } from "@/components/RollingNumber"
 import { cn } from "@/lib/utils"
 
 interface SummaryCardProps {
@@ -32,7 +33,7 @@ export function SummaryCard({
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-card px-5 py-[1.125rem] text-card-foreground transition-shadow duration-300 hover:shadow-lift",
+        "flex min-w-0 flex-col gap-3 rounded-card px-5 py-[1.125rem] text-card-foreground transition-[transform,box-shadow] duration-500 ease-out-quart hover:-translate-y-[3px] hover:shadow-lift",
         variant === "default" && "bg-card shadow-card",
         variant === "muted" && "bg-secondary",
         isEmphasis && "bg-primary text-primary-foreground shadow-lift",
@@ -62,7 +63,7 @@ export function SummaryCard({
         ) : null}
       </div>
       <p className="font-heading text-[1.75rem] leading-none font-semibold tracking-[-0.02em] wrap-anywhere tabular-nums sm:text-[1.95rem]">
-        {value}
+        <RollingNumber value={value} delay={150} />
       </p>
       {growth !== undefined ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
