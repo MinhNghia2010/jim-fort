@@ -20,6 +20,7 @@ import {
   SendHorizontal,
 } from "lucide-react"
 
+import { ThreadSkeleton } from "@/components/loading/PageSkeletons"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -928,9 +929,9 @@ function Conversation({
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6"
       >
         {!thread ? (
-          <div className="flex h-full items-center justify-center text-muted-foreground">
-            <Spinner className="size-5" />
+          <div role="status" className="flex h-full flex-col justify-end">
             <span className="sr-only">Loading messages</span>
+            <ThreadSkeleton />
           </div>
         ) : thread.status === "error" ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground">

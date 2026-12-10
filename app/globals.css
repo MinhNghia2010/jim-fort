@@ -73,6 +73,7 @@
   --foreground: #121212;
   --card: #fcfcfb;
   --card-foreground: var(--foreground);
+  --skeleton-sheen: oklch(1 0 0 / 0.6);
   --popover: #fcfcfb;
   --popover-foreground: var(--foreground);
   --primary: #121212;
@@ -136,6 +137,7 @@
   --foreground: #ededeb;
   --card: #1a1a19;
   --card-foreground: var(--foreground);
+  --skeleton-sheen: oklch(1 0 0 / 0.05);
   --popover: #1f1f1e;
   --popover-foreground: var(--foreground);
   --primary: #ededeb;
@@ -372,6 +374,38 @@ html.dark[data-palette="violet"] {
    changes don't flash a placeholder. */
 .delayed-reveal {
   animation: fade-in-late 0.3s ease-out 180ms backwards;
+}
+
+/* Placeholder block. Tinted from the text colour, so the same block suits
+   cards, the dark lead tile and both themes; a soft sheen sweeps across.
+   With reduced motion the sheen never shows. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: color-mix(
+    in oklab,
+    currentColor var(--skeleton-tone, 8%),
+    transparent
+  );
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--skeleton-sheen),
+    transparent
+  );
+  animation: skeleton-sweep 1.8s ease-in-out infinite;
+}
+@keyframes skeleton-sweep {
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 /* Page title: each letter slides up out of a mask. */
