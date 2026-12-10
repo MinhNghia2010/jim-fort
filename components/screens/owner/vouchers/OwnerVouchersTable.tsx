@@ -6,7 +6,13 @@ import { BadgePercent, CirclePlus, Search, Tag } from "lucide-react"
 
 import { deleteVoucher } from "@/app/(main)/vouchers/actions"
 import { StatusBadge } from "@/components/StatusBadge"
-import { OwnerTableHeaderSelect } from "@/components/screens/owner/OwnerTableHeaderSelect"
+import {
+  RowQuickView,
+  rowClickHandler,
+  useQuickView,
+} from "@/components/table/RowQuickView"
+import { SortableTableHead } from "@/components/table/SortableTableHead"
+import { countByStatus, StatusTabs } from "@/components/table/StatusTabs"
 import type { VoucherView } from "@/components/screens/owner/vouchers/OwnerVouchersPage"
 import { TableActionButton } from "@/components/TableActionButton"
 import { TableRowActions } from "@/components/TableRowActions"
@@ -176,7 +182,7 @@ export function OwnerVouchersTable({
     (voucher) => voucher.startsAt
   )
   const normalizedSearch = search.trim().toLowerCase()
-  const filteredVouchers = vouchers.filter((voucher) => {
+  const searchedVouchers = vouchers.filter((voucher) => {
     const searchableText = [
       voucher.code,
       voucher.discountLabel,
@@ -189,10 +195,19 @@ export function OwnerVouchersTable({
 
     return (
       (!normalizedSearch || searchableText.includes(normalizedSearch)) &&
-      (statusFilter === "all" || voucher.status === statusFilter) &&
       matchesTableMonthFilter(voucher.startsAt, monthFilter)
     )
   })
+  const statusTabs = countByStatus(
+    searchedVouchers,
+    statusFilterOptions,
+    (voucher, value) => value === "all" || voucher.status === value
+  )
+  const filteredVouchers = searchedVouchers.filter(
+    (voucher) => statusFilter === "all" || voucher.status === statusFilter
+  )
+  const quickView = useQuickView(vouchers, (voucher) => voucher.code)
+  const viewed = quickView.selected
   const sortedVouchers = sortVouchers(filteredVouchers, sort)
   const totalPages = Math.max(
     1,
@@ -209,16 +224,6 @@ export function OwnerVouchersTable({
     startIndex + TABLE_ROWS_PER_PAGE,
     sortedVouchers.length
   )
-  const codeSortValue =
-    sort === "code_desc" || sort === "code_asc" ? sort : "code_asc"
-  const discountSortValue =
-    sort === "discount_desc" || sort === "discount_asc" ? sort : "discount_asc"
-  const usageSortValue =
-    sort === "usage_asc" || sort === "usage_desc" ? sort : "usage_desc"
-  const startsSortValue =
-    sort === "starts_asc" || sort === "starts_desc" ? sort : "starts_desc"
-  const expiresSortValue =
-    sort === "expires_asc" || sort === "expires_desc" ? sort : "expires_desc"
 
   function handleSortChange(value: VoucherSort) {
     setSort(value)
@@ -246,209 +251,274 @@ export function OwnerVouchersTable({
   }
 
   return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <CardHeader className="border-b py-4">
-        <CardTitle>Voucher codes</CardTitle>
-        <CardDescription>
-          Showing {paginatedVouchers.length} of {sortedVouchers.length} voucher
-          records.
-        </CardDescription>
-        {canManage ? (
-          <CardAction>
-            <TableActionButton asChild tone="create">
-              <Link href="/vouchers/create">
-                <CirclePlus data-icon="inline-start" />
-                Create voucher
-              </Link>
-            </TableActionButton>
-          </CardAction>
-        ) : null}
-      </CardHeader>
-      <CardContent className="px-0">
-        <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <InputGroup className="w-full sm:w-72">
-            <InputGroupAddon>
-              <Search aria-hidden="true" />
-            </InputGroupAddon>
-            <InputGroupInput
-              value={search}
-              onChange={(event) => handleSearchChange(event.target.value)}
-              placeholder="Search vouchers..."
-              aria-label="Search vouchers"
+    <>
+      <Card className="gap-0 overflow-hidden py-0">
+        <CardHeader className="border-b py-4">
+          <CardTitle>Voucher codes</CardTitle>
+          <CardDescription>
+            Showing {paginatedVouchers.length} of {sortedVouchers.length}{" "}
+            voucher records.
+          </CardDescription>
+          {canManage ? (
+            <CardAction>
+              <TableActionButton asChild tone="create">
+                <Link href="/vouchers/create">
+                  <CirclePlus data-icon="inline-start" />
+                  Create voucher
+                </Link>
+              </TableActionButton>
+            </CardAction>
+          ) : null}
+        </CardHeader>
+        <CardContent className="px-0">
+          <div className="border-b px-4 py-2.5">
+            <StatusTabs
+              label="Filter vouchers by status"
+              value={statusFilter}
+              options={statusTabs}
+              onValueChange={handleStatusFilterChange}
             />
-          </InputGroup>
+          </div>
+          <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <InputGroup className="w-full sm:w-72">
+              <InputGroupAddon>
+                <Search aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
+                value={search}
+                onChange={(event) => handleSearchChange(event.target.value)}
+                placeholder="Search vouchers..."
+                aria-label="Search vouchers"
+              />
+            </InputGroup>
 
-          <TableMonthFilter
-            value={monthFilter}
-            options={monthFilterOptions}
-            onValueChange={handleMonthFilterChange}
-            label="Filter vouchers by start month"
-          />
-        </div>
-        <Table scrollLabel="Voucher codes" aria-label="Voucher codes" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
-          <TableHeader className="bg-muted/40">
-            <TableRow>
-              <TableHead className="h-12 pl-6">
-                <OwnerTableHeaderSelect
+            <TableMonthFilter
+              value={monthFilter}
+              options={monthFilterOptions}
+              onValueChange={handleMonthFilterChange}
+              label="Filter vouchers by start month"
+            />
+          </div>
+          <Table
+            scrollLabel="Voucher codes"
+            aria-label="Voucher codes"
+            className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+          >
+            <TableHeader className="bg-muted/40">
+              <TableRow>
+                <SortableTableHead
+                  className="h-12 pl-6"
                   label="Code"
-                  value={codeSortValue}
+                  value={sort}
                   options={codeSortOptions}
                   onValueChange={handleSortChange}
                 />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
+                <SortableTableHead
+                  className="h-12"
                   label="Discount"
-                  value={discountSortValue}
+                  value={sort}
                   options={discountSortOptions}
                   onValueChange={handleSortChange}
                 />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
+                <SortableTableHead
+                  className="h-12"
                   label="Usage"
-                  value={usageSortValue}
+                  value={sort}
                   options={usageSortOptions}
                   onValueChange={handleSortChange}
                 />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
+                <SortableTableHead
+                  className="h-12"
                   label="Starts"
-                  value={startsSortValue}
+                  value={sort}
                   options={startsSortOptions}
                   onValueChange={handleSortChange}
                 />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
+                <SortableTableHead
+                  className="h-12"
                   label="Expires"
-                  value={expiresSortValue}
+                  value={sort}
                   options={expiresSortOptions}
                   onValueChange={handleSortChange}
                 />
-              </TableHead>
-              <TableHead className="h-12">
-                <OwnerTableHeaderSelect
-                  label="Status"
-                  value={statusFilter}
-                  options={statusFilterOptions}
-                  onValueChange={handleStatusFilterChange}
-                />
-              </TableHead>
-              <TableHead className="h-12 w-[10%] text-center">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedVouchers.length ? (
-              paginatedVouchers.map((voucher) => (
-                <TableRow key={voucher.code} className="h-[4.5rem]">
-                  <TableCell className="pl-6">
-                    <div className="flex items-center gap-2">
-                      <BadgePercent
-                        aria-hidden="true"
-                        className="size-4 text-primary"
+                <TableHead className="h-12">Status</TableHead>
+                <TableHead className="h-12 w-[10%] text-center">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sortedVouchers.length ? (
+                paginatedVouchers.map((voucher) => (
+                  <TableRow
+                    key={voucher.code}
+                    className="h-[4.5rem] cursor-pointer"
+                    data-state={
+                      quickView.isOpen && viewed?.code === voucher.code
+                        ? "selected"
+                        : undefined
+                    }
+                    onClick={rowClickHandler(() =>
+                      quickView.open(voucher.code)
+                    )}
+                  >
+                    <TableCell className="pl-6">
+                      <div className="flex items-center gap-2">
+                        <BadgePercent
+                          aria-hidden="true"
+                          className="size-4 text-primary"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => quickView.open(voucher.code)}
+                          className="rounded-sm font-mono font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+                        >
+                          {voucher.code}
+                        </button>
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {voucher.discountLabel}
+                    </TableCell>
+                    <TableCell>
+                      <div className="grid grid-cols-[3.75rem_4.5rem] items-center gap-2">
+                        <span className="font-mono text-xs tabular-nums">
+                          {voucher.usage} / {voucher.quantity}
+                        </span>
+                        <Progress
+                          aria-label={`${voucher.code} usage`}
+                          value={Math.min(
+                            100,
+                            (voucher.usage / voucher.quantity) * 100
+                          )}
+                          className="w-18"
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+                      {voucher.startsAtLabel}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+                      {voucher.expiresAtLabel}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <StatusBadge status={voucher.status} showDot />
+                    </TableCell>
+                    <TableCell className="w-[10%] text-center">
+                      <TableRowActions
+                        label={`Open actions for ${voucher.code}`}
+                        actions={[
+                          {
+                            href: `/voucher/${encodeURIComponent(voucher.code)}`,
+                            label: "View details",
+                          },
+                          ...(canManage
+                            ? [
+                                {
+                                  href: `/vouchers/edit?voucher=${encodeURIComponent(voucher.code)}`,
+                                  label: "Edit voucher",
+                                },
+                              ]
+                            : []),
+                        ]}
+                        deleteAction={
+                          canManage
+                            ? {
+                                action: deleteVoucher,
+                                description: `Delete ${voucher.code}? This permanently removes the voucher. Vouchers with redemption history cannot be deleted.`,
+                                inputName: "voucherCode",
+                                inputValue: voucher.code,
+                                successMessage: "Voucher deleted",
+                                title: "Delete voucher?",
+                              }
+                            : undefined
+                        }
                       />
-                      <span className="font-mono font-medium">
-                        {voucher.code}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    {voucher.discountLabel}
-                  </TableCell>
-                  <TableCell>
-                    <div className="grid grid-cols-[3.75rem_4.5rem] items-center gap-2">
-                      <span className="font-mono text-xs tabular-nums">
-                        {voucher.usage} / {voucher.quantity}
-                      </span>
-                      <Progress
-                        aria-label={`${voucher.code} usage`}
-                        value={Math.min(
-                          100,
-                          (voucher.usage / voucher.quantity) * 100
-                        )}
-                        className="w-18"
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                    {voucher.startsAtLabel}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-                    {voucher.expiresAtLabel}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <StatusBadge status={voucher.status} showDot />
-                  </TableCell>
-                  <TableCell className="w-[10%] text-center">
-                    <TableRowActions
-                      label={`Open actions for ${voucher.code}`}
-                      actions={[
-                        {
-                          href: `/voucher/${encodeURIComponent(voucher.code)}`,
-                          label: "View details",
-                        },
-                        ...(canManage
-                          ? [
-                              {
-                                href: `/vouchers/edit?voucher=${encodeURIComponent(voucher.code)}`,
-                                label: "Edit voucher",
-                              },
-                            ]
-                          : []),
-                      ]}
-                      deleteAction={
-                        canManage
-                          ? {
-                              action: deleteVoucher,
-                              description: `Delete ${voucher.code}? This permanently removes the voucher. Vouchers with redemption history cannot be deleted.`,
-                              inputName: "voucherCode",
-                              inputValue: voucher.code,
-                              successMessage: "Voucher deleted",
-                              title: "Delete voucher?",
-                            }
-                          : undefined
-                      }
-                    />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-64">
+                    <Empty>
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <Tag />
+                        </EmptyMedia>
+                        <EmptyTitle>No vouchers found</EmptyTitle>
+                        <EmptyDescription>
+                          {normalizedSearch
+                            ? "Try a different search or adjust the table filters."
+                            : "Create a code or choose a different status filter."}
+                        </EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
                   </TableCell>
                 </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={7} className="h-64">
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <Tag />
-                      </EmptyMedia>
-                      <EmptyTitle>No vouchers found</EmptyTitle>
-                      <EmptyDescription>
-                        {normalizedSearch
-                          ? "Try a different search or adjust the table filters."
-                          : "Create a code or choose a different status filter."}
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-        <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            Showing {visibleStart}-{visibleEnd} of {sortedVouchers.length}{" "}
-            voucher records
-          </span>
-          <TablePagination
-            activePage={activePage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
+              )}
+            </TableBody>
+          </Table>
+          <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Showing {visibleStart}-{visibleEnd} of {sortedVouchers.length}{" "}
+              voucher records
+            </span>
+            <TablePagination
+              activePage={activePage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <RowQuickView
+        open={quickView.isOpen}
+        onClose={quickView.close}
+        title={viewed?.code ?? ""}
+        description={viewed?.discountLabel}
+        badge={viewed ? <StatusBadge status={viewed.status} showDot /> : null}
+        fields={
+          viewed
+            ? [
+                {
+                  label: "Used",
+                  value: `${viewed.usage} of ${viewed.quantity}`,
+                },
+                {
+                  label: "Remaining",
+                  value: Math.max(0, viewed.quantity - viewed.usage),
+                },
+                { label: "Starts", value: viewed.startsAtLabel },
+                { label: "Expires", value: viewed.expiresAtLabel },
+              ]
+            : []
+        }
+        primaryAction={
+          viewed
+            ? {
+                label: "Open voucher",
+                href: `/voucher/${encodeURIComponent(viewed.code)}`,
+              }
+            : undefined
+        }
+        secondaryAction={
+          viewed && canManage
+            ? {
+                label: "Edit",
+                href: `/vouchers/edit?voucher=${encodeURIComponent(viewed.code)}`,
+              }
+            : undefined
+        }
+      >
+        {viewed ? (
+          <Progress
+            aria-label={`${viewed.code} usage`}
+            value={Math.min(100, (viewed.usage / viewed.quantity) * 100)}
+            className="mt-6"
           />
-        </div>
-      </CardContent>
-    </Card>
+        ) : null}
+      </RowQuickView>
+    </>
   )
 }

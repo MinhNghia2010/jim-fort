@@ -4,7 +4,13 @@ import { useState } from "react"
 import { Dumbbell, Search } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
-import { OwnerTableHeaderSelect } from "@/components/screens/owner/OwnerTableHeaderSelect"
+import {
+  RowQuickView,
+  rowClickHandler,
+  useQuickView,
+} from "@/components/table/RowQuickView"
+import { SortableTableHead } from "@/components/table/SortableTableHead"
+import { countByStatus, StatusTabs } from "@/components/table/StatusTabs"
 import { TableRowActions } from "@/components/TableRowActions"
 import {
   ALL_MONTHS_VALUE,
@@ -230,7 +236,7 @@ export function OwnerRoomEquipmentTable({
     equipments,
     (equipment) => equipment.purchasedAt
   )
-  const filteredEquipments = equipments.filter((equipment) => {
+  const searchedEquipments = equipments.filter((equipment) => {
     const searchableText = [
       equipment.name,
       statusLabels[equipment.status],
@@ -247,10 +253,19 @@ export function OwnerRoomEquipmentTable({
 
     return (
       (!normalizedSearch || searchableText.includes(normalizedSearch)) &&
-      (statusFilter === "all" || equipment.status === statusFilter) &&
       matchesTableMonthFilter(equipment.purchasedAt, monthFilter)
     )
   })
+  const statusTabs = countByStatus(
+    searchedEquipments,
+    statusFilterOptions,
+    (equipment, value) => value === "all" || equipment.status === value
+  )
+  const filteredEquipments = searchedEquipments.filter(
+    (equipment) => statusFilter === "all" || equipment.status === statusFilter
+  )
+  const quickView = useQuickView(equipments, (equipment) => equipment.id)
+  const viewed = quickView.selected
   const sortedEquipments = sortEquipments(filteredEquipments, sort)
   const totalPages = Math.max(
     1,
@@ -267,24 +282,6 @@ export function OwnerRoomEquipmentTable({
     startIndex + TABLE_ROWS_PER_PAGE,
     sortedEquipments.length
   )
-  const machineSortValue =
-    sort === "machine_desc" || sort === "machine_asc" ? sort : "machine_asc"
-  const codeSortValue =
-    sort === "code_desc" || sort === "code_asc" ? sort : "code_asc"
-  const serialSortValue =
-    sort === "serial_desc" || sort === "serial_asc" ? sort : "serial_asc"
-  const brandModelSortValue =
-    sort === "brand_model_desc" || sort === "brand_model_asc"
-      ? sort
-      : "brand_model_asc"
-  const purchasedSortValue =
-    sort === "purchased_asc" || sort === "purchased_desc"
-      ? sort
-      : "purchased_desc"
-  const costSortValue =
-    sort === "cost_asc" || sort === "cost_desc" ? sort : "cost_desc"
-  const noteSortValue =
-    sort === "note_desc" || sort === "note_asc" ? sort : "note_asc"
   const canShowAction = Boolean(facilityName && roomId)
 
   function handleSearchChange(value: string) {
@@ -309,6 +306,14 @@ export function OwnerRoomEquipmentTable({
 
   return (
     <>
+      <div className="border-b px-4 py-2.5">
+        <StatusTabs
+          label="Filter equipment by status"
+          value={statusFilter}
+          options={statusTabs}
+          onValueChange={handleStatusFilterChange}
+        />
+      </div>
       <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
         <InputGroup className="w-full lg:w-96">
           <InputGroupAddon>
@@ -328,7 +333,11 @@ export function OwnerRoomEquipmentTable({
           label="Filter equipment by purchase month"
         />
       </div>
-      <Table scrollLabel="Room equipment" aria-label="Room equipment" className="table-fixed text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+      <Table
+        scrollLabel="Room equipment"
+        aria-label="Room equipment"
+        className="table-fixed text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+      >
         <colgroup>
           <col className={canShowAction ? "w-[15%]" : "w-[17%]"} />
           <col className={canShowAction ? "w-[11%]" : "w-[12%]"} />
@@ -342,70 +351,56 @@ export function OwnerRoomEquipmentTable({
         </colgroup>
         <TableHeader className="bg-muted/40">
           <TableRow>
-            <TableHead className="h-12 pl-6">
-              <OwnerTableHeaderSelect
-                label="Machine"
-                value={machineSortValue}
-                options={machineSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Status"
-                value={statusFilter}
-                options={statusFilterOptions}
-                onValueChange={handleStatusFilterChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Code"
-                value={codeSortValue}
-                options={codeSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Serial"
-                value={serialSortValue}
-                options={serialSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Brand / Model"
-                value={brandModelSortValue}
-                options={brandModelSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Purchased"
-                value={purchasedSortValue}
-                options={purchasedSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Cost"
-                value={costSortValue}
-                options={costSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12 pr-6">
-              <OwnerTableHeaderSelect
-                label="Note"
-                value={noteSortValue}
-                options={noteSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
+            <SortableTableHead
+              className="h-12 pl-6"
+              label="Machine"
+              value={sort}
+              options={machineSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <TableHead className="h-12">Status</TableHead>
+            <SortableTableHead
+              className="h-12"
+              label="Code"
+              value={sort}
+              options={codeSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Serial"
+              value={sort}
+              options={serialSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Brand / Model"
+              value={sort}
+              options={brandModelSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Purchased"
+              value={sort}
+              options={purchasedSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Cost"
+              value={sort}
+              options={costSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12 pr-6"
+              label="Note"
+              value={sort}
+              options={noteSortOptions}
+              onValueChange={handleSortChange}
+            />
             {canShowAction ? (
               <TableHead className="h-12 text-center">
                 <span className="sr-only">Actions</span>
@@ -416,9 +411,24 @@ export function OwnerRoomEquipmentTable({
         <TableBody>
           {sortedEquipments.length ? (
             paginatedEquipments.map((equipment) => (
-              <TableRow key={equipment.id} className="h-[4.5rem]">
+              <TableRow
+                key={equipment.id}
+                className="h-[4.5rem] cursor-pointer"
+                data-state={
+                  quickView.isOpen && viewed?.id === equipment.id
+                    ? "selected"
+                    : undefined
+                }
+                onClick={rowClickHandler(() => quickView.open(equipment.id))}
+              >
                 <TableCell className="pl-6 font-medium">
-                  {equipment.name}
+                  <button
+                    type="button"
+                    onClick={() => quickView.open(equipment.id)}
+                    className="rounded-sm text-left break-words outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+                  >
+                    {equipment.name}
+                  </button>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   <StatusBadge status={equipment.status} showDot>
@@ -480,7 +490,8 @@ export function OwnerRoomEquipmentTable({
                     <EmptyTitle>No equipment found</EmptyTitle>
                     <EmptyDescription>
                       Try a different search term or filter
-                      {canAddEquipment ? ", or add equipment to this room" : ""}.
+                      {canAddEquipment ? ", or add equipment to this room" : ""}
+                      .
                     </EmptyDescription>
                   </EmptyHeader>
                 </Empty>
@@ -500,6 +511,43 @@ export function OwnerRoomEquipmentTable({
           onPageChange={setCurrentPage}
         />
       </div>
+
+      <RowQuickView
+        open={quickView.isOpen}
+        onClose={quickView.close}
+        title={viewed?.name ?? ""}
+        description={
+          viewed
+            ? [viewed.brand, viewed.model].filter(Boolean).join(" · ")
+            : undefined
+        }
+        badge={
+          viewed ? (
+            <StatusBadge status={viewed.status} showDot>
+              {statusLabels[viewed.status]}
+            </StatusBadge>
+          ) : null
+        }
+        fields={
+          viewed
+            ? [
+                { label: "Code", value: viewed.code },
+                { label: "Serial", value: viewed.serial },
+                { label: "Purchased", value: viewed.purchasedAtLabel },
+                { label: "Cost", value: viewed.costLabel },
+                { label: "Note", value: viewed.note ?? "No note" },
+              ]
+            : []
+        }
+        primaryAction={
+          viewed && canShowAction
+            ? {
+                label: "Open details",
+                href: getEquipmentDetailHref(facilityName!, roomId!, viewed.id),
+              }
+            : undefined
+        }
+      />
     </>
   )
 }

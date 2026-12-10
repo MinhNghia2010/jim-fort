@@ -3,6 +3,7 @@ import { Geist_Mono, Urbanist } from "next/font/google"
 
 import { ThemeProvider } from "@/components/theme/ThemeProvider"
 import { Toaster } from "@/components/ui/sonner"
+import { paletteScript } from "@/lib/palettes"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
@@ -38,6 +39,10 @@ export default function RootLayout({
         fontMono.variable
       )}
     >
+      <head>
+        {/* Applies the saved accent palette before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: paletteScript }} />
+      </head>
       <body>
         <ThemeProvider
           attribute="class"

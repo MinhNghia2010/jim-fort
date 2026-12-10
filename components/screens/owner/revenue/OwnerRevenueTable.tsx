@@ -3,7 +3,14 @@
 import { useState } from "react"
 import { ReceiptText, Search } from "lucide-react"
 
-import { OwnerTableHeaderSelect } from "@/components/screens/owner/OwnerTableHeaderSelect"
+import { ExportCsvButton } from "@/components/table/ExportCsvButton"
+import {
+  RowQuickView,
+  rowClickHandler,
+  useQuickView,
+} from "@/components/table/RowQuickView"
+import { SortableTableHead } from "@/components/table/SortableTableHead"
+import type { CsvColumn } from "@/lib/csv"
 import { TableRowActions } from "@/components/TableRowActions"
 import type { RevenueHistoryRow } from "@/components/screens/owner/revenue/OwnerRevenuePage"
 import {
@@ -37,6 +44,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+
+const csvColumns: CsvColumn<RevenueHistoryRow>[] = [
+  { header: "Paid at", value: (row) => row.paidAt },
+  { header: "Member", value: (row) => row.memberName },
+  { header: "Phone", value: (row) => row.memberPhone },
+  { header: "Package", value: (row) => row.packageName },
+  { header: "Source", value: (row) => row.type },
+  { header: "Method", value: (row) => row.methodLabel },
+  { header: "Subscription status", value: (row) => row.subscriptionStatus },
+  { header: "Amount", value: (row) => row.amount },
+]
 
 interface OwnerRevenueTableProps {
   rows: readonly RevenueHistoryRow[]
@@ -195,18 +213,6 @@ export function OwnerRevenueTable({
     startIndex + TABLE_ROWS_PER_PAGE,
     sortedRows.length
   )
-  const paidAtSortValue =
-    sort === "paid_asc" || sort === "paid_desc" ? sort : "paid_desc"
-  const memberSortValue =
-    sort === "member_desc" || sort === "member_asc" ? sort : "member_asc"
-  const packageSortValue =
-    sort === "package_desc" || sort === "package_asc" ? sort : "package_asc"
-  const sourceSortValue =
-    sort === "source_desc" || sort === "source_asc" ? sort : "source_asc"
-  const methodSortValue =
-    sort === "method_desc" || sort === "method_asc" ? sort : "method_asc"
-  const amountSortValue =
-    sort === "amount_asc" || sort === "amount_desc" ? sort : "amount_desc"
 
   function handleSearchChange(value: string) {
     setSearch(value)
@@ -228,6 +234,9 @@ export function OwnerRevenueTable({
     setCurrentPage(1)
   }
 
+  const quickView = useQuickView(rows, (row) => row.id)
+  const viewed = quickView.selected
+
   return (
     <>
       <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
@@ -242,64 +251,70 @@ export function OwnerRevenueTable({
             aria-label="Search revenue"
           />
         </InputGroup>
-        <TableMonthFilter
-          value={monthFilter}
-          options={monthFilterOptions}
-          onValueChange={handleMonthFilterChange}
-          label="Filter revenue by paid month"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <TableMonthFilter
+            value={monthFilter}
+            options={monthFilterOptions}
+            onValueChange={handleMonthFilterChange}
+            label="Filter revenue by paid month"
+          />
+          <ExportCsvButton
+            name="revenue"
+            noun="payments"
+            rows={sortedRows}
+            columns={csvColumns}
+          />
+        </div>
       </div>
-      <Table scrollLabel="Membership payments" aria-label="Membership payments" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+      <Table
+        scrollLabel="Membership payments"
+        aria-label="Membership payments"
+        className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+      >
         <TableHeader className="bg-muted/40">
           <TableRow>
-            <TableHead className="h-12 pl-6">
-              <OwnerTableHeaderSelect
-                label="Paid at"
-                value={paidAtSortValue}
-                options={paidAtSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Member"
-                value={memberSortValue}
-                options={memberSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Package"
-                value={packageSortValue}
-                options={packageSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Source"
-                value={sourceSortValue}
-                options={sourceSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Method"
-                value={methodSortValue}
-                options={methodSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Amount"
-                value={amountSortValue}
-                options={amountSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
+            <SortableTableHead
+              className="h-12 pl-6"
+              label="Paid at"
+              value={sort}
+              options={paidAtSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Member"
+              value={sort}
+              options={memberSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Package"
+              value={sort}
+              options={packageSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Source"
+              value={sort}
+              options={sourceSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Method"
+              value={sort}
+              options={methodSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Amount"
+              value={sort}
+              options={amountSortOptions}
+              onValueChange={handleSortChange}
+            />
             <TableHead className="h-12 w-[10%] text-center">
               <span className="sr-only">Actions</span>
             </TableHead>
@@ -308,13 +323,28 @@ export function OwnerRevenueTable({
         <TableBody>
           {sortedRows.length ? (
             paginatedRows.map((row) => (
-              <TableRow key={row.id} className="h-[4.5rem]">
+              <TableRow
+                key={row.id}
+                className="h-[4.5rem] cursor-pointer"
+                data-state={
+                  quickView.isOpen && viewed?.id === row.id
+                    ? "selected"
+                    : undefined
+                }
+                onClick={rowClickHandler(() => quickView.open(row.id))}
+              >
                 <TableCell className="pl-6 font-mono text-xs whitespace-nowrap text-muted-foreground">
                   {row.paidAtLabel}
                 </TableCell>
                 <TableCell>
                   <div>
-                    <p className="font-medium break-words">{row.memberName}</p>
+                    <button
+                      type="button"
+                      onClick={() => quickView.open(row.id)}
+                      className="rounded-sm text-left font-medium break-words outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+                    >
+                      {row.memberName}
+                    </button>
                     <p className="text-xs break-words text-muted-foreground">
                       {row.memberPhone}
                     </p>
@@ -380,6 +410,40 @@ export function OwnerRevenueTable({
           onPageChange={setCurrentPage}
         />
       </div>
+
+      <RowQuickView
+        open={quickView.isOpen}
+        onClose={quickView.close}
+        title={viewed?.amountLabel ?? ""}
+        description={
+          viewed ? `${viewed.packageName} · ${viewed.paidAtLabel}` : undefined
+        }
+        badge={viewed ? <Badge variant="secondary">{viewed.type}</Badge> : null}
+        fields={
+          viewed
+            ? [
+                { label: "Member", value: viewed.memberName },
+                { label: "Phone", value: viewed.memberPhone },
+                { label: "Package", value: viewed.packageName },
+                { label: "Method", value: viewed.methodLabel },
+                {
+                  label: "Subscription",
+                  value: (
+                    <span className="capitalize">
+                      {viewed.subscriptionStatus.replace(/_/g, " ")}
+                    </span>
+                  ),
+                },
+                { label: "Paid at", value: viewed.paidAtLabel },
+              ]
+            : []
+        }
+        primaryAction={
+          viewed
+            ? { label: "Open payment", href: `/payments/${viewed.id}` }
+            : undefined
+        }
+      />
     </>
   )
 }

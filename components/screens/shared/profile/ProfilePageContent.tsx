@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 
 import { getCurrentProfileData } from "@/app/(main)/profile/[username]/data"
 import { PageShell } from "@/components/PageShell"
+import { AppearanceSettings } from "@/components/theme/AppearanceSettings"
 import { StatusBadge } from "@/components/StatusBadge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -38,13 +39,7 @@ function getInitials(name: string) {
   )
 }
 
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string
-  value: string
-}) {
+function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid min-w-0 gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
       <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -77,36 +72,55 @@ export async function ProfilePageContent({
             : "max-w-3xl"
         )}
       >
-        <Card className="gap-0">
-          <CardHeader className="flex flex-wrap items-center gap-4 border-b">
-            <Avatar size="lg" aria-hidden="true">
-              {profile.avatarUrl ? (
-                <AvatarImage src={profile.avatarUrl} alt="" />
-              ) : null}
-              <AvatarFallback>{getInitials(profile.name)}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-xl leading-tight font-semibold wrap-anywhere">
-                {profile.name}
-              </h2>
-              <p className="wrap-anywhere text-muted-foreground">
-                @{profile.username}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">{roleLabel}</Badge>
-              <StatusBadge status="active" showDot />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <dl aria-label="Account details" className="divide-y">
-              <DetailRow label="Email address" value={profile.email} />
-              <DetailRow label="Phone" value={profile.phone ?? "Not recorded"} />
-              <DetailRow label="Profile created" value={formatDate(profile.createdAt)} />
-              <DetailRow label="Last updated" value={formatDate(profile.updatedAt)} />
-            </dl>
-          </CardContent>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card className="gap-0">
+            <CardHeader className="flex flex-wrap items-center gap-4 border-b">
+              <Avatar size="lg" aria-hidden="true">
+                {profile.avatarUrl ? (
+                  <AvatarImage src={profile.avatarUrl} alt="" />
+                ) : null}
+                <AvatarFallback>{getInitials(profile.name)}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-xl leading-tight font-semibold wrap-anywhere">
+                  {profile.name}
+                </h2>
+                <p className="wrap-anywhere text-muted-foreground">
+                  @{profile.username}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="secondary">{roleLabel}</Badge>
+                <StatusBadge status="active" showDot />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <dl aria-label="Account details" className="divide-y">
+                <DetailRow label="Email address" value={profile.email} />
+                <DetailRow
+                  label="Phone"
+                  value={profile.phone ?? "Not recorded"}
+                />
+                <DetailRow
+                  label="Profile created"
+                  value={formatDate(profile.createdAt)}
+                />
+                <DetailRow
+                  label="Last updated"
+                  value={formatDate(profile.updatedAt)}
+                />
+              </dl>
+            </CardContent>
+          </Card>
+          <Card className="gap-0">
+            <CardHeader className="border-b">
+              <h2 className="text-base font-semibold">Appearance</h2>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <AppearanceSettings />
+            </CardContent>
+          </Card>
+        </div>
         {children}
       </div>
     </PageShell>

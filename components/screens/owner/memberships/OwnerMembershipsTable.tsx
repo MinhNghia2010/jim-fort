@@ -9,7 +9,8 @@ import {
   deleteMembershipPackage,
 } from "@/app/(main)/memberships/actions"
 import { StatusBadge } from "@/components/StatusBadge"
-import { OwnerTableHeaderSelect } from "@/components/screens/owner/OwnerTableHeaderSelect"
+import { SortableTableHead } from "@/components/table/SortableTableHead"
+import { countByStatus, StatusTabs } from "@/components/table/StatusTabs"
 import type {
   FacilityFilterOption,
   MembershipPlanView,
@@ -213,7 +214,7 @@ export function OwnerMembershipsTable({
     optimisticDeletedIds: optimisticDeletedPlanIds,
   } = useOptimisticDeletion()
   const normalizedSearch = search.trim().toLowerCase()
-  const filteredPlans = plans.filter((plan) => {
+  const searchedPlans = plans.filter((plan) => {
     const searchableText = [
       plan.name,
       plan.description,
@@ -228,22 +229,17 @@ export function OwnerMembershipsTable({
       .join(" ")
       .toLowerCase()
 
-    return (
-      (!normalizedSearch || searchableText.includes(normalizedSearch)) &&
-      (statusFilter === "all" || plan.status === statusFilter)
-    )
+    return !normalizedSearch || searchableText.includes(normalizedSearch)
   })
+  const statusTabs = countByStatus(
+    searchedPlans,
+    statusFilterOptions,
+    (plan, value) => value === "all" || plan.status === value
+  )
+  const filteredPlans = searchedPlans.filter(
+    (plan) => statusFilter === "all" || plan.status === statusFilter
+  )
   const sortedPlans = sortPlans(filteredPlans, sort)
-  const planSortValue =
-    sort === "plan_desc" || sort === "plan_asc" ? sort : "plan_asc"
-  const priceSortValue =
-    sort === "price_desc" || sort === "price_asc" ? sort : "price_desc"
-  const termSortValue =
-    sort === "term_desc" || sort === "term_asc" ? sort : "term_asc"
-  const membersSortValue =
-    sort === "members_desc" || sort === "members_asc" ? sort : "members_desc"
-  const revenueSortValue =
-    sort === "revenue_desc" || sort === "revenue_asc" ? sort : "revenue_desc"
   const membersHeaderLabel = canManage ? "Active members" : "Members"
   const needsWideTable = canManage || showFacilityColumn
   const resultCount = sortedPlans.length
@@ -273,9 +269,17 @@ export function OwnerMembershipsTable({
         ) : null}
       </CardHeader>
       <CardContent className="@container/plans px-0">
+        <div className="border-b px-4 pb-2.5">
+          <StatusTabs
+            label="Filter plans by status"
+            value={statusFilter}
+            options={statusTabs}
+            onValueChange={setStatusFilter}
+          />
+        </div>
         <div
           aria-label="Membership plan filters"
-          className="flex flex-col gap-2 border-b px-4 pb-4 lg:flex-row lg:items-center lg:justify-between"
+          className="flex flex-col gap-2 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between"
           role="group"
         >
           <InputGroup className="h-9 w-full lg:max-w-80">
@@ -346,59 +350,44 @@ export function OwnerMembershipsTable({
         >
           <TableHeader className="bg-muted/40">
             <TableRow>
-              <TableHead className="pl-4">
-                <OwnerTableHeaderSelect
-                  label="Plan"
-                  value={planSortValue}
-                  options={planSortOptions}
-                  onValueChange={setSort}
-                />
-              </TableHead>
+              <SortableTableHead
+                className="pl-4"
+                label="Plan"
+                value={sort}
+                options={planSortOptions}
+                onValueChange={setSort}
+              />
               {showFacilityColumn ? <TableHead>Facility</TableHead> : null}
-              <TableHead>
-                <OwnerTableHeaderSelect
-                  label="Price"
-                  value={priceSortValue}
-                  options={priceSortOptions}
-                  onValueChange={setSort}
-                  className="ml-auto"
-                />
-              </TableHead>
-              <TableHead>
-                <OwnerTableHeaderSelect
-                  label="Term"
-                  value={termSortValue}
-                  options={termSortOptions}
-                  onValueChange={setSort}
-                />
-              </TableHead>
-              <TableHead>
-                <OwnerTableHeaderSelect
-                  label="Status"
-                  value={statusFilter}
-                  options={statusFilterOptions}
-                  onValueChange={setStatusFilter}
-                />
-              </TableHead>
+              <SortableTableHead
+                label="Price"
+                value={sort}
+                options={priceSortOptions}
+                onValueChange={setSort}
+                align="end"
+              />
+              <SortableTableHead
+                label="Term"
+                value={sort}
+                options={termSortOptions}
+                onValueChange={setSort}
+              />
+              <TableHead>Status</TableHead>
               <TableHead>Features</TableHead>
-              <TableHead>
-                <OwnerTableHeaderSelect
-                  label={membersHeaderLabel}
-                  value={membersSortValue}
-                  options={membersSortOptions}
-                  onValueChange={setSort}
-                  className="ml-auto"
-                />
-              </TableHead>
-              <TableHead className={canManage ? undefined : "pr-4"}>
-                <OwnerTableHeaderSelect
-                  label="Revenue"
-                  value={revenueSortValue}
-                  options={revenueSortOptions}
-                  onValueChange={setSort}
-                  className="ml-auto"
-                />
-              </TableHead>
+              <SortableTableHead
+                label={membersHeaderLabel}
+                value={sort}
+                options={membersSortOptions}
+                onValueChange={setSort}
+                align="end"
+              />
+              <SortableTableHead
+                className={canManage ? undefined : "pr-4"}
+                label="Revenue"
+                value={sort}
+                options={revenueSortOptions}
+                onValueChange={setSort}
+                align="end"
+              />
               {canManage ? (
                 <TableHead className="w-14">
                   <span className="sr-only">Actions</span>

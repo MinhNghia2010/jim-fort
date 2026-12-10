@@ -47,7 +47,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { OwnerTableHeaderSelect } from "@/components/screens/owner/OwnerTableHeaderSelect"
+import {
+  RowQuickView,
+  rowClickHandler,
+  useQuickView,
+} from "@/components/table/RowQuickView"
+import { SortableTableHead } from "@/components/table/SortableTableHead"
+import { countByStatus, StatusTabs } from "@/components/table/StatusTabs"
 import { useOptimisticDeletion } from "@/lib/hooks/useOptimisticDeletion"
 import { cn } from "@/lib/utils"
 
@@ -73,7 +79,7 @@ interface StaffTableProps {
 }
 
 const statusFilters = [
-  { value: "all", label: "All Staffs" },
+  { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "on_leave", label: "On Leave" },
   { value: "inactive", label: "Inactive" },
@@ -216,7 +222,7 @@ export function StaffTable({
     staffs,
     (staff) => staff.hiredAt
   )
-  const filteredStaffs = staffs.filter((staff) => {
+  const searchedStaffs = staffs.filter((staff) => {
     const searchableText = [staff.name, staff.phone, staff.role, staff.note]
       .filter(Boolean)
       .join(" ")
@@ -224,10 +230,19 @@ export function StaffTable({
 
     return (
       (!normalizedSearch || searchableText.includes(normalizedSearch)) &&
-      matchesTableMonthFilter(staff.hiredAt, monthFilter) &&
-      (statusFilter === "all" || staff.status === statusFilter)
+      matchesTableMonthFilter(staff.hiredAt, monthFilter)
     )
   })
+  const statusTabs = countByStatus(
+    searchedStaffs,
+    statusFilters,
+    (staff, value) => value === "all" || staff.status === value
+  )
+  const filteredStaffs = searchedStaffs.filter(
+    (staff) => statusFilter === "all" || staff.status === statusFilter
+  )
+  const quickView = useQuickView(staffs, (staff) => staff.id)
+  const viewed = quickView.selected
   const sortedStaffs = sortStaffs(filteredStaffs, sort)
   const totalPages = Math.max(
     1,
@@ -244,16 +259,6 @@ export function StaffTable({
     startIndex + TABLE_ROWS_PER_PAGE,
     sortedStaffs.length
   )
-  const staffSortValue =
-    sort === "staff_desc" || sort === "staff_asc" ? sort : "staff_asc"
-  const roleSortValue =
-    sort === "role_desc" || sort === "role_asc" ? sort : "role_asc"
-  const phoneSortValue =
-    sort === "phone_desc" || sort === "phone_asc" ? sort : "phone_asc"
-  const hiredSortValue =
-    sort === "hired_asc" || sort === "hired_desc" ? sort : "hired_desc"
-  const notesSortValue =
-    sort === "notes_desc" || sort === "notes_asc" ? sort : "notes_asc"
 
   function handleSearchChange(value: string) {
     setSearch(value)
@@ -300,6 +305,14 @@ export function StaffTable({
           ) : null}
         </CardHeader>
         <CardContent className="px-0">
+          <div className="border-b px-4 py-2.5">
+            <StatusTabs
+              label="Filter staff by status"
+              value={statusFilter}
+              options={statusTabs}
+              onValueChange={handleStatusFilterChange}
+            />
+          </div>
           <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
             <InputGroup className="w-full lg:w-96">
               <InputGroupAddon>
@@ -320,57 +333,49 @@ export function StaffTable({
             />
           </div>
 
-          <Table scrollLabel="Staff directory" aria-label="Staff directory" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+          <Table
+            scrollLabel="Staff directory"
+            aria-label="Staff directory"
+            className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+          >
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead className="h-12 pl-6">
-                  <OwnerTableHeaderSelect
-                    label="Staff"
-                    value={staffSortValue}
-                    options={staffSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Role"
-                    value={roleSortValue}
-                    options={roleSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Phone"
-                    value={phoneSortValue}
-                    options={phoneSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Hired"
-                    value={hiredSortValue}
-                    options={hiredSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Status"
-                    value={statusFilter}
-                    options={statusFilters}
-                    onValueChange={handleStatusFilterChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Notes"
-                    value={notesSortValue}
-                    options={notesSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
+                <SortableTableHead
+                  className="h-12 pl-6"
+                  label="Staff"
+                  value={sort}
+                  options={staffSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <SortableTableHead
+                  className="h-12"
+                  label="Role"
+                  value={sort}
+                  options={roleSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <SortableTableHead
+                  className="h-12"
+                  label="Phone"
+                  value={sort}
+                  options={phoneSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <SortableTableHead
+                  className="h-12"
+                  label="Hired"
+                  value={sort}
+                  options={hiredSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <TableHead className="h-12">Status</TableHead>
+                <SortableTableHead
+                  className="h-12"
+                  label="Notes"
+                  value={sort}
+                  options={notesSortOptions}
+                  onValueChange={handleSortChange}
+                />
                 <TableHead className="h-12 w-[10%] text-center">
                   Action
                 </TableHead>
@@ -383,9 +388,15 @@ export function StaffTable({
                     key={staff.id}
                     aria-hidden={optimisticDeletedStaffIds.includes(staff.id)}
                     className={cn(
-                      "h-[4.5rem]",
+                      "h-[4.5rem] cursor-pointer",
                       optimisticDeletedStaffIds.includes(staff.id) && "hidden"
                     )}
+                    data-state={
+                      quickView.isOpen && viewed?.id === staff.id
+                        ? "selected"
+                        : undefined
+                    }
+                    onClick={rowClickHandler(() => quickView.open(staff.id))}
                   >
                     <TableCell className="pl-6">
                       <div className="flex items-center gap-3">
@@ -401,9 +412,13 @@ export function StaffTable({
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                          <p className="leading-5 font-semibold break-words">
+                          <button
+                            type="button"
+                            onClick={() => quickView.open(staff.id)}
+                            className="rounded-sm text-left leading-5 font-semibold break-words outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+                          >
                             {staff.name}
-                          </p>
+                          </button>
                           <p className="text-xs break-words text-muted-foreground">
                             {staff.role ?? "Staff member"}
                           </p>
@@ -500,6 +515,54 @@ export function StaffTable({
           </div>
         </CardContent>
       </Card>
+
+      <RowQuickView
+        open={quickView.isOpen}
+        onClose={quickView.close}
+        title={viewed?.name ?? ""}
+        description={viewed?.role ?? "Staff member"}
+        media={
+          viewed ? (
+            <Avatar className="size-14">
+              {viewed.avatarUrl ? (
+                <AvatarImage src={viewed.avatarUrl} alt="" />
+              ) : null}
+              <AvatarFallback>{getInitials(viewed.name)}</AvatarFallback>
+            </Avatar>
+          ) : null
+        }
+        badge={
+          viewed ? (
+            <StatusBadge status={viewed.status} showDot>
+              {statusLabels[viewed.status]}
+            </StatusBadge>
+          ) : null
+        }
+        fields={
+          viewed
+            ? [
+                { label: "Phone", value: viewed.phone ?? "No phone number" },
+                {
+                  label: "Hired",
+                  value: viewed.hiredAt
+                    ? dateFormatter.format(new Date(viewed.hiredAt))
+                    : "Not recorded",
+                },
+                { label: "Notes", value: viewed.note ?? "No notes" },
+              ]
+            : []
+        }
+        primaryAction={
+          viewed
+            ? { label: "Open profile", href: `/staffs/${viewed.id}` }
+            : undefined
+        }
+        secondaryAction={
+          viewed
+            ? { label: "Edit", href: `/staffs/${viewed.id}/edit` }
+            : undefined
+        }
+      />
     </div>
   )
 }

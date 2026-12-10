@@ -7,6 +7,7 @@ import { ClipboardList, Search } from "lucide-react"
 import { cancelPendingSubscriptionFromTable } from "@/app/(main)/member-actions"
 import { StatusBadge } from "@/components/StatusBadge"
 import { TableRowActions } from "@/components/TableRowActions"
+import { countByStatus, StatusTabs } from "@/components/table/StatusTabs"
 import {
   ALL_MONTHS_VALUE,
   getTableMonthFilterOptions,
@@ -64,7 +65,7 @@ interface MemberSubscriptionsTableProps {
 }
 
 const statusFilters = [
-  { value: "all", label: "All statuses" },
+  { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "pending", label: "Pending" },
   { value: "expired", label: "Expired" },
@@ -197,7 +198,7 @@ export function MemberSubscriptionsTable({
     (subscription) => subscription.createdAt,
     appTimeZone
   )
-  const filteredSubscriptions = subscriptions.filter((subscription) => {
+  const searchedSubscriptions = subscriptions.filter((subscription) => {
     const searchableText = [
       subscription.plan,
       subscription.facility,
@@ -209,14 +210,17 @@ export function MemberSubscriptionsTable({
 
     return (
       (!normalizedSearch || searchableText.includes(normalizedSearch)) &&
-      matchesTableMonthFilter(
-        subscription.createdAt,
-        monthFilter,
-        appTimeZone
-      ) &&
-      matchesStatus(subscription.status, statusFilter)
+      matchesTableMonthFilter(subscription.createdAt, monthFilter, appTimeZone)
     )
   })
+  const statusTabs = countByStatus(
+    searchedSubscriptions,
+    statusFilters,
+    (subscription, value) => matchesStatus(subscription.status, value)
+  )
+  const filteredSubscriptions = searchedSubscriptions.filter((subscription) =>
+    matchesStatus(subscription.status, statusFilter)
+  )
   const sortedSubscriptions = sortSubscriptions(filteredSubscriptions, sort)
   const totalPages = Math.max(
     1,
@@ -286,7 +290,15 @@ export function MemberSubscriptionsTable({
         </Button>
       </CardHeader>
       <CardContent className="px-0">
-        <div className="grid grid-cols-2 gap-2 border-y px-4 py-3 sm:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+        <div className="border-t px-4 py-2.5">
+          <StatusTabs
+            label="Filter subscriptions by status"
+            value={statusFilter}
+            options={statusTabs}
+            onValueChange={handleStatusFilterChange}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2 border-y px-4 py-3 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
           <InputGroup className="col-span-full h-9 xl:col-span-1">
             <InputGroupAddon>
               <Search aria-hidden="true" />
@@ -298,23 +310,6 @@ export function MemberSubscriptionsTable({
               aria-label="Search subscriptions"
             />
           </InputGroup>
-          <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
-            <SelectTrigger
-              className="h-9 w-full"
-              aria-label="Filter by subscription status"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {statusFilters.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
           <TableMonthFilter
             className="w-full sm:w-full"
             value={monthFilter}
@@ -324,7 +319,7 @@ export function MemberSubscriptionsTable({
           />
           <Select value={sort} onValueChange={handleSortChange}>
             <SelectTrigger
-              className="col-span-full h-9 w-full sm:col-span-1"
+              className="h-9 w-full"
               aria-label="Sort subscriptions"
             >
               <SelectValue />

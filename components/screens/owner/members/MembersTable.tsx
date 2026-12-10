@@ -47,7 +47,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { OwnerTableHeaderSelect } from "@/components/screens/owner/OwnerTableHeaderSelect"
+import { ExportCsvButton } from "@/components/table/ExportCsvButton"
+import {
+  RowQuickView,
+  rowClickHandler,
+  useQuickView,
+} from "@/components/table/RowQuickView"
+import { SortableTableHead } from "@/components/table/SortableTableHead"
+import { countByStatus, StatusTabs } from "@/components/table/StatusTabs"
+import type { CsvColumn } from "@/lib/csv"
 
 export type MemberStatus =
   | "pending_pt_setup"
@@ -78,7 +86,7 @@ interface MembersTableProps {
 }
 
 const statusFilters = [
-  { value: "all", label: "All Members" },
+  { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "pending", label: "Pending" },
   { value: "expired", label: "Expired" },
@@ -126,6 +134,16 @@ const statusLabels: Record<MemberStatus, string> = {
   expired: "Expired",
   cancelled: "Cancelled",
 }
+
+const csvColumns: CsvColumn<MemberTableRow>[] = [
+  { header: "Name", value: (member) => member.name },
+  { header: "Phone", value: (member) => member.phone },
+  { header: "Plan", value: (member) => member.plan },
+  { header: "Joined", value: (member) => member.joinedAt.slice(0, 10) },
+  { header: "Status", value: (member) => statusLabels[member.status] },
+  { header: "Sessions", value: (member) => member.sessions },
+  { header: "Revenue (USD)", value: (member) => member.revenue },
+]
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -221,8 +239,6 @@ function sortMembers(members: MemberTableRow[], sort: MemberSort) {
   })
 }
 
-
-
 export function MembersTable({
   members,
   canAddMember = false,
@@ -244,7 +260,7 @@ export function MembersTable({
     members,
     (member) => member.joinedAt
   )
-  const filteredMembers = members.filter((member) => {
+  const searchedMembers = members.filter((member) => {
     const searchableText = [member.name, member.phone, member.plan]
       .filter(Boolean)
       .join(" ")
@@ -252,10 +268,19 @@ export function MembersTable({
 
     return (
       (!normalizedSearch || searchableText.includes(normalizedSearch)) &&
-      matchesTableMonthFilter(member.joinedAt, monthFilter) &&
-      matchesStatus(member.status, statusFilter)
+      matchesTableMonthFilter(member.joinedAt, monthFilter)
     )
   })
+  const statusTabs = countByStatus(
+    searchedMembers,
+    statusFilters,
+    (member, value) => matchesStatus(member.status, value)
+  )
+  const filteredMembers = searchedMembers.filter((member) =>
+    matchesStatus(member.status, statusFilter)
+  )
+  const quickView = useQuickView(members, (member) => member.id)
+  const viewed = quickView.selected
   const sortedMembers = sortMembers(filteredMembers, sort)
   const totalPages = Math.max(
     1,
@@ -272,16 +297,6 @@ export function MembersTable({
     startIndex + TABLE_ROWS_PER_PAGE,
     sortedMembers.length
   )
-  const memberSortValue =
-    sort === "member_desc" || sort === "member_asc" ? sort : "member_asc"
-  const planSortValue =
-    sort === "plan_desc" || sort === "plan_asc" ? sort : "plan_asc"
-  const joinedSortValue =
-    sort === "joined_asc" || sort === "joined_desc" ? sort : "joined_desc"
-  const sessionsSortValue =
-    sort === "sessions_asc" || sort === "sessions_desc" ? sort : "sessions_desc"
-  const revenueSortValue =
-    sort === "revenue_asc" || sort === "revenue_desc" ? sort : "revenue_desc"
 
   function handleSearchChange(value: string) {
     setSearch(value)
@@ -316,18 +331,32 @@ export function MembersTable({
           <CardDescription>
             Showing {paginatedMembers.length} of {sortedMembers.length} members
           </CardDescription>
-          {canAddMember ? (
-            <CardAction>
+          <CardAction className="flex items-center gap-2">
+            <ExportCsvButton
+              name="members"
+              noun="members"
+              rows={sortedMembers}
+              columns={csvColumns}
+            />
+            {canAddMember ? (
               <TableActionButton asChild tone="create">
                 <Link href="/members/create">
                   <CirclePlus data-icon="inline-start" />
                   Add Member
                 </Link>
               </TableActionButton>
-            </CardAction>
-          ) : null}
+            ) : null}
+          </CardAction>
         </CardHeader>
         <CardContent className="px-0">
+          <div className="border-b px-4 py-2.5">
+            <StatusTabs
+              label="Filter members by status"
+              value={statusFilter}
+              options={statusTabs}
+              onValueChange={handleStatusFilterChange}
+            />
+          </div>
           <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
             <InputGroup className="w-full lg:w-96">
               <InputGroupAddon>
@@ -348,57 +377,49 @@ export function MembersTable({
             />
           </div>
 
-          <Table scrollLabel="Member directory" aria-label="Member directory" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+          <Table
+            scrollLabel="Member directory"
+            aria-label="Member directory"
+            className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+          >
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead className="h-12 pl-6">
-                  <OwnerTableHeaderSelect
-                    label="Member"
-                    value={memberSortValue}
-                    options={memberSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Plan"
-                    value={planSortValue}
-                    options={planSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Joined"
-                    value={joinedSortValue}
-                    options={joinedSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Status"
-                    value={statusFilter}
-                    options={statusFilters}
-                    onValueChange={handleStatusFilterChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Sessions"
-                    value={sessionsSortValue}
-                    options={sessionsSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Revenue"
-                    value={revenueSortValue}
-                    options={revenueSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
+                <SortableTableHead
+                  className="h-12 pl-6"
+                  label="Member"
+                  value={sort}
+                  options={memberSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <SortableTableHead
+                  className="h-12"
+                  label="Plan"
+                  value={sort}
+                  options={planSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <SortableTableHead
+                  className="h-12"
+                  label="Joined"
+                  value={sort}
+                  options={joinedSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <TableHead className="h-12">Status</TableHead>
+                <SortableTableHead
+                  className="h-12"
+                  label="Sessions"
+                  value={sort}
+                  options={sessionsSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <SortableTableHead
+                  className="h-12"
+                  label="Revenue"
+                  value={sort}
+                  options={revenueSortOptions}
+                  onValueChange={handleSortChange}
+                />
                 <TableHead className="h-12 w-[10%] text-center">
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -406,8 +427,17 @@ export function MembersTable({
             </TableHeader>
             <TableBody>
               {sortedMembers.length ? (
-              paginatedMembers.map((member) => (
-                  <TableRow key={member.id} className="h-[4.5rem]">
+                paginatedMembers.map((member) => (
+                  <TableRow
+                    key={member.id}
+                    className="h-[4.5rem] cursor-pointer"
+                    data-state={
+                      quickView.isOpen && viewed?.id === member.id
+                        ? "selected"
+                        : undefined
+                    }
+                    onClick={rowClickHandler(() => quickView.open(member.id))}
+                  >
                     <TableCell className="pl-6">
                       <div className="flex items-center gap-3">
                         <Avatar className="size-10">
@@ -422,9 +452,13 @@ export function MembersTable({
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                          <p className="leading-5 font-medium break-words">
+                          <button
+                            type="button"
+                            onClick={() => quickView.open(member.id)}
+                            className="rounded-sm text-left leading-5 font-medium break-words outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+                          >
                             {member.name}
-                          </p>
+                          </button>
                           <p className="text-xs break-words text-muted-foreground">
                             {member.phone ?? "No phone number"}
                           </p>
@@ -513,6 +547,56 @@ export function MembersTable({
           </div>
         </CardContent>
       </Card>
+
+      <RowQuickView
+        open={quickView.isOpen}
+        onClose={quickView.close}
+        title={viewed?.name ?? ""}
+        description={viewed?.phone ?? "No phone number"}
+        media={
+          viewed ? (
+            <Avatar className="size-14">
+              {viewed.avatarUrl ? (
+                <AvatarImage src={viewed.avatarUrl} alt="" />
+              ) : null}
+              <AvatarFallback>{getInitials(viewed.name)}</AvatarFallback>
+            </Avatar>
+          ) : null
+        }
+        badge={
+          viewed ? (
+            <StatusBadge status={viewed.status} showDot>
+              {statusLabels[viewed.status]}
+            </StatusBadge>
+          ) : null
+        }
+        fields={
+          viewed
+            ? [
+                { label: "Plan", value: viewed.plan },
+                {
+                  label: "Joined",
+                  value: dateFormatter.format(new Date(viewed.joinedAt)),
+                },
+                { label: "PT sessions", value: viewed.sessions },
+                {
+                  label: "Revenue",
+                  value: currencyFormatter.format(viewed.revenue),
+                },
+              ]
+            : []
+        }
+        primaryAction={
+          viewed
+            ? { label: "Open profile", href: `/members/${viewed.id}` }
+            : undefined
+        }
+        secondaryAction={
+          viewed && canEditMember
+            ? { label: "Edit", href: `/members/${viewed.id}/edit` }
+            : undefined
+        }
+      />
     </div>
   )
 }

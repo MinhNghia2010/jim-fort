@@ -180,6 +180,97 @@
   --sidebar-ring: #ededeb;
 }
 
+/* Accent palettes, chosen on the profile page (lib/palettes.ts). "mono"
+   is the default above and has no block. */
+
+html[data-palette="ocean"] {
+  --primary: #1f5fd1;
+  --primary-foreground: #ffffff;
+  --ring: #1f5fd1;
+  --chart-1: #1f5fd1;
+  --chart-2: #4a82e0;
+  --chart-3: #7ea6ea;
+  --chart-4: #b0c9f3;
+  --chart-5: #d8e5f9;
+}
+
+html.dark[data-palette="ocean"] {
+  --primary: #7fb0ff;
+  --primary-foreground: #0a1a33;
+  --ring: #7fb0ff;
+  --chart-1: #7fb0ff;
+  --chart-2: #5a8fe6;
+  --chart-3: #4472c0;
+  --chart-4: #31548f;
+  --chart-5: #223a61;
+}
+
+html[data-palette="forest"] {
+  --primary: #1f6f50;
+  --primary-foreground: #ffffff;
+  --ring: #1f6f50;
+  --chart-1: #1f6f50;
+  --chart-2: #3f8f6e;
+  --chart-3: #6eb193;
+  --chart-4: #a3d0ba;
+  --chart-5: #d2e9dd;
+}
+
+html.dark[data-palette="forest"] {
+  --primary: #6fd3a5;
+  --primary-foreground: #062118;
+  --ring: #6fd3a5;
+  --chart-1: #6fd3a5;
+  --chart-2: #4fb488;
+  --chart-3: #3b906b;
+  --chart-4: #2b6c50;
+  --chart-5: #1e4a37;
+}
+
+html[data-palette="ember"] {
+  --primary: #c2410c;
+  --primary-foreground: #ffffff;
+  --ring: #c2410c;
+  --chart-1: #c2410c;
+  --chart-2: #e0622a;
+  --chart-3: #ef8f5c;
+  --chart-4: #f6bd98;
+  --chart-5: #fbe0cf;
+}
+
+html.dark[data-palette="ember"] {
+  --primary: #ff8a4c;
+  --primary-foreground: #2a1003;
+  --ring: #ff8a4c;
+  --chart-1: #ff8a4c;
+  --chart-2: #e66e32;
+  --chart-3: #c05424;
+  --chart-4: #8f3d1a;
+  --chart-5: #5f2912;
+}
+
+html[data-palette="violet"] {
+  --primary: #6d3fd6;
+  --primary-foreground: #ffffff;
+  --ring: #6d3fd6;
+  --chart-1: #6d3fd6;
+  --chart-2: #8a63e3;
+  --chart-3: #a98bec;
+  --chart-4: #cbb8f4;
+  --chart-5: #e6dcfa;
+}
+
+html.dark[data-palette="violet"] {
+  --primary: #b49cff;
+  --primary-foreground: #170c33;
+  --ring: #b49cff;
+  --chart-1: #b49cff;
+  --chart-2: #9479ec;
+  --chart-3: #7659cc;
+  --chart-4: #573f9c;
+  --chart-5: #3a2a69;
+}
+
 /* Motion. Only transform and opacity animate, so the work stays on the
    compositor. Durations and curves follow the reference dashboard: long
    expo-out entrances, short ease-in exits, a little spring on pop-ups. */

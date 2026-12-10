@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { TicketCheck } from "lucide-react"
 
-import { OwnerTableHeaderSelect } from "@/components/screens/owner/OwnerTableHeaderSelect"
+import { SortableTableHead } from "@/components/table/SortableTableHead"
 import type { VoucherRedemptionView } from "@/components/screens/owner/vouchers/OwnerVoucherDetailPage"
 import {
   ALL_MONTHS_VALUE,
@@ -26,7 +26,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
@@ -140,14 +139,6 @@ export function OwnerVoucherRedemptionsTable({
     startIndex + TABLE_ROWS_PER_PAGE,
     sortedRedemptions.length
   )
-  const memberSortValue =
-    sort === "member_desc" || sort === "member_asc" ? sort : "member_asc"
-  const planSortValue =
-    sort === "plan_desc" || sort === "plan_asc" ? sort : "plan_asc"
-  const discountSortValue =
-    sort === "discount_asc" || sort === "discount_desc" ? sort : "discount_desc"
-  const redeemedSortValue =
-    sort === "redeemed_asc" || sort === "redeemed_desc" ? sort : "redeemed_desc"
 
   function handleSortChange(value: RedemptionSort) {
     setSort(value)
@@ -169,41 +160,41 @@ export function OwnerVoucherRedemptionsTable({
           label="Filter redemptions by redeemed month"
         />
       </div>
-      <Table scrollLabel="Voucher redemptions" aria-label="Voucher redemptions" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+      <Table
+        scrollLabel="Voucher redemptions"
+        aria-label="Voucher redemptions"
+        className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+      >
         <TableHeader className="bg-muted/40">
           <TableRow>
-            <TableHead className="h-12 pl-6">
-              <OwnerTableHeaderSelect
-                label="Member"
-                value={memberSortValue}
-                options={memberSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Membership plan"
-                value={planSortValue}
-                options={planSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12">
-              <OwnerTableHeaderSelect
-                label="Discount"
-                value={discountSortValue}
-                options={discountSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
-            <TableHead className="h-12 pr-6">
-              <OwnerTableHeaderSelect
-                label="Redeemed"
-                value={redeemedSortValue}
-                options={redeemedSortOptions}
-                onValueChange={handleSortChange}
-              />
-            </TableHead>
+            <SortableTableHead
+              className="h-12 pl-6"
+              label="Member"
+              value={sort}
+              options={memberSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Membership plan"
+              value={sort}
+              options={planSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12"
+              label="Discount"
+              value={sort}
+              options={discountSortOptions}
+              onValueChange={handleSortChange}
+            />
+            <SortableTableHead
+              className="h-12 pr-6"
+              label="Redeemed"
+              value={sort}
+              options={redeemedSortOptions}
+              onValueChange={handleSortChange}
+            />
           </TableRow>
         </TableHeader>
         <TableBody>

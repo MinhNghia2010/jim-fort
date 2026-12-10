@@ -4,7 +4,13 @@ import { useState } from "react"
 import { MessageSquare, Search, Star } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
-import { OwnerTableHeaderSelect } from "@/components/screens/owner/OwnerTableHeaderSelect"
+import {
+  RowQuickView,
+  rowClickHandler,
+  useQuickView,
+} from "@/components/table/RowQuickView"
+import { SortableTableHead } from "@/components/table/SortableTableHead"
+import { countByStatus, StatusTabs } from "@/components/table/StatusTabs"
 import {
   TablePagination,
   TABLE_ROWS_PER_PAGE,
@@ -231,14 +237,23 @@ export function OwnerFeedbackTable({
     (feedback) => feedback.createdAt,
     appTimeZone
   )
-  const filteredFeedbacks = feedbacks.filter((feedback) => {
+  const searchedFeedbacks = feedbacks.filter((feedback) => {
     return (
       (!normalizedSearch ||
         feedbackSearchText(feedback).includes(normalizedSearch)) &&
-      matchesTableMonthFilter(feedback.createdAt, monthFilter, appTimeZone) &&
-      (statusFilter === "all" || feedback.status === statusFilter)
+      matchesTableMonthFilter(feedback.createdAt, monthFilter, appTimeZone)
     )
   })
+  const statusTabs = countByStatus(
+    searchedFeedbacks,
+    statusFilterOptions,
+    (feedback, value) => value === "all" || feedback.status === value
+  )
+  const filteredFeedbacks = searchedFeedbacks.filter(
+    (feedback) => statusFilter === "all" || feedback.status === statusFilter
+  )
+  const quickView = useQuickView(feedbacks, (feedback) => feedback.id)
+  const viewed = quickView.selected
   const sortedFeedbacks = sortFeedbacks(filteredFeedbacks, sort)
   const totalPages = Math.max(
     1,
@@ -255,14 +270,6 @@ export function OwnerFeedbackTable({
     startIndex + TABLE_ROWS_PER_PAGE,
     sortedFeedbacks.length
   )
-  const feedbackSortValue =
-    sort === "feedback_asc" || sort === "feedback_desc" ? sort : "feedback_desc"
-  const memberSortValue =
-    sort === "member_desc" || sort === "member_asc" ? sort : "member_asc"
-  const ratingSortValue =
-    sort === "rating_asc" || sort === "rating_desc" ? sort : "rating_desc"
-  const responseSortValue =
-    sort === "response_asc" || sort === "response_desc" ? sort : "response_desc"
 
   function handleSearchChange(value: string) {
     setSearch(value)
@@ -300,6 +307,14 @@ export function OwnerFeedbackTable({
           </CardDescription>
         </CardHeader>
         <CardContent className="px-0">
+          <div className="border-b px-4 py-2.5">
+            <StatusTabs
+              label="Filter feedback by status"
+              value={statusFilter}
+              options={statusTabs}
+              onValueChange={handleStatusFilterChange}
+            />
+          </div>
           <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
             <InputGroup className="w-full lg:w-96">
               <InputGroupAddon>
@@ -320,7 +335,11 @@ export function OwnerFeedbackTable({
             />
           </div>
 
-          <Table scrollLabel="Facility feedback" aria-label="Facility feedback" className="table-fixed text-[0.925rem] [&_td]:overflow-hidden [&_td]:whitespace-normal [&_th]:whitespace-normal">
+          <Table
+            scrollLabel="Facility feedback"
+            aria-label="Facility feedback"
+            className="table-fixed text-[0.925rem] [&_td]:overflow-hidden [&_td]:whitespace-normal [&_th]:whitespace-normal"
+          >
             <colgroup>
               <col className="w-[30%]" />
               <col className="w-[16%]" />
@@ -331,46 +350,35 @@ export function OwnerFeedbackTable({
             </colgroup>
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead className="h-12 pl-6">
-                  <OwnerTableHeaderSelect
-                    label="Feedback"
-                    value={feedbackSortValue}
-                    options={feedbackSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Member"
-                    value={memberSortValue}
-                    options={memberSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Rating"
-                    value={ratingSortValue}
-                    options={ratingSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12">
-                  <OwnerTableHeaderSelect
-                    label="Status"
-                    value={statusFilter}
-                    options={statusFilterOptions}
-                    onValueChange={handleStatusFilterChange}
-                  />
-                </TableHead>
-                <TableHead className="h-12 pr-6">
-                  <OwnerTableHeaderSelect
-                    label="Manager response"
-                    value={responseSortValue}
-                    options={responseSortOptions}
-                    onValueChange={handleSortChange}
-                  />
-                </TableHead>
+                <SortableTableHead
+                  className="h-12 pl-6"
+                  label="Feedback"
+                  value={sort}
+                  options={feedbackSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <SortableTableHead
+                  className="h-12"
+                  label="Member"
+                  value={sort}
+                  options={memberSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <SortableTableHead
+                  className="h-12"
+                  label="Rating"
+                  value={sort}
+                  options={ratingSortOptions}
+                  onValueChange={handleSortChange}
+                />
+                <TableHead className="h-12">Status</TableHead>
+                <SortableTableHead
+                  className="h-12 pr-6"
+                  label="Manager response"
+                  value={sort}
+                  options={responseSortOptions}
+                  onValueChange={handleSortChange}
+                />
                 <TableHead className="h-12 text-center">
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -384,15 +392,28 @@ export function OwnerFeedbackTable({
                     : { label: "View" }
 
                   return (
-                    <TableRow key={feedback.id} className="h-[4.5rem]">
+                    <TableRow
+                      key={feedback.id}
+                      className="h-[4.5rem] cursor-pointer"
+                      data-state={
+                        quickView.isOpen && viewed?.id === feedback.id
+                          ? "selected"
+                          : undefined
+                      }
+                      onClick={rowClickHandler(() =>
+                        quickView.open(feedback.id)
+                      )}
+                    >
                       <TableCell className="pl-6">
                         <div className="flex min-w-0 flex-col gap-1">
-                          <p
+                          <button
+                            type="button"
                             title={feedback.subject}
-                            className="truncate font-medium text-foreground"
+                            onClick={() => quickView.open(feedback.id)}
+                            className="truncate rounded-sm text-left font-medium text-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
                           >
                             {feedback.subject}
-                          </p>
+                          </button>
                           <p
                             title={feedback.message}
                             className="line-clamp-2 text-muted-foreground"
@@ -525,6 +546,74 @@ export function OwnerFeedbackTable({
           </div>
         </CardContent>
       </Card>
+
+      <RowQuickView
+        open={quickView.isOpen}
+        onClose={quickView.close}
+        title={viewed?.subject ?? ""}
+        description={
+          viewed ? dateFormatter.format(new Date(viewed.createdAt)) : undefined
+        }
+        badge={
+          viewed ? (
+            <>
+              <StatusBadge status={viewed.status} showDot>
+                {statusLabels[viewed.status]}
+              </StatusBadge>
+              <Badge variant="secondary" className="gap-1">
+                <Star aria-hidden="true" />
+                {ratingText(viewed.rating)}
+              </Badge>
+            </>
+          ) : null
+        }
+        fields={
+          viewed
+            ? [
+                { label: "Member", value: viewed.memberName },
+                { label: "Phone", value: viewed.memberPhone },
+              ]
+            : []
+        }
+        primaryAction={
+          viewed
+            ? {
+                label: managerActions
+                  ? getManagerAction(viewed).label
+                  : "Open feedback",
+                href: `/feedback/${viewed.id}`,
+              }
+            : undefined
+        }
+      >
+        {viewed ? (
+          <div className="mt-6 flex flex-col gap-4">
+            <section className="rounded-2xl bg-muted/50 p-4">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                Message
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line">
+                {viewed.message}
+              </p>
+            </section>
+            <section className="rounded-2xl border p-4">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                {viewed.managerResponse
+                  ? `Response from ${viewed.responderName ?? "the team"}`
+                  : "Response"}
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line">
+                {viewed.managerResponse ?? "No response yet."}
+              </p>
+              {viewed.respondedAt ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {dateFormatter.format(new Date(viewed.respondedAt))}
+                </p>
+              ) : null}
+            </section>
+          </div>
+        ) : null}
+      </RowQuickView>
     </div>
   )
 }

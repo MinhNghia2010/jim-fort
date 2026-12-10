@@ -150,6 +150,23 @@ export function PtScheduleNotifications({ ptId }: { ptId: string }) {
     }
   }
 
+  async function markAllRead() {
+    const readAt = new Date().toISOString()
+    const { error } = await createClient()
+      .from("pt_schedule_notifications")
+      .update({ read_at: readAt })
+      .eq("pt_id", ptId)
+      .is("read_at", null)
+
+    if (!error) {
+      setNotifications((current) =>
+        current.map((item) =>
+          item.read_at ? item : { ...item, read_at: readAt }
+        )
+      )
+    }
+  }
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -174,9 +191,18 @@ export function PtScheduleNotifications({ ptId }: { ptId: string }) {
         aria-label="Schedule notifications"
         className="w-80 max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0"
       >
-        <h2 className="border-b px-4 py-3 text-[15px] font-semibold">
-          Schedule notifications
-        </h2>
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+          <h2 className="text-[15px] font-semibold">Schedule notifications</h2>
+          {hasUnread ? (
+            <button
+              type="button"
+              onClick={() => void markAllRead()}
+              className="rounded-full px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors outline-none hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
+            >
+              Mark all read
+            </button>
+          ) : null}
+        </div>
         {loadStatus === "error" ? (
           <p className="px-4 py-3 text-muted-foreground" role="status">
             Schedule notifications could not be loaded.

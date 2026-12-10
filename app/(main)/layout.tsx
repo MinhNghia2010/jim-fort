@@ -2,7 +2,9 @@ import { Suspense, type ReactNode } from "react"
 
 import { AppDock } from "@/components/AppDock"
 import { AppTopNav, type AppUser } from "@/components/AppTopNav"
+import { CommandPalette } from "@/components/CommandPalette"
 import { NavigationHistoryTracker } from "@/components/NavigationHistoryTracker"
+import { AppNotifications } from "@/components/notifications/AppNotifications"
 import { RedirectToast } from "@/components/RedirectToast"
 import { PtScheduleNotifications } from "@/components/screens/pt/schedule/PtScheduleNotifications"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -51,9 +53,18 @@ export default async function MainLayout({
         <AppTopNav
           user={appUser}
           actions={
-            user.role === "pt" ? (
-              <PtScheduleNotifications key={user.id} ptId={user.id} />
-            ) : null
+            <>
+              <CommandPalette
+                role={appUser.role}
+                username={appUser.username}
+                facilityName={appUser.facilityName}
+              />
+              {user.role === "pt" ? (
+                <PtScheduleNotifications key={user.id} ptId={user.id} />
+              ) : (
+                <AppNotifications key={user.id} userId={user.id} />
+              )}
+            </>
           }
         />
         <NavigationHistoryTracker />
