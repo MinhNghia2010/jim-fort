@@ -11,6 +11,7 @@ export function PtMemberDetailPage({ memberId }: PtMemberDetailPageProps) {
       viewerLabel="PT client"
       showSessionsLink
       canDelete={false}
+      canMessage
     />
   )
 }

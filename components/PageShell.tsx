@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 
 import { AnimatedTitle } from "@/components/AnimatedTitle"
 import { HistoryBackButton } from "@/components/HistoryBackButton"
+import { SectionTabs } from "@/components/SectionTabs"
 
 const workspaceLabels = new Set(["member", "owner", "manager", "pt"])
 
@@ -56,11 +57,14 @@ export function PageShell({
               </p>
             ) : null}
           </div>
-          {actions ? (
-            <div className="flex shrink-0 animate-rise-sm flex-wrap items-center gap-2 [animation-delay:160ms]">
-              {actions}
-            </div>
-          ) : null}
+          <div className="flex max-w-full min-w-0 shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end">
+            <SectionTabs />
+            {actions ? (
+              <div className="flex animate-rise-sm flex-wrap items-center gap-2 [animation-delay:160ms]">
+                {actions}
+              </div>
+            ) : null}
+          </div>
         </div>
       </header>
 

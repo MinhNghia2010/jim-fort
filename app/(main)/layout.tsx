@@ -8,6 +8,7 @@ import { AppNotifications } from "@/components/notifications/AppNotifications"
 import { RedirectToast } from "@/components/RedirectToast"
 import { PtScheduleNotifications } from "@/components/screens/pt/schedule/PtScheduleNotifications"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { WorkspaceProvider } from "@/components/WorkspaceContext"
 import { getAuthenticatedUser } from "@/lib/auth/current-user"
 
 import { signOut } from "./actions"
@@ -33,6 +34,7 @@ export default async function MainLayout({
 }) {
   const user = await getAuthenticatedUser()
   const appUser: AppUser = {
+    id: user.id,
     name: user.fullName,
     email: user.email,
     role: user.role,
@@ -48,7 +50,11 @@ export default async function MainLayout({
       >
         Skip to content
       </a>
-      <AppDock username={appUser.username} signOutAction={signOut} />
+      <AppDock
+        role={appUser.role}
+        username={appUser.username}
+        signOutAction={signOut}
+      />
       <div className="mx-auto flex min-h-svh w-full max-w-[1680px] min-w-0 flex-col px-4 pb-28 sm:px-6 md:pr-7 md:pb-10 md:pl-[6.5rem]">
         <AppTopNav
           user={appUser}
@@ -76,7 +82,12 @@ export default async function MainLayout({
           tabIndex={-1}
           className="min-w-0 flex-1 focus:outline-none"
         >
-          {children}
+          <WorkspaceProvider
+            role={appUser.role}
+            facilityName={appUser.facilityName}
+          >
+            {children}
+          </WorkspaceProvider>
         </main>
       </div>
     </TooltipProvider>

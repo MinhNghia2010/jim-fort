@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
-import { House, LogOut, UserRound } from "lucide-react"
+import { House, LogOut, MessageCircle, UserRound } from "lucide-react"
 
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton"
 import {
@@ -11,9 +11,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import {
+  getFeedbackItemForRole,
+  isNavItemActive,
+  type Role,
+} from "@/lib/nav-items"
 import { cn } from "@/lib/utils"
 
 interface AppDockProps {
+  role: Role
   username: string
   signOutAction: () => Promise<void>
 }
@@ -32,12 +38,13 @@ function DockTip({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function AppDock({ username, signOutAction }: AppDockProps) {
+export function AppDock({ role, username, signOutAction }: AppDockProps) {
   const pathname = usePathname()
   const profileHref = `/profile/${username}`
   const isHome = pathname === "/overview"
   const isProfile =
     pathname === profileHref || pathname.startsWith(`${profileHref}/`)
+  const feedback = getFeedbackItemForRole(role)
 
   return (
     <aside
@@ -65,6 +72,19 @@ export function AppDock({ username, signOutAction }: AppDockProps) {
             <UserRound aria-hidden="true" />
           </Link>
         </DockTip>
+        {feedback ? (
+          <DockTip label={feedback.title}>
+            <Link
+              href={feedback.href}
+              data-active={isNavItemActive(pathname, feedback)}
+              aria-label={feedback.title}
+              aria-current={pathname === feedback.href ? "page" : undefined}
+              className={dockButtonClass}
+            >
+              <MessageCircle aria-hidden="true" />
+            </Link>
+          </DockTip>
+        ) : null}
         <span
           aria-hidden="true"
           className="mx-1 h-5 w-px bg-sidebar-border md:mx-0 md:my-1 md:h-px md:w-5"

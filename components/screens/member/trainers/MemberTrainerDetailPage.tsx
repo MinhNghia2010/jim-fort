@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Phone, UserRound } from "lucide-react"
+import { MessagesSquare, Phone, UserRound } from "lucide-react"
 
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
@@ -90,12 +90,25 @@ export async function MemberTrainerDetailPage({
   const assignments = (assignmentsResult.data ?? []) as AssignmentRow[]
   const error =
     trainerResult.error ?? sessionsResult.error ?? assignmentsResult.error
+  const isAssignedTrainer = assignments.some(
+    (assignment) => assignment.status === "accepted"
+  )
 
   return (
     <PageShell
       backHref="/trainers"
       title={trainer?.users?.full_name ?? "Trainer"}
       description={trainer?.gym_facilities?.name ?? "Personal trainer"}
+      actions={
+        isAssignedTrainer ? (
+          <Button asChild>
+            <Link href={`/messages?with=${encodeURIComponent(trainerId)}`}>
+              <MessagesSquare data-icon="inline-start" />
+              Message trainer
+            </Link>
+          </Button>
+        ) : undefined
+      }
     >
       {error ? (
         <Alert variant="destructive">

@@ -439,6 +439,19 @@ html.dark[data-palette="violet"] {
   color: var(--primary-foreground);
 }
 
+/* Sub-tab pill: slides under the label it marks. */
+.section-pill {
+  width: var(--w, 0);
+  transform: translateX(var(--x, 0));
+  transition:
+    transform 0.42s var(--ease-out-quart),
+    width 0.42s var(--ease-out-quart),
+    opacity 0.2s ease;
+}
+.section-pill[data-instant] {
+  transition: none;
+}
+
 /* Table rows settle in after the card that holds them. */
 [data-slot="table-body"] > tr:nth-child(-n + 16) {
   animation: var(--animate-rise-sm);

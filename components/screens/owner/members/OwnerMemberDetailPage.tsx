@@ -1,5 +1,11 @@
 import Link from "next/link"
-import { Dumbbell, Pencil, SearchX, UserRound } from "lucide-react"
+import {
+  Dumbbell,
+  MessagesSquare,
+  Pencil,
+  SearchX,
+  UserRound,
+} from "lucide-react"
 
 import {
   getMemberDetailData,
@@ -44,6 +50,8 @@ interface OwnerMemberDetailPageProps {
   showSessionsLink?: boolean
   canEdit?: boolean
   canDelete?: boolean
+  /** Shows a Message button, for trainers viewing their client. */
+  canMessage?: boolean
 }
 
 const statusLabels = {
@@ -152,6 +160,7 @@ export async function OwnerMemberDetailPage({
   showSessionsLink = false,
   canEdit = true,
   canDelete = true,
+  canMessage = false,
 }: OwnerMemberDetailPageProps) {
   let member = null
   let loadError: string | null = null
@@ -184,11 +193,21 @@ export async function OwnerMemberDetailPage({
       title={member?.name ?? "Member detail"}
       description="Review contact details, subscription history, payments, and PT sessions."
       actions={
-        member && (showSessionsLink || canEdit) ? (
+        member && (showSessionsLink || canEdit || canMessage) ? (
           <>
+            {canMessage ? (
+              <Button asChild variant="outline">
+                <Link href={`/messages?with=${encodeURIComponent(member.id)}`}>
+                  <MessagesSquare data-icon="inline-start" />
+                  Message
+                </Link>
+              </Button>
+            ) : null}
             {showSessionsLink ? (
               <Button asChild>
-                <Link href={`/members/${member.id}/sessions`}>View sessions</Link>
+                <Link href={`/members/${member.id}/sessions`}>
+                  View sessions
+                </Link>
               </Button>
             ) : null}
             {canEdit ? (
@@ -212,12 +231,33 @@ export async function OwnerMemberDetailPage({
 
       {member ? (
         <>
-          <MetricStrip label="Member activity summary" items={[{ label: "Subscriptions", value: member.subscriptions.length, description: `${activeSubscriptions} active subscriptions` },
-{ label: "Paid revenue", value: currencyFormatter.format(paidRevenue), description: "Paid membership payments" },
-{ label: "PT sessions", value: member.sessions.length, description: "Generated training sessions" },
-{ label: "Joined", value: formatDate(
-                currentSubscription?.createdAt ?? member.createdAt
-              ), description: "Earliest available record" }]} />
+          <MetricStrip
+            label="Member activity summary"
+            items={[
+              {
+                label: "Subscriptions",
+                value: member.subscriptions.length,
+                description: `${activeSubscriptions} active subscriptions`,
+              },
+              {
+                label: "Paid revenue",
+                value: currencyFormatter.format(paidRevenue),
+                description: "Paid membership payments",
+              },
+              {
+                label: "PT sessions",
+                value: member.sessions.length,
+                description: "Generated training sessions",
+              },
+              {
+                label: "Joined",
+                value: formatDate(
+                  currentSubscription?.createdAt ?? member.createdAt
+                ),
+                description: "Earliest available record",
+              },
+            ]}
+          />
 
           <div className="grid items-start gap-4 xl:has-[>:nth-child(2)]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <Card>
@@ -308,7 +348,11 @@ export async function OwnerMemberDetailPage({
             </CardHeader>
             <CardContent className="px-0">
               {member.subscriptions.length ? (
-                <Table scrollLabel="Member subscription history" aria-label="Member subscription history" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+                <Table
+                  scrollLabel="Member subscription history"
+                  aria-label="Member subscription history"
+                  className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+                >
                   <TableHeader className="bg-muted/40">
                     <TableRow>
                       <TableHead className="h-12 pl-6">Plan</TableHead>
@@ -376,7 +420,11 @@ export async function OwnerMemberDetailPage({
             </CardHeader>
             <CardContent className="px-0">
               {member.sessions.length ? (
-                <Table scrollLabel="Member payments" aria-label="Member payments" className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal">
+                <Table
+                  scrollLabel="Member payments"
+                  aria-label="Member payments"
+                  className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+                >
                   <TableHeader className="bg-muted/40">
                     <TableRow>
                       <TableHead className="h-12 pl-6">Session</TableHead>

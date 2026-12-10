@@ -196,6 +196,11 @@ export const appRoutes = [
     roles: ["owner", "manager", "member"],
   },
   {
+    label: "Messages",
+    path: "/messages",
+    roles: ["pt", "member"],
+  },
+  {
     label: "Feedback",
     path: "/feedback",
     roles: ["owner", "manager", "member"],

@@ -40,6 +40,7 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import { Kbd } from "@/components/ui/kbd"
+import { normalizeSearchText } from "@/lib/search"
 import { getNavItemsForRole, type Role } from "@/lib/nav-items"
 
 interface CommandPaletteProps {
@@ -86,15 +87,7 @@ const createActions: Record<Role, Array<{ label: string; href: string }>> = {
   member: [],
 }
 
-/** Lower-case and strip accents so "nguyen" finds "Nguyễn". */
-function normalize(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-}
+const normalize = normalizeSearchText
 
 /**
  * Every typed word has to appear somewhere in the item's keywords. Items whose
