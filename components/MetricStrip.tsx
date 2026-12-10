@@ -15,29 +15,55 @@ export function MetricStrip({ label, items, className }: MetricStripProps) {
     <dl
       aria-label={label}
       className={cn(
-        "grid grid-cols-2 gap-x-5 gap-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5",
-        items.length === 3 && "sm:grid-cols-3",
-        items.length > 3 && "lg:grid-cols-4",
+        "grid grid-cols-2 gap-3 md:gap-4",
+        items.length === 3 && "lg:grid-cols-3",
+        items.length >= 4 && "lg:grid-cols-4",
         className
       )}
     >
-      {items.map((item) => (
-        <div key={item.label} className="min-w-0">
-          <dt className="text-sm font-medium">{item.label}</dt>
-          <dd className="mt-1 flex flex-col gap-1">
-            <span className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere tabular-nums">
-              {typeof item.value === "number"
-                ? item.value.toLocaleString("en-US")
-                : item.value}
-            </span>
-            {item.description ? (
-              <span className="text-sm leading-snug text-muted-foreground">
-                {item.description}
+      {items.map((item, index) => {
+        const isLead = index === 0
+
+        return (
+          <div
+            key={item.label}
+            className={cn(
+              "flex min-w-0 flex-col gap-2 rounded-card px-5 py-[1.125rem]",
+              isLead
+                ? "bg-primary text-primary-foreground shadow-lift"
+                : "bg-card shadow-card"
+            )}
+          >
+            <dt
+              className={cn(
+                "text-[13px] font-semibold",
+                isLead ? "text-primary-foreground/80" : "text-muted-foreground"
+              )}
+            >
+              {item.label}
+            </dt>
+            <dd className="flex flex-col gap-1.5">
+              <span className="font-heading text-[1.6rem] leading-none font-semibold tracking-[-0.02em] wrap-anywhere tabular-nums sm:text-[1.75rem]">
+                {typeof item.value === "number"
+                  ? item.value.toLocaleString("en-US")
+                  : item.value}
               </span>
-            ) : null}
-          </dd>
-        </div>
-      ))}
+              {item.description ? (
+                <span
+                  className={cn(
+                    "text-xs leading-snug",
+                    isLead
+                      ? "text-primary-foreground/65"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  {item.description}
+                </span>
+              ) : null}
+            </dd>
+          </div>
+        )
+      })}
     </dl>
   )
 }

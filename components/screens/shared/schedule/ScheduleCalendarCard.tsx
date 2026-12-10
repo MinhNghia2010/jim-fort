@@ -87,7 +87,7 @@ export function ScheduleCalendarCard({
         </p>
         <div
           aria-label="Monthly training calendar"
-          className="overflow-x-auto rounded-lg border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="overflow-x-auto rounded-2xl border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           role="region"
           tabIndex={0}
         >
@@ -212,7 +212,7 @@ function ScheduleSessionPopover({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={`flex min-h-8 w-full items-center gap-1.5 rounded-md border px-2 py-1 text-left text-xs shadow-sm transition-colors ${scheduleSessionClass(
+          className={`flex min-h-8 w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-left text-xs shadow-sm transition-colors ${scheduleSessionClass(
             status
           )}`}
         >

@@ -26,7 +26,7 @@ export function MembershipColorPicker({
             aria-pressed={selected}
             onClick={() => onChange(color.value)}
             className={cn(
-              "flex items-center gap-2 rounded-xl border p-2 text-left text-sm transition-colors hover:bg-muted",
+              "flex items-center gap-2 rounded-2xl border p-2 text-left text-sm transition-colors hover:bg-muted",
               selected && "border-foreground bg-muted"
             )}
           >

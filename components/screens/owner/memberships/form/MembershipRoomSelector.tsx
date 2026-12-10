@@ -28,7 +28,7 @@ export function MembershipRoomSelector({
 
   if (!rooms.length) {
     return (
-      <p className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-dashed p-3 text-sm text-muted-foreground">
         No rooms are available for the selected facility.
       </p>
     )
@@ -43,7 +43,7 @@ export function MembershipRoomSelector({
           <Field
             key={room.id}
             orientation="horizontal"
-            className="items-center rounded-xl border p-3"
+            className="items-center rounded-2xl border p-3"
           >
             <Checkbox
               id={`room-${room.id}`}

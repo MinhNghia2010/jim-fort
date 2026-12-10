@@ -106,10 +106,10 @@ export const equipmentStatuses: readonly EquipmentStatus[] = [
 
 export const roomColorClasses = [
   "bg-chart-1",
-  "bg-chart-3",
-  "bg-chart-5",
   "bg-chart-4",
   "bg-chart-2",
+  "bg-chart-5",
+  "bg-chart-3",
 ] as const
 
 export const membershipColorClasses = [
@@ -118,20 +118,20 @@ export const membershipColorClasses = [
     color: "var(--chart-1)",
   },
   {
-    dotColorClass: "bg-chart-5",
-    color: "var(--chart-5)",
-  },
-  {
-    dotColorClass: "bg-chart-3",
-    color: "var(--chart-3)",
-  },
-  {
     dotColorClass: "bg-chart-4",
     color: "var(--chart-4)",
   },
   {
     dotColorClass: "bg-chart-2",
     color: "var(--chart-2)",
+  },
+  {
+    dotColorClass: "bg-chart-5",
+    color: "var(--chart-5)",
+  },
+  {
+    dotColorClass: "bg-chart-3",
+    color: "var(--chart-3)",
   },
 ] as const
 

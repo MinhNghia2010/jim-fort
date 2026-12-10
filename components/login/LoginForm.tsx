@@ -84,8 +84,8 @@ export function LoginForm({ action }: LoginFormProps) {
   }, [pending, state.error])
 
   return (
-    <div className="rounded-xl border bg-card text-card-foreground">
-      <AuthPanel title="Sign in to Jim Fort">
+    <div className="overflow-hidden rounded-card-lg bg-card text-card-foreground shadow-card">
+      <AuthPanel title="Welcome back">
         <form action={formAction} className="flex flex-col gap-5">
           <FieldGroup className="gap-4">
             <Field data-invalid={isInvalid || undefined}>
@@ -95,7 +95,7 @@ export function LoginForm({ action }: LoginFormProps) {
                 name="email"
                 type="email"
                 autoComplete="email"
-                className="h-11 px-3"
+                className="h-11 px-4"
                 required
                 aria-invalid={isInvalid}
               />
@@ -109,7 +109,7 @@ export function LoginForm({ action }: LoginFormProps) {
                   name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
-                  className="h-full px-3"
+                  className="h-full px-4"
                   required
                   aria-invalid={isInvalid}
                 />
@@ -146,7 +146,7 @@ export function LoginForm({ action }: LoginFormProps) {
           <Button
             type="submit"
             size="lg"
-            className="h-11 w-full hover:bg-primary/90"
+            className="h-11 w-full text-sm"
             disabled={pending}
             onClick={() => setSelectedDemoRole(null)}
           >
@@ -167,13 +167,16 @@ export function LoginForm({ action }: LoginFormProps) {
 
       <section
         aria-labelledby="demo-accounts-heading"
-        className="border-t px-5 pt-4 pb-5 sm:px-8 sm:pt-5 sm:pb-6"
+        className="border-t bg-foreground/[0.025] px-6 pt-5 pb-6 sm:px-8"
       >
-        <h2 id="demo-accounts-heading" className="text-sm font-semibold">
+        <h2
+          id="demo-accounts-heading"
+          className="text-xs font-semibold text-muted-foreground"
+        >
           Demo accounts
         </h2>
 
-        <div className="mt-3 grid gap-1 min-[420px]:grid-cols-2">
+        <div className="mt-3 grid gap-2 min-[420px]:grid-cols-2">
           {demoLoginAccounts.map((account) => {
             const isSelected = selectedDemoRole === account.role
 
@@ -181,17 +184,17 @@ export function LoginForm({ action }: LoginFormProps) {
               <form key={account.role} action={formAction}>
                 <Button
                   type="submit"
-                  variant="ghost"
+                  variant="outline"
                   name="demoRole"
                   value={account.role}
-                  className="h-auto min-h-12 w-full justify-between px-2 py-2 text-left whitespace-normal"
+                  className="h-auto min-h-13 w-full justify-between rounded-2xl px-3.5 py-2.5 text-left whitespace-normal shadow-none"
                   disabled={pending}
                   aria-label={`Sign in as ${account.label}`}
                   onClick={() => setSelectedDemoRole(account.role)}
                 >
                   <span className="flex min-w-0 flex-col leading-tight">
                     <span>{account.label}</span>
-                    <span className="text-xs font-normal wrap-anywhere text-muted-foreground">
+                    <span className="text-xs font-medium wrap-anywhere text-muted-foreground">
                       {account.email}
                     </span>
                   </span>

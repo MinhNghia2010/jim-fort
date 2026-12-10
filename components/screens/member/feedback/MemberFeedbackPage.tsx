@@ -175,7 +175,7 @@ export async function MemberFeedbackPage() {
                         {feedback.message}
                       </p>
                       {feedback.manager_response ? (
-                        <div className="grid gap-1 rounded-lg bg-muted/60 px-3 py-2">
+                        <div className="grid gap-1 rounded-2xl bg-muted/60 px-3 py-2">
                           <h4 className="text-xs font-semibold">
                             Manager response
                           </h4>

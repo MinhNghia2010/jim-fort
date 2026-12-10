@@ -138,7 +138,7 @@ export function TableMonthFilter({
     <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger
         aria-label={label}
-        className={cn("h-9 w-full sm:w-44", className)}
+        className={cn("h-10 w-full sm:w-44", className)}
       >
         <SelectValue placeholder="All months" />
       </SelectTrigger>

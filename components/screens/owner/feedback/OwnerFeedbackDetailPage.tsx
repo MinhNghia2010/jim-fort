@@ -1,4 +1,13 @@
-import { Building2, CalendarClock, MessageSquareReply, MessageSquareText, Phone, SearchX, ShieldCheck, UserRound } from "lucide-react"
+import {
+  Building2,
+  CalendarClock,
+  MessageSquareReply,
+  MessageSquareText,
+  Phone,
+  SearchX,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react"
 import Link from "next/link"
 
 import { respondFacilityFeedback } from "@/app/(main)/manager-actions"
@@ -246,10 +255,31 @@ export async function OwnerFeedbackDetailPage({
 
       {feedback ? (
         <>
-          <MetricStrip label="Feedback details" items={[{ label: "Status", value: statusLabels[feedback.status], description: "Current feedback state" },
-{ label: "Rating", value: ratingLabel(feedback.rating), description: "Member facility rating" },
-{ label: "Submitted", value: formatDate(feedback.created_at), description: formatTimeDetail(feedback.created_at) },
-{ label: "Response", value: responseState, description: "Manager or owner reply" }]} />
+          <MetricStrip
+            label="Feedback details"
+            items={[
+              {
+                label: "Status",
+                value: statusLabels[feedback.status],
+                description: "Current feedback state",
+              },
+              {
+                label: "Rating",
+                value: ratingLabel(feedback.rating),
+                description: "Member facility rating",
+              },
+              {
+                label: "Submitted",
+                value: formatDate(feedback.created_at),
+                description: formatTimeDetail(feedback.created_at),
+              },
+              {
+                label: "Response",
+                value: responseState,
+                description: "Manager or owner reply",
+              },
+            ]}
+          />
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="grid gap-4">
@@ -325,7 +355,7 @@ export async function OwnerFeedbackDetailPage({
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-lg border bg-muted/30 p-4">
+                    <div className="rounded-2xl border bg-muted/30 p-4">
                       <Badge variant="secondary">No response yet</Badge>
                       <p className="mt-3 text-sm text-muted-foreground">
                         This feedback is still waiting for a manager or owner

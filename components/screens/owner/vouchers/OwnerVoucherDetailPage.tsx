@@ -94,7 +94,9 @@ function VoucherDetailContent({
       actions={
         canManage ? (
           <Button asChild>
-            <Link href={`/vouchers/edit?voucher=${encodeURIComponent(voucher.code)}`}>
+            <Link
+              href={`/vouchers/edit?voucher=${encodeURIComponent(voucher.code)}`}
+            >
               <Pencil data-icon="inline-start" />
               Edit voucher
             </Link>
@@ -109,9 +111,26 @@ function VoucherDetailContent({
         </Alert>
       ) : null}
 
-      <MetricStrip label="Voucher details" items={[{ label: "Discount", value: voucher.discountLabel, description: "Saved voucher discount" },
-{ label: "Usage", value: `${voucher.usage} / ${voucher.quantity}`, description: "Redemptions used" },
-{ label: "Discount impact", value: voucher.discountImpactLabel, description: "Total redeemed discount" }]} />
+      <MetricStrip
+        label="Voucher details"
+        items={[
+          {
+            label: "Discount",
+            value: voucher.discountLabel,
+            description: "Saved voucher discount",
+          },
+          {
+            label: "Usage",
+            value: `${voucher.usage} / ${voucher.quantity}`,
+            description: "Redemptions used",
+          },
+          {
+            label: "Discount impact",
+            value: voucher.discountImpactLabel,
+            description: "Total redeemed discount",
+          },
+        ]}
+      />
 
       <Card>
         <CardHeader className="border-b">
@@ -119,7 +138,7 @@ function VoucherDetailContent({
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border bg-muted/30 p-4">
+            <div className="rounded-2xl border bg-muted/30 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <BadgePercent aria-hidden="true" className="size-4" />
@@ -135,7 +154,7 @@ function VoucherDetailContent({
               </p>
             </div>
 
-            <div className="flex flex-col gap-3 rounded-xl border p-4">
+            <div className="flex flex-col gap-3 rounded-2xl border p-4">
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span className="text-muted-foreground">Launch</span>
                 <span className="font-mono text-xs">
@@ -172,9 +191,7 @@ function VoucherDetailContent({
       <Card className="gap-0 overflow-hidden py-0">
         <CardHeader className="border-b py-4">
           <CardTitle>Redemption history</CardTitle>
-          <CardDescription>
-            Payments that used this voucher.
-          </CardDescription>
+          <CardDescription>Payments that used this voucher.</CardDescription>
         </CardHeader>
         <CardContent className="px-0">
           <OwnerVoucherRedemptionsTable redemptions={redemptions} />

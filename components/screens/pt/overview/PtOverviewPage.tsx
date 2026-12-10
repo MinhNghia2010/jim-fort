@@ -79,7 +79,14 @@ export async function PtOverviewPage() {
   return (
     <PageShell
       title="Overview"
-      description="Your training schedule, member feedback, and assignment requests."
+      actions={
+        <Button asChild>
+          <Link href="/schedule">
+            Open schedule
+            <ChevronRight data-icon="inline-end" />
+          </Link>
+        </Button>
+      }
     >
       {error ? (
         <Alert variant="destructive">
@@ -88,15 +95,25 @@ export async function PtOverviewPage() {
         </Alert>
       ) : null}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]">
+      <MetricStrip
+        label="Training summary"
+        items={[
+          { label: "Sessions today", value: todaySessions.length },
+          { label: "Clients", value: clients.size },
+          { label: "Upcoming sessions", value: upcomingSessions.length },
+          { label: "Feedback to send", value: needsFeedback.length },
+        ]}
+      />
+
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]">
         <Card className="min-w-0 gap-0 py-0">
           <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b py-4 sm:px-5">
             <CardTitle>
               <h2>Upcoming sessions</h2>
             </CardTitle>
-            <Button asChild size="lg">
+            <Button asChild variant="secondary" size="sm">
               <Link href="/schedule">
-                View schedule
+                All sessions
                 <ChevronRight data-icon="inline-end" />
               </Link>
             </Button>
@@ -115,7 +132,7 @@ export async function PtOverviewPage() {
                       >
                         <time
                           dateTime={session.starts_at}
-                          className="grid min-w-16 shrink-0 justify-items-center rounded-lg bg-muted/65 px-2.5 py-1.5 leading-tight"
+                          className="grid min-w-16 shrink-0 justify-items-center rounded-2xl bg-foreground/[0.05] px-2.5 py-1.5 leading-tight"
                         >
                           <span className="font-semibold tabular-nums">
                             {scheduleTime.format(startsAt)}
@@ -157,7 +174,7 @@ export async function PtOverviewPage() {
           </CardContent>
         </Card>
 
-        <div className="grid min-w-0 gap-5">
+        <div className="grid min-w-0 gap-4">
           <Card className="min-w-0 gap-0 py-0">
             <CardHeader className="border-b py-4 sm:px-5">
               <CardTitle>
@@ -191,7 +208,7 @@ export async function PtOverviewPage() {
                             </time>
                           </p>
                         </div>
-                        <Button asChild variant="outline" size="lg">
+                        <Button asChild variant="secondary" size="sm">
                           <Link
                             href={`/schedule/sessions/${session.id}`}
                             aria-label={`Add feedback for ${memberName}, session ${session.session_number}`}
@@ -226,7 +243,7 @@ export async function PtOverviewPage() {
                   Check proposed schedules and member decisions.
                 </CardDescription>
               </div>
-              <Button asChild variant="outline" size="lg">
+              <Button asChild variant="secondary" size="sm">
                 <Link href="/request">
                   <ClipboardList data-icon="inline-start" />
                   View requests
@@ -236,16 +253,6 @@ export async function PtOverviewPage() {
           </Card>
         </div>
       </div>
-
-      <MetricStrip
-        label="Training summary"
-        items={[
-          { label: "Clients", value: clients.size },
-          { label: "Sessions today", value: todaySessions.length },
-          { label: "Upcoming sessions", value: upcomingSessions.length },
-          { label: "Feedback to send", value: needsFeedback.length },
-        ]}
-      />
     </PageShell>
   )
 }

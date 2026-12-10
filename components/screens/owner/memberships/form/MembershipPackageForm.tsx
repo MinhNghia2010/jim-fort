@@ -416,7 +416,7 @@ export function MembershipPackageForm({
                 <Field
                   orientation="horizontal"
                   data-disabled={status === "archived" ? true : undefined}
-                  className="rounded-xl border bg-card p-3"
+                  className="rounded-2xl border bg-card p-3"
                 >
                   <FieldContent>
                     <FieldLabel htmlFor="membership-active">
@@ -628,7 +628,7 @@ export function MembershipPackageForm({
             </Alert>
           ) : null}
 
-          <div className="flex flex-col gap-2 rounded-xl border bg-card p-3 sm:flex-row sm:justify-end">
+          <div className="flex flex-col gap-2 rounded-2xl border bg-card p-3 sm:flex-row sm:justify-end">
             {mode === "edit" ? (
               <>
                 <DeleteConfirmationButton

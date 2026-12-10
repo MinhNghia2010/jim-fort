@@ -14,14 +14,14 @@ export type TableActionTone =
 const toneClassNames: Record<TableActionTone, string> = {
   create:
     "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
-  view: "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15",
-  edit: "border-chart-4/40 bg-chart-4/10 text-chart-4 hover:bg-chart-4/20",
+  view: "border-transparent bg-foreground/[0.06] text-foreground hover:bg-foreground/10",
+  edit: "border-border bg-card text-foreground hover:bg-muted",
   schedule:
-    "border-chart-3/35 bg-chart-3/10 text-chart-3 hover:bg-chart-3/20",
+    "border-transparent bg-foreground/[0.06] text-foreground hover:bg-foreground/10",
   feedback:
-    "border-chart-2/35 bg-chart-2/10 text-chart-2 hover:bg-chart-2/20",
+    "border-transparent bg-success-soft text-success hover:bg-success/15",
   danger:
-    "border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive/20",
+    "border-transparent bg-destructive-soft text-destructive hover:bg-destructive/15",
 }
 
 type TableActionButtonProps = Omit<
@@ -42,7 +42,7 @@ export function TableActionButton({
       variant={tone === "create" ? "default" : "outline"}
       size={size}
       className={cn(
-        "min-w-20 rounded-full border px-3 font-semibold shadow-none",
+        "min-w-20 rounded-full border px-3.5 font-semibold shadow-none",
         toneClassNames[tone],
         className
       )}
@@ -61,7 +61,7 @@ export function TableActionIconButton({
       variant="outline"
       size={size}
       className={cn(
-        "rounded-full border-border bg-muted/40 text-muted-foreground shadow-none hover:border-primary/30 hover:bg-primary/10 hover:text-primary",
+        "rounded-full border-transparent bg-foreground/[0.05] text-muted-foreground shadow-none hover:bg-primary hover:text-primary-foreground",
         className
       )}
       {...props}

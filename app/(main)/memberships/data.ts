@@ -63,10 +63,10 @@ type PaymentRow = {
 
 const planColors = [
   "var(--chart-1)",
-  "var(--chart-5)",
-  "var(--chart-3)",
   "var(--chart-4)",
   "var(--chart-2)",
+  "var(--chart-5)",
+  "var(--chart-3)",
 ] as const
 
 const currencyFormatter = new Intl.NumberFormat("en-US", {
@@ -130,9 +130,7 @@ function toDate(value: string | null | undefined) {
 
 function getMonthCutoff(monthKey: string, now: Date) {
   const [year, month] = monthKey.split("-").map(Number)
-  const nextMonthStart = new Date(
-    Date.UTC(year, month, 1) - 7 * 60 * 60 * 1000
-  )
+  const nextMonthStart = new Date(Date.UTC(year, month, 1) - 7 * 60 * 60 * 1000)
   const monthEnd = new Date(nextMonthStart.getTime() - 1)
 
   return monthEnd < now ? monthEnd : now
@@ -288,7 +286,7 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
   const supabase = await createClient()
   const now = new Date()
   const currentMonthKey = getMonthKey(now) ?? ""
-  
+
   let allowedFacilityIds: string[] | null = null
 
   if (user.role === "manager") {
@@ -393,7 +391,9 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
 
   if (allowedFacilityIds) {
     const allowedPackageIds = new Set(packageRows.map((p) => p.id))
-    subscriptions = subscriptions.filter((s) => allowedPackageIds.has(s.package_id))
+    subscriptions = subscriptions.filter((s) =>
+      allowedPackageIds.has(s.package_id)
+    )
   }
 
   const roomNameById = new Map(rooms.map((room) => [room.id, room.name]))
@@ -786,7 +786,9 @@ export async function getMembershipPackageFormData(
 
   if (allowedFacilityIds) {
     const allowedPackageIds = new Set(packageRows.map((p) => p.id))
-    subscriptions = subscriptions.filter((s) => allowedPackageIds.has(s.package_id))
+    subscriptions = subscriptions.filter((s) =>
+      allowedPackageIds.has(s.package_id)
+    )
   }
   const roomNameById = new Map(rooms.map((room) => [room.id, room.name]))
   const roomIdsByPackage = new Map<string, string[]>()

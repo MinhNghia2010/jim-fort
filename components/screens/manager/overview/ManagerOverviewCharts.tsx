@@ -11,18 +11,21 @@ export function ManagerOverviewCharts({
   revenueData,
 }: ManagerOverviewChartsProps) {
   return (
-    <section className="grid gap-4 lg:grid-cols-2">
+    <section
+      aria-label="Revenue and new members"
+      className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
+    >
       <FiveMonthBarChart
-        title="Revenue by month"
-        description="Managed facilities"
+        title="Revenue"
+        description="last 5 months"
         metricLabel="Revenue"
         valueFormat="currency"
         data={revenueData}
-        detailsHref="/revenue"
+        detailsHref="/subscriptions"
       />
       <FiveMonthBarChart
-        title="New members by month"
-        description="Managed facilities"
+        title="New members"
+        description="last 5 months"
         metricLabel="Members"
         data={memberData}
         detailsHref="/members"

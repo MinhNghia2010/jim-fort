@@ -1,5 +1,7 @@
 import Link from "next/link"
 import {
+  ArrowUpRight,
+  BadgePercent,
   CalendarDays,
   ChevronRight,
   CreditCard,
@@ -8,6 +10,7 @@ import {
 
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
+import { SummaryCard } from "@/components/SummaryCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
@@ -41,6 +44,12 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
   year: "numeric",
+  timeZone: scheduleTimeZone,
+})
+
+const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
   timeZone: scheduleTimeZone,
 })
 
@@ -95,13 +104,15 @@ function TrainingSession({
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3 first:pt-0 last:pb-0">
       {first ? (
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
           <CalendarDays aria-hidden="true" className="size-5" />
         </span>
       ) : null}
       <div className="flex min-w-0 flex-1 basis-36 flex-col gap-0.5">
         {first ? (
-          <span className="text-sm font-medium text-primary">Next session</span>
+          <span className="text-xs font-semibold text-muted-foreground">
+            Next session
+          </span>
         ) : null}
         <time
           dateTime={session.starts_at}
@@ -117,7 +128,12 @@ function TrainingSession({
           {trainer}
         </span>
       </div>
-      <Button asChild variant={first ? "outline" : "ghost"} className="ml-auto">
+      <Button
+        asChild
+        variant={first ? "default" : "secondary"}
+        size="sm"
+        className="ml-auto"
+      >
         <Link
           href={href}
           aria-label={`View session with ${trainer} on ${day} at ${time}`}
@@ -184,31 +200,25 @@ export async function MemberOverviewPage() {
     sessionsResult.error ??
     paymentsResult.error ??
     feedbackResult.error
-  const accountActivity = [
-    {
-      title: "Total paid",
-      value: paymentsResult.error
-        ? "Unavailable"
-        : currencyFormatter.format(Number(paidTotal) || 0),
-      href: "/payments",
-      linkLabel: "View payment history",
-      icon: CreditCard,
-    },
-    {
-      title: "Feedback sent",
-      value: feedbackResult.error
-        ? "Unavailable"
-        : (feedbackResult.data?.length ?? 0),
-      href: "/feedback",
-      linkLabel: "View facility feedback",
-      icon: MessageCircle,
-    },
-  ]
+  const nextSession = upcomingSessions.at(0)
+  const nextSessionDate = nextSession ? new Date(nextSession.starts_at) : null
 
   return (
     <PageShell
       title="Overview"
-      description="Find your next training session and check your membership."
+      actions={
+        <>
+          <Button variant="outline" asChild>
+            <Link href="/memberships">Browse plans</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/schedule">
+              Open schedule
+              <ArrowUpRight data-icon="inline-end" />
+            </Link>
+          </Button>
+        </>
+      }
     >
       {error ? (
         <Alert variant="destructive">
@@ -217,18 +227,64 @@ export async function MemberOverviewPage() {
         </Alert>
       ) : null}
 
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+        <SummaryCard
+          variant="emphasis"
+          title="Next session"
+          icon={CalendarDays}
+          value={
+            nextSessionDate ? shortDateFormatter.format(nextSessionDate) : "—"
+          }
+          description={
+            nextSessionDate
+              ? `${timeFormatter.format(nextSessionDate)} · ${nextSession?.users?.full_name ?? "Personal trainer"}`
+              : "Nothing booked yet"
+          }
+        />
+        <SummaryCard
+          title="Active plans"
+          icon={BadgePercent}
+          value={activeSubscriptions.length}
+          description={
+            pendingSubscriptions.length
+              ? `${pendingSubscriptions.length} waiting on you`
+              : "Nothing pending"
+          }
+        />
+        <SummaryCard
+          variant="muted"
+          title="Total paid"
+          icon={CreditCard}
+          value={
+            paymentsResult.error
+              ? "—"
+              : currencyFormatter.format(Number(paidTotal) || 0)
+          }
+          description="All payments"
+        />
+        <SummaryCard
+          variant="muted"
+          title="Feedback sent"
+          icon={MessageCircle}
+          value={
+            feedbackResult.error ? "—" : (feedbackResult.data?.length ?? 0)
+          }
+          description="To your facilities"
+        />
+      </div>
+
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <section aria-labelledby="member-overview-training">
           <Card className="gap-3">
             <CardHeader className="flex flex-wrap items-center justify-between gap-x-4">
               <h2
                 id="member-overview-training"
-                className="text-xl font-semibold"
+                className="text-[15px] font-semibold"
               >
                 Upcoming training
               </h2>
-              <Button asChild variant="link" className="px-0">
-                <Link href="/schedule">View schedule</Link>
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/schedule">All sessions</Link>
               </Button>
             </CardHeader>
             <CardContent>
@@ -258,12 +314,12 @@ export async function MemberOverviewPage() {
             <CardHeader className="flex flex-wrap items-center justify-between gap-x-4">
               <h2
                 id="member-overview-membership"
-                className="text-xl font-semibold"
+                className="text-[15px] font-semibold"
               >
                 Membership
               </h2>
-              <Button asChild variant="link" className="px-0">
-                <Link href="/subscriptions">View subscriptions</Link>
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/subscriptions">All plans</Link>
               </Button>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -339,46 +395,6 @@ export async function MemberOverviewPage() {
           </Card>
         </section>
       </div>
-
-      <section aria-labelledby="member-overview-activity">
-        <Card className="gap-2">
-          <CardHeader>
-            <h2 id="member-overview-activity" className="text-xl font-semibold">
-              Account activity
-            </h2>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y divide-border">
-              {accountActivity.map(
-                ({ title, value, href, linkLabel, icon: Icon }) => (
-                  <li key={href}>
-                    <Link
-                      href={href}
-                      aria-label={`${linkLabel}, ${title.toLowerCase()} ${value}`}
-                      className="flex min-h-11 items-center gap-3 rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      <Icon
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                      <span className="min-w-0 flex-1 font-medium">
-                        {title}
-                      </span>
-                      <span className="font-semibold tabular-nums">
-                        {value}
-                      </span>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                    </Link>
-                  </li>
-                )
-              )}
-            </ul>
-          </CardContent>
-        </Card>
-      </section>
     </PageShell>
   )
 }

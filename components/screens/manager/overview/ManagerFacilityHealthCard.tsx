@@ -14,6 +14,13 @@ import { Progress } from "@/components/ui/progress"
 import { formatPercent } from "@/lib/features/manager/overview/utils"
 import type { EquipmentStatus } from "@/lib/owner-overview"
 
+const equipmentBarClass: Record<EquipmentStatus, string> = {
+  active: "",
+  maintenance: "[&_[data-slot=progress-indicator]]:bg-warning",
+  broken: "[&_[data-slot=progress-indicator]]:bg-destructive",
+  retired: "[&_[data-slot=progress-indicator]]:bg-chart-4",
+}
+
 type EquipmentStatusCount = {
   count: number
   status: EquipmentStatus
@@ -56,7 +63,7 @@ export function ManagerFacilityHealthCard({
                 : `${equipmentIssueCount} equipment issues`}
             </CardDescription>
           </div>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="secondary" size="sm">
             <Link href="/facility">
               View facilities
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
@@ -65,11 +72,14 @@ export function ManagerFacilityHealthCard({
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-5 py-4 sm:px-6">
-        <dl className="grid grid-cols-3 gap-3 border-b pb-4">
+        <dl className="grid grid-cols-3 gap-2">
           {facilityMetrics.map(({ label, value }) => (
-            <div key={label} className="flex min-w-0 flex-col gap-1">
+            <div
+              key={label}
+              className="flex min-w-0 flex-col gap-1 rounded-2xl bg-foreground/[0.04] px-3.5 py-3"
+            >
               <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="font-heading text-xl leading-tight font-semibold tabular-nums">
+              <dd className="font-heading text-2xl leading-tight font-semibold tracking-[-0.02em] tabular-nums">
                 {value}
               </dd>
             </div>
@@ -87,7 +97,7 @@ export function ManagerFacilityHealthCard({
                 showDot
               />
               <Progress
-                className="[&_[data-slot=progress-indicator]]:bg-muted-foreground/55"
+                className={equipmentBarClass[equipment.status]}
                 value={formatPercent(equipment.count, equipmentTotal)}
                 aria-label={`${equipment.status} equipment share`}
               />

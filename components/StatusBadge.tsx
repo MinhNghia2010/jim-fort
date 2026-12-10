@@ -78,29 +78,14 @@ function formatStatusLabel(status: string | null | undefined) {
     .join(" ")
 }
 
-function toneClassName(tone: StatusTone) {
-  return cn(
-    "gap-1.5 rounded-md border px-2.5 py-1 font-medium",
-    tone === "success" &&
-      "border-chart-2/30 bg-chart-2/10 text-chart-2 dark:border-chart-2/40 dark:bg-chart-2/20",
-    tone === "warning" &&
-      "border-chart-4/40 bg-chart-4/20 text-chart-5 dark:border-chart-4/40 dark:bg-chart-4/20 dark:text-chart-4",
-    tone === "danger" &&
-      "border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/20",
-    tone === "neutral" &&
-      "border-muted-foreground/30 bg-muted text-muted-foreground",
-    tone === "info" && "border-primary/30 bg-primary/10 text-primary"
-  )
-}
-
 function dotClassName(tone: StatusTone) {
   return cn(
-    "size-1.5 rounded-full",
-    tone === "success" && "bg-chart-2",
-    tone === "warning" && "bg-chart-4",
+    "size-1.5 shrink-0 rounded-full",
+    tone === "success" && "bg-success",
+    tone === "warning" && "bg-warning",
     tone === "danger" && "bg-destructive",
-    tone === "neutral" && "bg-muted-foreground",
-    tone === "info" && "bg-primary"
+    tone === "neutral" && "bg-muted-foreground/60",
+    tone === "info" && "bg-info"
   )
 }
 
@@ -108,7 +93,7 @@ export function StatusBadge({
   status,
   children,
   className,
-  showDot = false,
+  showDot = true,
   variant = "outline",
   ...props
 }: StatusBadgeProps) {
@@ -117,7 +102,11 @@ export function StatusBadge({
   return (
     <Badge
       variant={variant}
-      className={cn(toneClassName(tone), className)}
+      data-tone={tone}
+      className={cn(
+        "h-auto gap-1.5 rounded-full border-transparent bg-transparent px-0 py-0 text-[12.5px] font-medium text-foreground",
+        className
+      )}
       {...props}
     >
       {showDot ? (

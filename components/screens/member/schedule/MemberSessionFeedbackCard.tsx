@@ -68,7 +68,7 @@ export function MemberSessionFeedbackCard({
               {feedback.feedback}
             </p>
             {feedback.next_steps ? (
-              <div className="grid gap-1 rounded-lg bg-muted/60 p-3">
+              <div className="grid gap-1 rounded-2xl bg-muted/60 p-3">
                 <h3 className="font-heading text-sm font-semibold">
                   Next steps
                 </h3>

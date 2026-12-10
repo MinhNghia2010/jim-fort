@@ -121,7 +121,10 @@ export function MemberPtPreferenceCard({
                 )
 
                 return (
-                  <div key={index} className="grid gap-2 rounded-lg border p-3">
+                  <div
+                    key={index}
+                    className="grid gap-2 rounded-2xl border p-3"
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <Label>{subscriptionWeekdays[index]}</Label>
                       {slot ? (

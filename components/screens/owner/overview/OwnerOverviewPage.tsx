@@ -1,6 +1,17 @@
+import Link from "next/link"
+import {
+  ArrowUpRight,
+  BadgePercent,
+  CircleDollarSign,
+  Users,
+  Wallet,
+} from "lucide-react"
+
 import { FiveMonthBarChart } from "@/components/FiveMonthBarChart"
-import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
+import { PerformanceGaugeCard } from "@/components/PerformanceGaugeCard"
+import { SummaryCard } from "@/components/SummaryCard"
+import { Button } from "@/components/ui/button"
 import {
   currencyFormatter,
   type OwnerOverviewPageProps,
@@ -9,19 +20,28 @@ import {
 import { EquipmentOverviewCard } from "./EquipmentOverviewCard"
 import { FacilityDistributionCard } from "./FacilityDistributionCard"
 import { MembershipTypesCard } from "./MembershipTypesCard"
-import { RevenueOverview } from "./RevenueOverview"
 
-function describeMonthlyGrowth(growth: number | undefined, fallback: string) {
-  if (growth === undefined) return fallback
-  if (growth === 0) return "Same as last month"
+function getRevenuePace(
+  revenueByMonth: OwnerOverviewPageProps["revenueByMonth"],
+  monthlyRevenue: number
+) {
+  const values = revenueByMonth.map((item) => item.value)
+  const best = Math.max(0, ...values)
+  const average = values.length
+    ? values.reduce((sum, value) => sum + value, 0) / values.length
+    : 0
+  const score = best > 0 ? (monthlyRevenue / best) * 100 : 0
+  const isAhead = monthlyRevenue >= average
 
-  return `${Math.abs(growth)}% ${growth > 0 ? "higher" : "lower"} than last month`
+  return {
+    score,
+    headline: isAhead ? "Ahead of your average" : "Behind your average",
+    detail: `${currencyFormatter.format(monthlyRevenue)} this month vs a ${currencyFormatter.format(Math.round(average))} monthly average.`,
+  }
 }
 
 export function OwnerOverviewPage({
   totalRevenue,
-  previousRevenue,
-  revenueChange,
   revenueGrowth,
   periodLabel,
   totalMembers,
@@ -30,100 +50,111 @@ export function OwnerOverviewPage({
   monthlyRevenueGrowth,
   revenueByMonth,
   membersByMonth,
-  averageMonthlyMetrics,
   facilityDistribution,
   membershipTypes,
   totalActiveMemberships,
   equipmentRooms,
   equipmentStatusCounts,
 }: OwnerOverviewPageProps) {
+  const pace = getRevenuePace(revenueByMonth, monthlyRevenue)
+
   return (
     <PageShell
       title="Overview"
-      description="Track revenue, membership trends, and facility activity."
+      actions={
+        <>
+          <Button variant="outline" asChild>
+            <Link href="/members">Members</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/revenue">
+              Revenue report
+              <ArrowUpRight data-icon="inline-end" />
+            </Link>
+          </Button>
+        </>
+      }
     >
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <RevenueOverview
-          totalRevenue={totalRevenue}
-          previousRevenue={previousRevenue}
-          revenueChange={revenueChange}
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+        <SummaryCard
+          variant="emphasis"
+          title="Total revenue"
+          icon={CircleDollarSign}
+          value={currencyFormatter.format(totalRevenue)}
           growth={revenueGrowth}
-          periodLabel={periodLabel}
+          growthLabel="vs last period"
+          description={periodLabel}
         />
-        <MetricStrip
-          label="Current month"
-          className="content-center"
-          items={[
-            {
-              label: "Revenue this month",
-              value: currencyFormatter.format(monthlyRevenue),
-              description: describeMonthlyGrowth(
-                monthlyRevenueGrowth,
-                "Membership payments"
-              ),
-            },
-            {
-              label: "Active members",
-              value: totalMembers,
-              description: describeMonthlyGrowth(
-                memberGrowth,
-                "Members with active subscriptions"
-              ),
-            },
-          ]}
+        <SummaryCard
+          title="This month"
+          icon={Wallet}
+          value={currencyFormatter.format(monthlyRevenue)}
+          growth={monthlyRevenueGrowth}
+          description="Membership payments"
+        />
+        <SummaryCard
+          variant="muted"
+          title="Active members"
+          icon={Users}
+          value={totalMembers.toLocaleString("en-US")}
+          growth={memberGrowth}
+          description="With a live plan"
+        />
+        <SummaryCard
+          variant="muted"
+          title="Active plans"
+          icon={BadgePercent}
+          value={totalActiveMemberships.toLocaleString("en-US")}
+          description="Running subscriptions"
         />
       </div>
 
-      <section aria-labelledby="owner-trends" className="flex flex-col gap-4">
-        <h2 id="owner-trends" className="text-xl font-semibold">
-          Revenue and membership trends
-        </h2>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <FiveMonthBarChart
-            title="Revenue by month"
-            metricLabel="Revenue"
-            valueFormat="currency"
-            data={revenueByMonth}
-            detailsHref="/revenue"
-          />
-          <FiveMonthBarChart
-            title="New members by month"
-            metricLabel="New members"
-            data={membersByMonth}
-            detailsHref="/members"
-          />
-        </div>
-        <MetricStrip
-          label="Monthly averages"
-          items={averageMonthlyMetrics.map((metric) => ({
-            label: metric.label,
-            value: metric.value,
-            description: metric.detail ?? "Five-month average",
-          }))}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)]">
+        <PerformanceGaugeCard
+          title="Revenue pace"
+          score={pace.score}
+          scoreLabel="of your best month"
+          headline={pace.headline}
+          detail={pace.detail}
+          linkHref="/revenue"
+          linkLabel="See revenue"
         />
-      </section>
+        <FiveMonthBarChart
+          title="Revenue"
+          metricLabel="Revenue"
+          valueFormat="currency"
+          description="last 5 months"
+          data={revenueByMonth}
+          detailsHref="/revenue"
+        />
+      </div>
 
-      <section aria-labelledby="owner-facilities" className="flex flex-col gap-4">
-        <h2 id="owner-facilities" className="text-xl font-semibold">
-          Facilities and plans
-        </h2>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <FiveMonthBarChart
+          title="New members"
+          metricLabel="New members"
+          description="last 5 months"
+          data={membersByMonth}
+          detailsHref="/members"
+        />
+        <MembershipTypesCard
+          memberships={membershipTypes}
+          totalActive={totalActiveMemberships}
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <FacilityDistributionCard
           title="Room usage"
-          description="Room share across active memberships"
+          description="Share of active memberships"
           items={facilityDistribution}
           detailsHref="/facility"
         />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <MembershipTypesCard
-            memberships={membershipTypes}
-            totalActive={totalActiveMemberships}
-          />
-          <EquipmentOverviewCard
-            rooms={equipmentRooms}
-            statusCounts={equipmentStatusCounts}
-          />
-        </div>
-      </section>
+        <EquipmentOverviewCard
+          rooms={equipmentRooms}
+          statusCounts={equipmentStatusCounts}
+        />
+      </div>
     </PageShell>
   )
 }

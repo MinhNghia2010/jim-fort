@@ -92,10 +92,31 @@ export async function OwnerEquipmentDetailPage({
         </Alert>
       ) : null}
 
-      <MetricStrip label="Equipment details" items={[{ label: "Status", value: statusLabels[equipment.status], description: "Current equipment lifecycle" },
-{ label: "Purchase cost", value: equipment.costLabel, description: "Recorded purchase price" },
-{ label: "Purchased", value: equipment.purchasedAtLabel, description: "Purchase date" },
-{ label: "Code", value: equipment.code, description: "Facility equipment identifier" }]} />
+      <MetricStrip
+        label="Equipment details"
+        items={[
+          {
+            label: "Status",
+            value: statusLabels[equipment.status],
+            description: "Current equipment lifecycle",
+          },
+          {
+            label: "Purchase cost",
+            value: equipment.costLabel,
+            description: "Recorded purchase price",
+          },
+          {
+            label: "Purchased",
+            value: equipment.purchasedAtLabel,
+            description: "Purchase date",
+          },
+          {
+            label: "Code",
+            value: equipment.code,
+            description: "Facility equipment identifier",
+          },
+        ]}
+      />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Card>
@@ -149,18 +170,18 @@ export async function OwnerEquipmentDetailPage({
             <CardDescription>Maintenance note and timestamps.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <div className="rounded-xl bg-muted/40 p-4">
+            <div className="rounded-2xl bg-muted/40 p-4">
               <p className="text-xs text-muted-foreground">Note</p>
               <p className="text-sm">{equipment.note ?? "No note recorded."}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl bg-muted/40 p-4">
+              <div className="rounded-2xl bg-muted/40 p-4">
                 <p className="text-xs text-muted-foreground">Created</p>
                 <p className="text-sm font-medium">
                   {equipment.createdAtLabel}
                 </p>
               </div>
-              <div className="rounded-xl bg-muted/40 p-4">
+              <div className="rounded-2xl bg-muted/40 p-4">
                 <p className="text-xs text-muted-foreground">Updated</p>
                 <p className="text-sm font-medium">
                   {equipment.updatedAtLabel}

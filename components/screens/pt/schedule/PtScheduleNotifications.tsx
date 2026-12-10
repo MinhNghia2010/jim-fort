@@ -159,26 +159,26 @@ export function PtScheduleNotifications({ ptId }: { ptId: string }) {
               ? "Unread schedule notifications"
               : "Schedule notifications"
           }
-          className="relative md:ml-auto"
+          className="relative bg-card shadow-card hover:bg-card hover:shadow-lift"
           size="icon"
           variant="ghost"
         >
           <Bell aria-hidden="true" />
           {hasUnread ? (
-            <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />
+            <span className="absolute top-2 right-2 size-2 rounded-full bg-destructive ring-2 ring-card" />
           ) : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent
         align="end"
         aria-label="Schedule notifications"
-        className="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0"
+        className="w-80 max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0"
       >
-        <h2 className="border-b px-3 py-2.5 font-semibold">
+        <h2 className="border-b px-4 py-3 text-[15px] font-semibold">
           Schedule notifications
         </h2>
         {loadStatus === "error" ? (
-          <p className="px-3 py-2 text-muted-foreground" role="status">
+          <p className="px-4 py-3 text-muted-foreground" role="status">
             Schedule notifications could not be loaded.
           </p>
         ) : null}
@@ -187,7 +187,7 @@ export function PtScheduleNotifications({ ptId }: { ptId: string }) {
             {notifications.map((notification) => (
               <li key={notification.id}>
                 <Link
-                  className="block px-3 py-2.5 hover:bg-muted focus-visible:bg-muted"
+                  className="block px-4 py-3 transition-colors hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.04] focus-visible:outline-none"
                   href={`/schedule/sessions/${notification.session_id}`}
                   prefetch={false}
                   onClick={() => {
@@ -197,16 +197,22 @@ export function PtScheduleNotifications({ ptId }: { ptId: string }) {
                 >
                   <span
                     className={cn(
-                      "block",
+                      "flex items-center gap-2",
                       !notification.read_at && "font-semibold"
                     )}
                   >
                     {!notification.read_at ? (
-                      <span className="sr-only">Unread. </span>
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 shrink-0 rounded-full bg-destructive"
+                        />
+                        <span className="sr-only">Unread. </span>
+                      </>
                     ) : null}
                     {notificationTitle(notification)}
                   </span>
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
                     {notificationDetails(notification)}
                   </span>
                 </Link>
@@ -215,7 +221,7 @@ export function PtScheduleNotifications({ ptId }: { ptId: string }) {
           </ul>
         ) : null}
         {!notifications.length && loadStatus !== "error" ? (
-          <p className="px-3 py-4 text-muted-foreground" role="status">
+          <p className="px-4 py-5 text-muted-foreground" role="status">
             {loadStatus === "loading"
               ? "Loading notifications…"
               : "No schedule notifications yet."}

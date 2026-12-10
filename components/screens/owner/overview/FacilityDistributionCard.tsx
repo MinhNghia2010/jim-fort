@@ -33,8 +33,8 @@ export function FacilityDistributionCard({
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
         <CardAction>
-          <Button variant="outline" size="sm" asChild>
-            <Link href={detailsHref}>
+          <Button variant="secondary" size="sm" asChild>
+            <Link href={detailsHref} aria-label={`${title} details`}>
               Details
               <ArrowUpRight data-icon="inline-end" />
             </Link>

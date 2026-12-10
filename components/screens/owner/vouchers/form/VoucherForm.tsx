@@ -375,7 +375,7 @@ export function VoucherForm({
             </Alert>
           ) : null}
 
-          <div className="flex flex-col gap-2 rounded-xl border bg-card p-3 sm:flex-row sm:justify-end">
+          <div className="flex flex-col gap-2 rounded-2xl border bg-card p-3 sm:flex-row sm:justify-end">
             <Button variant="outline" asChild>
               <Link href="/vouchers">Cancel</Link>
             </Button>
@@ -410,7 +410,7 @@ export function VoucherForm({
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <div className="rounded-xl border bg-muted/30 p-4">
+            <div className="rounded-2xl border bg-muted/30 p-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <BadgePercent aria-hidden="true" className="size-4" />
                 Discount code

@@ -165,9 +165,9 @@ function PaymentActionButtons({
 
 function BankTransferQrPanel({ amountLabel }: { amountLabel: string }) {
   return (
-    <div className="grid gap-4 rounded-lg border bg-muted/20 p-4">
+    <div className="grid gap-4 rounded-2xl border bg-muted/20 p-4">
       <div className="flex items-start gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl border bg-background">
           <Landmark
             aria-hidden="true"
             className="size-4 text-muted-foreground"
@@ -180,7 +180,7 @@ function BankTransferQrPanel({ amountLabel }: { amountLabel: string }) {
           </p>
         </div>
       </div>
-      <div className="mx-auto w-full max-w-64 overflow-hidden rounded-lg border bg-background">
+      <div className="mx-auto w-full max-w-64 overflow-hidden rounded-2xl border bg-background">
         <Image
           src="/image.png"
           alt="Techcombank bank transfer QR code"

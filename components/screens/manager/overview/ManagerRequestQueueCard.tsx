@@ -51,7 +51,7 @@ export function ManagerRequestQueueCard({
           </div>
           <Button
             asChild
-            variant={requestCount ? "default" : "outline"}
+            variant={requestCount ? "default" : "secondary"}
             size="sm"
           >
             <Link href="/request">

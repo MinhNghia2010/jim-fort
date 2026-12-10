@@ -129,7 +129,7 @@ export function TimeSelectInput({
                     <p className="text-xs font-medium text-muted-foreground">
                       Hour
                     </p>
-                    <ScrollArea className="h-44 rounded-lg border">
+                    <ScrollArea className="h-44 rounded-2xl border">
                       <div className="flex flex-col gap-1 p-1">
                         {hourOptions.map((hour) => (
                           <Button
@@ -151,7 +151,7 @@ export function TimeSelectInput({
                     <p className="text-xs font-medium text-muted-foreground">
                       Minute
                     </p>
-                    <ScrollArea className="h-44 rounded-lg border">
+                    <ScrollArea className="h-44 rounded-2xl border">
                       <div className="flex flex-col gap-1 p-1">
                         {minuteOptions.map((minute) => (
                           <Button

@@ -106,7 +106,7 @@ export function MembershipPlanPreview({
       </CardContent>
 
       <CardFooter className="relative grid grid-cols-1 gap-3 bg-[color-mix(in_srgb,var(--plan-color)_7%,var(--muted))] sm:grid-cols-2">
-        <div className="flex items-center gap-2 rounded-xl bg-background/80 p-3 ring-1 ring-foreground/10">
+        <div className="flex items-center gap-2 rounded-2xl bg-background/80 p-3 ring-1 ring-foreground/10">
           <Users className="size-4 text-[color:var(--plan-color)]" />
           <div>
             <p className="text-xs text-muted-foreground">Members</p>
@@ -115,7 +115,7 @@ export function MembershipPlanPreview({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-xl bg-background/80 p-3 ring-1 ring-foreground/10">
+        <div className="flex items-center gap-2 rounded-2xl bg-background/80 p-3 ring-1 ring-foreground/10">
           <CreditCard className="size-4 text-[color:var(--plan-color)]" />
           <div>
             <p className="text-xs text-muted-foreground">Revenue</p>

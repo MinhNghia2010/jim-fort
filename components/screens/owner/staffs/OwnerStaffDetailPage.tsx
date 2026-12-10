@@ -134,12 +134,34 @@ export async function OwnerStaffDetailPage({
 
       {staff ? (
         <>
-          <MetricStrip label="Staff details" items={[{ label: "Status", value: statusLabels[staff.status], description: "Current staff state" },
-{ label: "Role", value: staff.role ?? "Staff", description: staff.kind === "login_user"
-                  ? "Login account role"
-                  : "Directory staff role" },
-{ label: "Phone", value: staff.phone ?? "Not recorded", description: "Contact number" },
-{ label: "Hired", value: staff.hiredAt ? formatDate(staff.hiredAt) : "N/A", description: "Employment start date" }]} />
+          <MetricStrip
+            label="Staff details"
+            items={[
+              {
+                label: "Status",
+                value: statusLabels[staff.status],
+                description: "Current staff state",
+              },
+              {
+                label: "Role",
+                value: staff.role ?? "Staff",
+                description:
+                  staff.kind === "login_user"
+                    ? "Login account role"
+                    : "Directory staff role",
+              },
+              {
+                label: "Phone",
+                value: staff.phone ?? "Not recorded",
+                description: "Contact number",
+              },
+              {
+                label: "Hired",
+                value: staff.hiredAt ? formatDate(staff.hiredAt) : "N/A",
+                description: "Employment start date",
+              },
+            ]}
+          />
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card>
@@ -234,7 +256,7 @@ export async function OwnerStaffDetailPage({
               <CardContent className="grid gap-3">
                 {staff.facilities.length ? (
                   staff.facilities.map((facility) => (
-                    <div key={facility.id} className="rounded-lg border p-3">
+                    <div key={facility.id} className="rounded-2xl border p-3">
                       <p className="font-medium">{facility.name}</p>
                       <p className="text-sm text-muted-foreground">
                         {facility.address ?? "No address recorded"}

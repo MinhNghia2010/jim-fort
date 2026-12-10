@@ -36,8 +36,8 @@ export default async function UnauthorizedPage({
   const returnTo = getSafeInternalHref(params.returnTo)
 
   return (
-    <section className="flex min-h-[calc(100svh-3.5rem)] items-center justify-center bg-background p-6">
-      <Empty className="max-w-lg border border-dashed bg-card/30">
+    <section className="flex min-h-[60svh] items-center justify-center p-6">
+      <Empty className="max-w-lg rounded-card bg-card shadow-card">
         <EmptyHeader>
           <EmptyMedia variant="icon" className="text-destructive">
             <ShieldAlert />

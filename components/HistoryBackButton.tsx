@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 
 interface HistoryBackButtonProps extends Pick<
   ComponentProps<typeof Button>,
-  "className" | "variant"
+  "className" | "variant" | "size"
 > {
   fallbackHref: string
   label?: string
@@ -24,6 +24,7 @@ export function HistoryBackButton({
   label = "Back",
   className,
   variant,
+  size,
 }: HistoryBackButtonProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -99,6 +100,7 @@ export function HistoryBackButton({
     <Button
       type="button"
       variant={variant}
+      size={size}
       className={className}
       onClick={handleBack}
     >

@@ -65,7 +65,7 @@ export function OwnerEquipmentIssueReportsCard({
           <>
             <div className="grid gap-3">
               {visibleReports.map((report) => (
-                <div key={report.id} className="rounded-xl border p-4">
+                <div key={report.id} className="rounded-2xl border p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <p className="text-sm font-medium">
@@ -107,7 +107,7 @@ export function OwnerEquipmentIssueReportsCard({
             </div>
           </>
         ) : (
-          <div className="rounded-xl bg-muted/40 p-4">
+          <div className="rounded-2xl bg-muted/40 p-4">
             <p className="text-sm text-muted-foreground">
               No issue reports recorded.
             </p>

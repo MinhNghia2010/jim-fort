@@ -35,7 +35,7 @@ export function MemberPtAssignmentDecisionCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <div className="rounded-lg border p-3">
+        <div className="rounded-2xl border p-3">
           <p className="font-medium">
             {assignment.users?.full_name ?? "Trainer"}
           </p>

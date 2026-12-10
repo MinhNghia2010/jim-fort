@@ -74,7 +74,6 @@ export function ManagerOverviewInsightCards({
                     </span>
                   </div>
                   <Progress
-                    className="[&_[data-slot=progress-indicator]]:bg-muted-foreground/55"
                     value={formatPercent(count, activeSubscriptionCount)}
                     aria-label={`${packageName} active subscription share`}
                   />
@@ -121,7 +120,7 @@ export function ManagerOverviewInsightCards({
                 </CardDescription>
               ) : null}
             </div>
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="secondary" size="sm">
               <Link href="/feedback">View feedback</Link>
             </Button>
           </div>

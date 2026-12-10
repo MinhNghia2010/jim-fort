@@ -1,14 +1,16 @@
 import type { Metadata } from "next"
-import { Geist_Mono, Source_Sans_3 } from "next/font/google"
+import { Geist_Mono, Urbanist } from "next/font/google"
 
+import { ThemeProvider } from "@/components/theme/ThemeProvider"
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
 
-const sourceSans3 = Source_Sans_3({
+const urbanist = Urbanist({
   subsets: ["latin"],
   variable: "--font-sans",
+  weight: ["400", "500", "600", "700"],
 })
 
 const fontMono = Geist_Mono({
@@ -32,13 +34,20 @@ export default function RootLayout({
       suppressHydrationWarning
       className={cn(
         "font-sans antialiased",
-        sourceSans3.variable,
+        urbanist.variable,
         fontMono.variable
       )}
     >
       <body>
-        {children}
-        <Toaster position="bottom-right" richColors />
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem={false}
+          disableTransitionOnChange
+        >
+          {children}
+          <Toaster position="bottom-right" richColors />
+        </ThemeProvider>
       </body>
     </html>
   )
