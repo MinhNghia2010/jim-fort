@@ -1,4 +1,8 @@
-import { sendPtSessionFeedback } from "@/app/(main)/pt-actions"
+import {
+  schedulePtMakeupSession,
+  sendPtSessionFeedback,
+} from "@/app/(main)/pt-actions"
+import { DatePickerField } from "@/components/DatePickerField"
 import { PageShell } from "@/components/PageShell"
 import { PtActionForm } from "@/components/screens/pt/PtActionForm"
 import { StatusBadge } from "@/components/StatusBadge"
@@ -20,6 +24,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
   getScheduleSessionStatus,
+  scheduleDayKey,
   scheduleTimeZone,
 } from "@/lib/features/shared/schedule/utils"
 import { createClient } from "@/lib/supabase/server"
@@ -30,6 +35,7 @@ type Props = {
 
 type SessionRow = {
   id: string
+  subscription_id: string
   session_number: number
   starts_at: string
   ends_at: string
@@ -50,13 +56,68 @@ const date = new Intl.DateTimeFormat("en-US", {
   timeZone: scheduleTimeZone,
 })
 
+function MakeupSessionCard({
+  sessionId,
+  courseEnd,
+  now,
+}: {
+  sessionId: string
+  courseEnd: string
+  now: Date
+}) {
+  const finalSessionEnd = new Date(courseEnd)
+  const earliestDate = scheduleDayKey(
+    new Date(Math.max(finalSessionEnd.getTime(), now.getTime()))
+  )
+
+  return (
+    <Card>
+      <CardHeader className="border-b">
+        <CardTitle>
+          <h2>Schedule a make-up session</h2>
+        </CardTitle>
+        <CardDescription>
+          Choose a time after the final session ends on{" "}
+          <time dateTime={courseEnd}>{date.format(finalSessionEnd)}</time> (gym
+          time). The original duration will be kept.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <PtActionForm
+          action={schedulePtMakeupSession}
+          submitLabel="Schedule make-up"
+          pendingLabel="Scheduling"
+        >
+          <input type="hidden" name="sessionId" value={sessionId} />
+          <FieldGroup className="grid sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="makeup-date">Date</FieldLabel>
+              <DatePickerField
+                id="makeup-date"
+                name="makeupDate"
+                defaultValue={earliestDate}
+                min={earliestDate}
+                required
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="makeup-time">Start time</FieldLabel>
+              <Input id="makeup-time" name="makeupTime" type="time" required />
+            </Field>
+          </FieldGroup>
+        </PtActionForm>
+      </CardContent>
+    </Card>
+  )
+}
+
 export async function PtScheduleSessionPage({ sessionId }: Props) {
   const supabase = await createClient()
   const [sessionResult, feedbackResult] = await Promise.all([
     supabase
       .from("membership_pt_sessions")
       .select(
-        "id,session_number,starts_at,ends_at,status,users:member_id(full_name)"
+        "id,subscription_id,session_number,starts_at,ends_at,status,users:member_id(full_name)"
       )
       .eq("id", sessionId)
       .single(),
@@ -71,6 +132,32 @@ export async function PtScheduleSessionPage({ sessionId }: Props) {
   const feedback = feedbackResult.data as unknown as FeedbackRow | null
   const error = sessionResult.error ?? feedbackResult.error
 
+  let courseEnd: string | undefined
+  let makeupError = false
+
+  if (session?.status === "cancelled") {
+    const request = await supabase
+      .from("membership_pt_sessions")
+      .select("makeup_requested")
+      .eq("id", session.id)
+      .single()
+
+    makeupError = Boolean(request.error)
+
+    if (request.data?.makeup_requested) {
+      const finalSession = await supabase
+        .from("membership_pt_sessions")
+        .select("ends_at")
+        .eq("subscription_id", session.subscription_id)
+        .order("ends_at", { ascending: false })
+        .limit(1)
+        .single()
+
+      courseEnd = finalSession.data?.ends_at
+      makeupError = Boolean(finalSession.error)
+    }
+  }
+
   return (
     <PageShell
       title={session ? `Session ${session.session_number}` : "Session details"}
@@ -82,6 +169,14 @@ export async function PtScheduleSessionPage({ sessionId }: Props) {
         <Alert variant="destructive">
           <AlertTitle>Session could not be loaded</AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
+        </Alert>
+      ) : null}
+      {makeupError ? (
+        <Alert variant="destructive">
+          <AlertTitle>Make-up scheduling is unavailable</AlertTitle>
+          <AlertDescription>
+            Contact your workspace administrator.
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -136,65 +231,75 @@ export async function PtScheduleSessionPage({ sessionId }: Props) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle>
-                <h2>Session feedback</h2>
-              </CardTitle>
-              <CardDescription>
-                The member can see your feedback and next steps.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <PtActionForm
-                action={sendPtSessionFeedback}
-                submitLabel={feedback ? "Update feedback" : "Send feedback"}
-                pendingLabel="Saving feedback"
-                successMessage="Feedback saved"
-              >
-                <input type="hidden" name="sessionId" value={session.id} />
-                <FieldGroup>
-                  <Field>
-                    <FieldLabel htmlFor="rating">Rating (optional)</FieldLabel>
-                    <Input
-                      id="rating"
-                      name="rating"
-                      type="number"
-                      min="1"
-                      max="5"
-                      aria-describedby="rating-description"
-                      className="max-w-24"
-                      defaultValue={feedback?.rating ?? ""}
-                    />
-                    <FieldDescription id="rating-description">
-                      Rate the session from 1 to 5.
-                    </FieldDescription>
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="feedback">Feedback</FieldLabel>
-                    <Textarea
-                      id="feedback"
-                      name="feedback"
-                      defaultValue={feedback?.feedback ?? ""}
-                      rows={4}
-                      required
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="nextSteps">
-                      Next steps (optional)
-                    </FieldLabel>
-                    <Textarea
-                      id="nextSteps"
-                      name="nextSteps"
-                      defaultValue={feedback?.next_steps ?? ""}
-                      rows={3}
-                    />
-                  </Field>
-                </FieldGroup>
-              </PtActionForm>
-            </CardContent>
-          </Card>
+          {courseEnd ? (
+            <MakeupSessionCard
+              sessionId={session.id}
+              courseEnd={courseEnd}
+              now={new Date()}
+            />
+          ) : (
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle>
+                  <h2>Session feedback</h2>
+                </CardTitle>
+                <CardDescription>
+                  The member can see your feedback and next steps.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <PtActionForm
+                  action={sendPtSessionFeedback}
+                  submitLabel={feedback ? "Update feedback" : "Send feedback"}
+                  pendingLabel="Saving feedback"
+                  successMessage="Feedback saved"
+                >
+                  <input type="hidden" name="sessionId" value={session.id} />
+                  <FieldGroup>
+                    <Field>
+                      <FieldLabel htmlFor="rating">
+                        Rating (optional)
+                      </FieldLabel>
+                      <Input
+                        id="rating"
+                        name="rating"
+                        type="number"
+                        min="1"
+                        max="5"
+                        aria-describedby="rating-description"
+                        className="max-w-24"
+                        defaultValue={feedback?.rating ?? ""}
+                      />
+                      <FieldDescription id="rating-description">
+                        Rate the session from 1 to 5.
+                      </FieldDescription>
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="feedback">Feedback</FieldLabel>
+                      <Textarea
+                        id="feedback"
+                        name="feedback"
+                        defaultValue={feedback?.feedback ?? ""}
+                        rows={4}
+                        required
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="nextSteps">
+                        Next steps (optional)
+                      </FieldLabel>
+                      <Textarea
+                        id="nextSteps"
+                        name="nextSteps"
+                        defaultValue={feedback?.next_steps ?? ""}
+                        rows={3}
+                      />
+                    </Field>
+                  </FieldGroup>
+                </PtActionForm>
+              </CardContent>
+            </Card>
+          )}
         </div>
       ) : null}
     </PageShell>

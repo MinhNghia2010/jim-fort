@@ -32,7 +32,7 @@ async function cancelFuturePtSessions(
     .update({ status: "cancelled" })
     .in("subscription_id", subscriptionIds)
     .eq("member_id", memberId)
-    .in("status", ["scheduled", "missed"])
+    .in("status", ["scheduled", "missed", "rescheduled"])
     .gte("starts_at", cancelledAt)
 
   return error

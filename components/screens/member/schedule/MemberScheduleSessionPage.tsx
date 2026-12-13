@@ -152,7 +152,7 @@ export async function MemberScheduleSessionPage({
                   action={cancelPtSession}
                   className="mt-4"
                   confirmLabel="Cancel session"
-                  description="Your trainer will be notified that this training session is cancelled."
+                  description="Your trainer will be notified and will schedule this session again after your final session."
                   inputName="sessionId"
                   inputValue={session.id}
                   label="Cancel session"

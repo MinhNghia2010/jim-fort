@@ -156,7 +156,7 @@ export async function MemberOverviewPage() {
       supabase
         .from("membership_pt_sessions")
         .select("id,starts_at,status,users:pt_id(full_name)")
-        .in("status", ["scheduled", "missed"])
+        .in("status", ["scheduled", "missed", "rescheduled"])
         .gte("starts_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
         .limit(3),

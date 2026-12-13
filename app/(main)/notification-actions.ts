@@ -202,7 +202,7 @@ async function memberNotifications(
       .from("membership_pt_sessions")
       .select("id, starts_at, pt:pt_id(full_name)")
       .eq("member_id", memberId)
-      .eq("status", "scheduled")
+      .in("status", ["scheduled", "rescheduled"])
       .gte("starts_at", now)
       .lte("starts_at", daysFromNow(2))
       .order("starts_at")

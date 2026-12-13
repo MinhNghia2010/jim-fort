@@ -125,7 +125,7 @@ async function cancelFuturePtSessions(
     .from("membership_pt_sessions")
     .update({ status: "cancelled" })
     .in("subscription_id", subscriptionIds)
-    .in("status", ["scheduled", "missed"])
+    .in("status", ["scheduled", "missed", "rescheduled"])
     .gte("starts_at", cancelledAt)
 
   return error
@@ -1005,7 +1005,9 @@ export async function cancelPtSession(
   revalidatePath("/schedule")
   revalidatePath(`/schedule/sessions/${sessionId}`)
 
-  return { message: "Session cancelled. Your trainer was notified." }
+  return {
+    message: "Session cancelled. Your trainer will arrange a make-up session.",
+  }
 }
 
 export async function markSessionFeedbackRead(

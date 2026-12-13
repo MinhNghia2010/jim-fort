@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils"
 type ScheduleNotification = {
   id: string
   session_id: string
-  kind: "scheduled" | "cancelled"
+  kind: "scheduled" | "cancelled" | "makeup_requested"
   member_name: string | null
   starts_at: string
   ends_at: string
@@ -31,9 +31,14 @@ type ScheduleNotification = {
 let nextChannelId = 0
 
 function notificationTitle(notification: ScheduleNotification) {
-  return notification.kind === "scheduled"
-    ? "New training session"
-    : "Training session cancelled"
+  switch (notification.kind) {
+    case "scheduled":
+      return "New training session"
+    case "makeup_requested":
+      return "Member cancelled a session · Make-up requested"
+    case "cancelled":
+      return "Training session cancelled"
+  }
 }
 
 function notificationDetails({

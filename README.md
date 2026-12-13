@@ -84,7 +84,7 @@ Route access is defined in `lib/routes.ts` for four roles:
 
 The app is currently wired to a Supabase project through environment variables. The migrations in `supabase/migrations` assume the existing Jim Fort database schema is already installed. A fresh database needs a baseline schema before it can run these migrations.
 
-Apply the PT schedule notifications migration to the app's database before deploying the feature. It adds the member cancellation function and registers PT notifications with Supabase Realtime. For a local Supabase instance with the baseline schema, run `supabase migration up --local`.
+Apply the PT schedule notifications and make-up sessions migrations to the app's database before deploying the feature. They enable member cancellation, Supabase Realtime notifications, and trainer booking of make-up sessions after the final session. For a local Supabase instance with the baseline schema, run `supabase migration up --local`.
 
 Useful Supabase CLI commands:
 
