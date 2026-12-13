@@ -24,7 +24,7 @@ export type { Role } from "@/lib/routes"
 export { isRole } from "@/lib/routes"
 
 export type NavContext = {
-  facilityName?: string
+  facilityId?: string
 }
 
 export type NavItemId =
@@ -83,13 +83,13 @@ export const roleLabels: Record<Role, string> = {
 const allRoles: Role[] = [...roles]
 
 function getFacilityHref(ctx: NavContext) {
-  const facilityName = ctx.facilityName?.trim()
+  const facilityId = ctx.facilityId?.trim()
 
-  if (!facilityName) {
+  if (!facilityId) {
     return "/facility"
   }
 
-  return `/facility/${encodeURIComponent(facilityName)}`
+  return `/facility/${encodeURIComponent(facilityId)}`
 }
 
 export const navItemConfigs: NavItemConfig[] = [

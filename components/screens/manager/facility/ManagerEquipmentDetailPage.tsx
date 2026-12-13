@@ -1,19 +1,19 @@
 import { OwnerEquipmentDetailPage } from "@/components/screens/owner/facility/OwnerEquipmentDetailPage"
 
 interface ManagerEquipmentDetailPageProps {
-  facilityName: string
+  facilityId: string
   roomId: string
   equipmentId: string
 }
 
 export function ManagerEquipmentDetailPage({
-  facilityName,
+  facilityId,
   roomId,
   equipmentId,
 }: ManagerEquipmentDetailPageProps) {
   return (
     <OwnerEquipmentDetailPage
-      facilityName={facilityName}
+      facilityId={facilityId}
       roomId={roomId}
       equipmentId={equipmentId}
       canManageEquipment

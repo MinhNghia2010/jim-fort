@@ -79,7 +79,7 @@ async function equipmentIssues(supabase: Supabase): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from("equipment_issue_reports")
     .select(
-      "id, new_status, issue, created_at, equipment:gym_equipments(id, name, room_id, facility:gym_facilities(name))"
+      "id, new_status, issue, created_at, equipment:gym_equipments(id, name, room_id, facility:gym_facilities(id, name))"
     )
     .gte("created_at", daysFromNow(-30))
     .order("created_at", { ascending: false })
@@ -97,12 +97,12 @@ async function equipmentIssues(supabase: Supabase): Promise<AppNotification[]> {
         id: string
         name: string
         room_id: string | null
-        facility: Relation<{ name: string | null }>
+        facility: Relation<{ id: string; name: string | null }>
       }>
     }>
   ).map((row) => {
     const equipment = one(row.equipment)
-    const facilityName = equipment ? one(equipment.facility)?.name : null
+    const facilityId = equipment ? one(equipment.facility)?.id : null
 
     return {
       id: `equipment-${row.id}`,
@@ -110,8 +110,8 @@ async function equipmentIssues(supabase: Supabase): Promise<AppNotification[]> {
       title: `${equipment?.name ?? "Equipment"} marked ${row.new_status}`,
       detail: row.issue ?? undefined,
       href:
-        equipment && facilityName && equipment.room_id
-          ? getEquipmentHref(facilityName, equipment.room_id, equipment.id)
+        equipment && facilityId && equipment.room_id
+          ? getEquipmentHref(facilityId, equipment.room_id, equipment.id)
           : "/facility",
       at: row.created_at,
     }

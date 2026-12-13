@@ -2,6 +2,7 @@ import type {
   OwnerRevenuePageProps,
   RevenueHistoryRow,
 } from "@/components/screens/owner/revenue/OwnerRevenuePage"
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
 import { createClient } from "@/lib/supabase/server"
 
 type UserRecord = {
@@ -118,7 +119,7 @@ function mapPayment(payment: PaymentRecord): RevenueHistoryRow {
 export async function getOwnerRevenuePageData(): Promise<OwnerRevenuePageProps> {
   const supabase = await createClient()
 
-  const { data, error } = await supabase
+  const paymentsQuery = supabase
     .from("membership_payments")
     .select(
       `
@@ -142,6 +143,8 @@ export async function getOwnerRevenuePageData(): Promise<OwnerRevenuePageProps> 
     .eq("status", "paid")
     .not("paid_at", "is", null)
     .order("paid_at", { ascending: false })
+    .order("id", { ascending: true })
+  const { data, error } = await fetchAllPages(paymentsQuery)
 
   const rows = ((data ?? []) as unknown as PaymentRecord[]).map(mapPayment)
   const todayKey = getDateKey(new Date())
@@ -151,9 +154,7 @@ export async function getOwnerRevenuePageData(): Promise<OwnerRevenuePageProps> 
   const monthRows = rows.filter(
     (row) => getMonthKey(row.paidDateKey) === monthKey
   )
-  const yearRows = rows.filter(
-    (row) => getYearKey(row.paidDateKey) === yearKey
-  )
+  const yearRows = rows.filter((row) => getYearKey(row.paidDateKey) === yearKey)
 
   return {
     rows,

@@ -48,6 +48,22 @@ export function formatSubscriptionMoney(
   return currencyFormatter.format(toSubscriptionNumber(value))
 }
 
+export function getSubscriptionDisplayStatus(
+  status: string,
+  expiresAt: string | null | undefined,
+  now = new Date()
+) {
+  if (
+    status === "active" &&
+    expiresAt &&
+    new Date(expiresAt).getTime() <= now.getTime()
+  ) {
+    return "expired"
+  }
+
+  return status
+}
+
 export function formatSubscriptionDate(value: string | null | undefined) {
   if (!value) {
     return "Not recorded"

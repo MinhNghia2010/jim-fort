@@ -26,7 +26,7 @@ export type AppUser = {
   id: string
   name: string
   email: string
-  facilityName?: string
+  facilityId?: string
   initials: string
   role: Role
   username: string
@@ -73,7 +73,7 @@ export function AppTopNav({ user, actions }: AppTopNavProps) {
   // has answered, and stops counting as soon as the route changes.
   const [pending, setPending] = useState<{ from: string; key: string }>()
   const sections = getNavSectionsForRole(user.role, {
-    facilityName: user.facilityName,
+    facilityId: user.facilityId,
   })
   const unreadMessages = useUnreadMessageCount(user.id, user.role)
   const profileHref = `/profile/${user.username}`

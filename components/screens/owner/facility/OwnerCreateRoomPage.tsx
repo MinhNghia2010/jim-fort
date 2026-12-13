@@ -10,14 +10,14 @@ import { OwnerCreateRoomForm } from "@/components/screens/owner/facility/OwnerCr
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 interface OwnerCreateRoomPageProps {
-  facilityName: string
+  facilityId: string
 }
 
 export async function OwnerCreateRoomPage({
-  facilityName,
+  facilityId,
 }: OwnerCreateRoomPageProps) {
-  const data = await getFacilityDetailPageData(facilityName)
-  const backHref = getFacilityHref(data.facility?.name ?? facilityName)
+  const data = await getFacilityDetailPageData(facilityId)
+  const backHref = getFacilityHref(data.facility?.id ?? facilityId)
 
   if (!data.facility && !data.errorMessage) {
     notFound()

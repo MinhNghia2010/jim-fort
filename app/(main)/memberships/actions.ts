@@ -290,22 +290,6 @@ export async function updateMembershipPackage(
 
   const supabase = ownerClient.supabase
 
-  if (stringValue(formData, "_intent") === "archive") {
-    const { error } = await supabase
-      .from("membership_packages")
-      .update({ status: "archived" })
-      .eq("id", packageId)
-
-    if (error) {
-      return { error: `Unable to archive membership plan: ${error.message}` }
-    }
-
-    revalidatePath("/memberships")
-    redirect(
-      withRedirectToast("/memberships", "Membership plan was archived.")
-    )
-  }
-
   const payload = parseMembershipPackagePayload(formData)
 
   if ("error" in payload) {
@@ -420,24 +404,44 @@ export async function archiveMembershipPackage(
   const packageId = stringValue(formData, "packageId")
 
   if (!packageId) {
-    return
+    return redirect(
+      withRedirectToast(
+        "/memberships",
+        "Select a membership plan to archive.",
+        "error"
+      )
+    )
   }
 
   const ownerClient = await getOwnerClient()
 
   if ("error" in ownerClient) {
-    return
+    return redirect(
+      withRedirectToast(
+        "/memberships",
+        ownerClient.error ?? "Unable to verify owner access.",
+        "error"
+      )
+    )
   }
 
-  const { error } = await ownerClient.supabase
+  const { data, error } = await ownerClient.supabase
     .from("membership_packages")
     .update({ status: "archived" })
     .eq("id", packageId)
+    .select("id")
+    .maybeSingle()
 
-  if (!error) {
+  if (error || !data) {
+    const message = error
+      ? `Unable to archive membership plan: ${error.message}`
+      : "This membership plan could not be archived."
+    const editHref = `/memberships/edit?planId=${encodeURIComponent(packageId)}`
+
     revalidatePath("/memberships")
-    redirect(
-      withRedirectToast("/memberships", "Membership plan was archived.")
-    )
+    redirect(withRedirectToast(editHref, message, "error"))
   }
+
+  revalidatePath("/memberships")
+  redirect(withRedirectToast("/memberships", "Membership plan was archived."))
 }

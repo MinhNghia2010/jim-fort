@@ -63,7 +63,7 @@ export default async function MainLayout({
               <CommandPalette
                 role={appUser.role}
                 username={appUser.username}
-                facilityName={appUser.facilityName}
+                facilityId={appUser.facilityId}
               />
               {user.role === "pt" ? (
                 <PtScheduleNotifications key={user.id} ptId={user.id} />
@@ -84,7 +84,7 @@ export default async function MainLayout({
         >
           <WorkspaceProvider
             role={appUser.role}
-            facilityName={appUser.facilityName}
+            facilityId={appUser.facilityId}
           >
             {children}
           </WorkspaceProvider>

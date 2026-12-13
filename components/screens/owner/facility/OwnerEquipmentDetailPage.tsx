@@ -25,7 +25,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
 interface OwnerEquipmentDetailPageProps {
-  facilityName: string
+  facilityId: string
   roomId: string
   equipmentId: string
   canManageEquipment?: boolean
@@ -39,18 +39,18 @@ const statusLabels: Record<RoomEquipmentStatus, string> = {
 }
 
 export async function OwnerEquipmentDetailPage({
-  facilityName,
+  facilityId,
   roomId,
   equipmentId,
   canManageEquipment = false,
 }: OwnerEquipmentDetailPageProps) {
   const data = await getEquipmentDetailPageData(
-    facilityName,
+    facilityId,
     roomId,
     equipmentId
   )
   const equipmentListBackHref = getRoomEquipmentHref(
-    data.facility?.name ?? facilityName,
+    data.facility?.id ?? facilityId,
     data.room?.id ?? roomId
   )
 
@@ -216,8 +216,8 @@ export async function OwnerEquipmentDetailPage({
                 <input type="hidden" name="roomId" value={room.id} />
                 <input
                   type="hidden"
-                  name="facilityName"
-                  value={facility.name}
+                  name="facilityId"
+                  value={facility.id}
                 />
 
                 <div className="grid gap-2">

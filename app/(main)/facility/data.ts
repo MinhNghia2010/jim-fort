@@ -174,43 +174,35 @@ const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Ho_Chi_Minh",
 })
 
-export function decodeRouteSegment(value: string) {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
+export function getFacilityHref(facilityId: string) {
+  return `/facility/${encodeURIComponent(facilityId)}`
 }
 
-export function getFacilityHref(facilityName: string) {
-  return `/facility/${encodeURIComponent(facilityName)}`
+export function getRoomHref(facilityId: string, roomId: string) {
+  return `${getFacilityHref(facilityId)}/rooms/${roomId}`
 }
 
-export function getRoomHref(facilityName: string, roomId: string) {
-  return `${getFacilityHref(facilityName)}/rooms/${roomId}`
+export function getCreateRoomHref(facilityId: string) {
+  return `${getFacilityHref(facilityId)}/rooms/create`
 }
 
-export function getCreateRoomHref(facilityName: string) {
-  return `${getFacilityHref(facilityName)}/rooms/create`
-}
-
-export function getRoomEquipmentHref(facilityName: string, roomId: string) {
-  return `${getRoomHref(facilityName, roomId)}/equipments`
+export function getRoomEquipmentHref(facilityId: string, roomId: string) {
+  return `${getRoomHref(facilityId, roomId)}/equipments`
 }
 
 export function getCreateEquipmentHref(
-  facilityName: string,
+  facilityId: string,
   roomId: string
 ) {
-  return `${getRoomEquipmentHref(facilityName, roomId)}/create`
+  return `${getRoomEquipmentHref(facilityId, roomId)}/create`
 }
 
 export function getEquipmentHref(
-  facilityName: string,
+  facilityId: string,
   roomId: string,
   equipmentId: string
 ) {
-  return `${getRoomEquipmentHref(facilityName, roomId)}/${equipmentId}`
+  return `${getRoomEquipmentHref(facilityId, roomId)}/${equipmentId}`
 }
 
 function normalizeRoomStatus(status: string | null | undefined): RoomStatus {
@@ -397,15 +389,13 @@ function mapEquipmentIssueReport(
   }
 }
 
-async function getFacilityByName(facilityName: string) {
+async function getFacilityById(facilityId: string) {
   const supabase = await createClient()
-  const decodedFacilityName = decodeRouteSegment(facilityName)
 
   const facilityResult = await supabase
     .from("gym_facilities")
     .select("id, name, address, phone, description, created_at, updated_at")
-    .eq("name", decodedFacilityName)
-    .limit(1)
+    .eq("id", facilityId)
     .maybeSingle()
 
   return {
@@ -559,13 +549,13 @@ export async function getFacilityPageData(): Promise<FacilityPageData> {
 }
 
 export async function getFacilityDetailPageData(
-  facilityName: string
+  facilityId: string
 ): Promise<FacilityDetailPageData> {
   const {
     supabase,
     facility,
     error: facilityError,
-  } = await getFacilityByName(facilityName)
+  } = await getFacilityById(facilityId)
 
   if (!facility) {
     return {
@@ -663,12 +653,12 @@ function getEquipmentStatusCounts(equipments: readonly EquipmentRecord[]) {
   return counts
 }
 
-async function getFacilityRoomContext(facilityName: string, roomId: string) {
+async function getFacilityRoomContext(facilityId: string, roomId: string) {
   const {
     supabase,
     facility,
     error: facilityError,
-  } = await getFacilityByName(facilityName)
+  } = await getFacilityById(facilityId)
 
   if (!facility) {
     return {
@@ -723,10 +713,10 @@ async function getFacilityRoomContext(facilityName: string, roomId: string) {
 }
 
 export async function getFacilityRoomPageData(
-  facilityName: string,
+  facilityId: string,
   roomId: string
 ): Promise<FacilityRoomPageData> {
-  const roomData = await getFacilityRoomContext(facilityName, roomId)
+  const roomData = await getFacilityRoomContext(facilityId, roomId)
 
   return {
     facility: roomData.facility,
@@ -738,10 +728,10 @@ export async function getFacilityRoomPageData(
 }
 
 export async function getRoomEquipmentPageData(
-  facilityName: string,
+  facilityId: string,
   roomId: string
 ): Promise<RoomEquipmentPageData> {
-  const roomData = await getFacilityRoomContext(facilityName, roomId)
+  const roomData = await getFacilityRoomContext(facilityId, roomId)
 
   return {
     facility: roomData.facility,
@@ -752,11 +742,11 @@ export async function getRoomEquipmentPageData(
 }
 
 export async function getEquipmentDetailPageData(
-  facilityName: string,
+  facilityId: string,
   roomId: string,
   equipmentId: string
 ): Promise<EquipmentDetailPageData> {
-  const roomData = await getFacilityRoomContext(facilityName, roomId)
+  const roomData = await getFacilityRoomContext(facilityId, roomId)
   const equipmentRecord =
     roomData.equipmentRecords.find((equipment) => equipment.id === equipmentId) ??
     null

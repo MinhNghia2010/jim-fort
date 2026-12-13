@@ -108,7 +108,7 @@ async function equipmentRecords(): Promise<CommandRecord[]> {
   const { data, error } = await supabase
     .from("gym_equipments")
     .select(
-      "id, name, equipment_code, room_id, status, facility:gym_facilities(name)"
+      "id, name, equipment_code, room_id, status, facility:gym_facilities(id, name)"
     )
     .order("name")
     .limit(MAX_PER_GROUP)
@@ -122,12 +122,12 @@ async function equipmentRecords(): Promise<CommandRecord[]> {
       equipment_code: string | null
       room_id: string | null
       status: string
-      facility: Relation<{ name: string | null }>
+      facility: Relation<{ id: string; name: string | null }>
     }>
   ).flatMap((equipment) => {
-    const facilityName = one(equipment.facility)?.name
+    const facilityId = one(equipment.facility)?.id
 
-    if (!facilityName || !equipment.room_id) return []
+    if (!facilityId || !equipment.room_id) return []
 
     return [
       {
@@ -135,7 +135,7 @@ async function equipmentRecords(): Promise<CommandRecord[]> {
         group: "Equipment" as const,
         label: equipment.name,
         hint: joinHint(equipment.equipment_code, equipment.status),
-        href: getEquipmentHref(facilityName, equipment.room_id, equipment.id),
+        href: getEquipmentHref(facilityId, equipment.room_id, equipment.id),
       },
     ]
   })

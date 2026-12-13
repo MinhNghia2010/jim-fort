@@ -125,7 +125,7 @@ async function cancelFuturePtSessions(
     .from("membership_pt_sessions")
     .update({ status: "cancelled" })
     .in("subscription_id", subscriptionIds)
-    .in("status", ["scheduled", "missed", "rescheduled"])
+    .in("status", ["scheduled", "rescheduled", "missed"])
     .gte("starts_at", cancelledAt)
 
   return error
@@ -278,6 +278,10 @@ function parseInteger(value: string) {
   const parsed = Number(value)
 
   return Number.isInteger(parsed) ? parsed : null
+}
+
+function isValidTimeValue(value: string) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
 }
 
 function parseChoice(value: string, choices: readonly string[]) {
@@ -586,6 +590,42 @@ export async function savePtPreference(
 
   if (incompleteSlot) {
     return { error: "Choose both start and end time for each selected day." }
+  }
+
+  const invalidSlot = weeklySlotIndexes.some((index) => {
+    const start = stringValue(formData, `slotStart${index}`)
+    const end = stringValue(formData, `slotEnd${index}`)
+
+    return Boolean(
+      (start && !isValidTimeValue(start)) || (end && !isValidTimeValue(end))
+    )
+  })
+
+  if (invalidSlot) {
+    return { error: "Enter availability times in HH:MM format." }
+  }
+
+  const invalidRange = weeklySlotIndexes.some((index) => {
+    const start = stringValue(formData, `slotStart${index}`)
+    const end = stringValue(formData, `slotEnd${index}`)
+
+    return Boolean(start && end && start >= end)
+  })
+
+  if (invalidRange) {
+    return { error: "Availability end time must be after its start time." }
+  }
+
+  const invalidDay = weeklySlotIndexes.some((index) => {
+    const start = stringValue(formData, `slotStart${index}`)
+    const end = stringValue(formData, `slotEnd${index}`)
+    const day = parseInteger(stringValue(formData, `slotDay${index}`))
+
+    return Boolean((start || end) && (day === null || day < 0 || day > 6))
+  })
+
+  if (invalidDay) {
+    return { error: "Choose a valid weekday for each availability slot." }
   }
 
   const slots = weeklySlotIndexes
@@ -1029,8 +1069,12 @@ export async function markSessionFeedbackRead(
 
   const { error } = await context.supabase
     .from("pt_session_feedbacks")
-    .update({ status: "read" })
+    .update({
+      status: "read",
+      member_read_at: new Date().toISOString(),
+    })
     .eq("id", feedbackId)
+    .eq("session_id", sessionId)
 
   if (error) {
     return { error: `Unable to mark feedback read: ${error.message}` }

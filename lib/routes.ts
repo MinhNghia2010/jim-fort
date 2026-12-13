@@ -132,32 +132,32 @@ export const appRoutes = [
   },
   {
     label: "Facility Detail",
-    path: "/facility/[facilityName]",
+    path: "/facility/[facilityId]",
     roles: ["owner", "manager"],
   },
   {
     label: "Create Facility Room",
-    path: "/facility/[facilityName]/rooms/create",
+    path: "/facility/[facilityId]/rooms/create",
     roles: ["owner"],
   },
   {
     label: "Facility Room",
-    path: "/facility/[facilityName]/rooms/[roomId]",
+    path: "/facility/[facilityId]/rooms/[roomId]",
     roles: ["owner", "manager"],
   },
   {
     label: "Facility Room Equipments",
-    path: "/facility/[facilityName]/rooms/[roomId]/equipments",
+    path: "/facility/[facilityId]/rooms/[roomId]/equipments",
     roles: ["owner", "manager"],
   },
   {
     label: "Create Room Equipment",
-    path: "/facility/[facilityName]/rooms/[roomId]/equipments/create",
+    path: "/facility/[facilityId]/rooms/[roomId]/equipments/create",
     roles: ["owner"],
   },
   {
     label: "Equipment Detail",
-    path: "/facility/[facilityName]/rooms/[roomId]/equipments/[equipmentId]",
+    path: "/facility/[facilityId]/rooms/[roomId]/equipments/[equipmentId]",
     roles: ["owner", "manager"],
   },
   {

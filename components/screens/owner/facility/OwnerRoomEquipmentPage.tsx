@@ -21,17 +21,17 @@ import {
 } from "@/components/ui/card"
 
 interface OwnerRoomEquipmentPageProps {
-  facilityName: string
+  facilityId: string
   roomId: string
   canAddEquipment?: boolean
 }
 
 export async function OwnerRoomEquipmentPage({
-  facilityName,
+  facilityId,
   roomId,
   canAddEquipment = false,
 }: OwnerRoomEquipmentPageProps) {
-  const data = await getRoomEquipmentPageData(facilityName, roomId)
+  const data = await getRoomEquipmentPageData(facilityId, roomId)
 
   if (!data.room && !data.errorMessage) {
     notFound()
@@ -39,7 +39,7 @@ export async function OwnerRoomEquipmentPage({
 
   const facilityNameLabel = data.facility?.name ?? "Facility"
   const roomName = data.room?.name ?? "Room"
-  const roomBackHref = getRoomHref(data.facility?.name ?? facilityName, roomId)
+  const roomBackHref = getRoomHref(data.facility?.id ?? facilityId, roomId)
 
   return (
     <PageShell
@@ -72,7 +72,7 @@ export async function OwnerRoomEquipmentPage({
               <TableActionButton asChild tone="create">
                 <Link
                   href={getCreateEquipmentHref(
-                    data.facility.name,
+                    data.facility.id,
                     data.room.id
                   )}
                 >
@@ -86,7 +86,7 @@ export async function OwnerRoomEquipmentPage({
         <CardContent className="px-0">
           <OwnerRoomEquipmentTable
             equipments={data.equipments}
-            facilityName={data.facility?.name}
+            facilityId={data.facility?.id}
             roomId={data.room?.id}
             canAddEquipment={canAddEquipment}
           />

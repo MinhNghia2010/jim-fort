@@ -14,39 +14,35 @@ export default async function FacilityIndexPage() {
 
   if (role === "owner" || role === "manager") {
     const supabase = await createClient()
-    let facilityName: string | null = null
+    let facilityIds: string[] = []
 
     if (role === "manager") {
-      const { data: managerData } = await supabase
+      const { data: managerData, error } = await supabase
         .from("facility_managers")
         .select("facility_id")
         .eq("manager_id", user.id)
-        .limit(1)
-        .maybeSingle()
-      
-      if (managerData?.facility_id) {
-        const { data: facilityData } = await supabase
-          .from("gym_facilities")
-          .select("name")
-          .eq("id", managerData.facility_id)
-          .single()
-        
-        facilityName = facilityData?.name ?? null
+
+      if (error) {
+        throw new Error(`Unable to load manager facilities: ${error.message}`)
       }
+
+      facilityIds = (managerData ?? []).map((assignment) => assignment.facility_id)
     } else if (role === "owner") {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("gym_facilities")
-        .select("name")
+        .select("id")
         .eq("owner_id", user.id)
         .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle()
-      
-      facilityName = data?.name ?? null
+
+      if (error) {
+        throw new Error(`Unable to load owned facilities: ${error.message}`)
+      }
+
+      facilityIds = (data ?? []).map((facility) => facility.id)
     }
 
-    if (facilityName) {
-      redirect(getFacilityHref(facilityName.trim()))
+    if (facilityIds.length === 1) {
+      redirect(getFacilityHref(facilityIds[0]))
     }
   }
 

@@ -5,7 +5,7 @@ import { renderRolePage } from "@/lib/role-page"
 
 interface FacilityRoomEquipmentPageProps {
   params: Promise<{
-    facilityName: string
+    facilityId: string
     roomId: string
   }>
 }
@@ -14,18 +14,18 @@ export default async function FacilityRoomEquipmentPage({
   params,
 }: FacilityRoomEquipmentPageProps) {
   const role = await getAuthenticatedRole()
-  const { facilityName, roomId } = await params
+  const { facilityId, roomId } = await params
 
   return renderRolePage(role, {
     owner: (
       <OwnerRoomEquipmentPage
-        facilityName={facilityName}
+        facilityId={facilityId}
         roomId={roomId}
         canAddEquipment={true}
       />
     ),
     manager: (
-      <ManagerRoomEquipmentPage facilityName={facilityName} roomId={roomId} />
+      <ManagerRoomEquipmentPage facilityId={facilityId} roomId={roomId} />
     ),
   })
 }

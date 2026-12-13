@@ -18,6 +18,7 @@ import {
   isUpcomingScheduleSession,
   scheduleTimeZone,
 } from "@/lib/features/shared/schedule/utils"
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
 import { createClient } from "@/lib/supabase/server"
 
 type SubscriptionRow = {
@@ -156,14 +157,17 @@ export async function MemberOverviewPage() {
       supabase
         .from("membership_pt_sessions")
         .select("id,starts_at,status,users:pt_id(full_name)")
-        .in("status", ["scheduled", "missed", "rescheduled"])
+        .in("status", ["scheduled", "rescheduled", "missed"])
         .gte("starts_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
         .limit(3),
-      supabase
-        .from("membership_payments")
-        .select("amount")
-        .eq("status", "paid"),
+      fetchAllPages(
+        supabase
+          .from("membership_payments")
+          .select("amount")
+          .eq("status", "paid")
+          .order("id", { ascending: true })
+      ),
       supabase.from("facility_feedbacks").select("id").limit(100),
     ])
 

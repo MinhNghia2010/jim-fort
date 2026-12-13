@@ -7,10 +7,12 @@ import {
 } from "@/components/screens/member/subscriptions/MemberSubscriptionsTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { createClient } from "@/lib/supabase/server"
+import { getSubscriptionDisplayStatus } from "@/lib/features/shared/subscriptions/detail-utils"
 
 type SubscriptionRow = {
   id: string
   status: string
+  expires_at: string | null
   final_price: number | string
   has_pt_snapshot: boolean
   created_at: string
@@ -26,9 +28,14 @@ const knownStatuses: readonly MemberSubscriptionStatus[] = [
   "cancelled",
 ]
 
-function toSubscriptionStatus(status: string): MemberSubscriptionStatus {
-  return knownStatuses.includes(status as MemberSubscriptionStatus)
-    ? (status as MemberSubscriptionStatus)
+function toSubscriptionStatus(
+  status: string,
+  expiresAt: string | null
+): MemberSubscriptionStatus {
+  const displayStatus = getSubscriptionDisplayStatus(status, expiresAt)
+
+  return knownStatuses.includes(displayStatus as MemberSubscriptionStatus)
+    ? (displayStatus as MemberSubscriptionStatus)
     : "unknown"
 }
 
@@ -37,7 +44,7 @@ function toTableRow(subscription: SubscriptionRow): MemberSubscriptionTableRow {
     id: subscription.id,
     plan: subscription.membership_packages?.name ?? "Membership",
     facility: subscription.gym_facilities?.name ?? "Jim Fort",
-    status: toSubscriptionStatus(subscription.status),
+    status: toSubscriptionStatus(subscription.status, subscription.expires_at),
     type: subscription.has_pt_snapshot ? "pt" : "access",
     createdAt: subscription.created_at,
     amount: Number(subscription.final_price) || 0,
@@ -49,7 +56,7 @@ export async function MemberSubscriptionsPage() {
   const { data, error } = await supabase
     .from("membership_subscriptions")
     .select(
-      "id,status,final_price,has_pt_snapshot,created_at,membership_packages(name),gym_facilities(name)"
+      "id,status,expires_at,final_price,has_pt_snapshot,created_at,membership_packages(name),gym_facilities(name)"
     )
     .order("created_at", { ascending: false })
 
