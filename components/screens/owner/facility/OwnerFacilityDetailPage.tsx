@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/empty"
 
 interface OwnerFacilityDetailPageProps {
-  facilityName: string
+  facilityId: string
   canAddRoom?: boolean
 }
 
@@ -39,10 +39,10 @@ const roomStatusLabels: Record<RoomStatus, string> = {
 }
 
 export async function OwnerFacilityDetailPage({
-  facilityName,
+  facilityId,
   canAddRoom = false,
 }: OwnerFacilityDetailPageProps) {
-  const data = await getFacilityDetailPageData(facilityName)
+  const data = await getFacilityDetailPageData(facilityId)
 
   if (!data.facility && !data.errorMessage) {
     notFound()
@@ -77,7 +77,7 @@ export async function OwnerFacilityDetailPage({
       actions={
         canAddRoom ? (
           <Button asChild>
-            <Link href={getCreateRoomHref(facility.name)}>
+            <Link href={getCreateRoomHref(facility.id)}>
               <CirclePlus data-icon="inline-start" />
               Add room
             </Link>
@@ -129,7 +129,7 @@ export async function OwnerFacilityDetailPage({
                     </div>
                     <Button variant="outline" size="sm" asChild>
                       <Link
-                        href={getRoomHref(facility.name, room.id)}
+                        href={getRoomHref(facility.id, room.id)}
                         aria-label={`View ${room.name}`}
                       >
                         View room

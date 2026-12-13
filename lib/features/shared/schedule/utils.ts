@@ -75,8 +75,10 @@ export function isUpcomingScheduleSession(
   session: Pick<ScheduleSessionRow, "starts_at" | "status">,
   now = new Date()
 ) {
+  const status = getScheduleSessionStatus(session, now)
+
   return (
-    getScheduleSessionStatus(session, now) === "scheduled" &&
+    (status === "scheduled" || status === "rescheduled") &&
     new Date(session.starts_at) >= now
   )
 }

@@ -162,7 +162,7 @@ export async function reportEquipmentIssue(
 ): Promise<ActionState> {
   const equipmentId = text(formData, "equipmentId")
   const roomId = text(formData, "roomId")
-  const facilityName = text(formData, "facilityName")
+  const facilityId = text(formData, "facilityId")
   const status = text(formData, "status")
   const issue = text(formData, "issue")
 
@@ -204,19 +204,19 @@ export async function reportEquipmentIssue(
 
   revalidatePath("/facility")
 
-  if (facilityName) {
-    revalidatePath(`/facility/${encodeURIComponent(facilityName)}`)
+  if (facilityId) {
+    revalidatePath(`/facility/${encodeURIComponent(facilityId)}`)
   }
 
-  if (facilityName && roomId) {
+  if (facilityId && roomId) {
     revalidatePath(
-      `/facility/${encodeURIComponent(facilityName)}/rooms/${roomId}`
+      `/facility/${encodeURIComponent(facilityId)}/rooms/${roomId}`
     )
     revalidatePath(
-      `/facility/${encodeURIComponent(facilityName)}/rooms/${roomId}/equipments`
+      `/facility/${encodeURIComponent(facilityId)}/rooms/${roomId}/equipments`
     )
     revalidatePath(
-      `/facility/${encodeURIComponent(facilityName)}/rooms/${roomId}/equipments/${equipmentId}`
+      `/facility/${encodeURIComponent(facilityId)}/rooms/${roomId}/equipments/${equipmentId}`
     )
   }
 
@@ -266,6 +266,29 @@ export async function assignSubscriptionPt(
 
   if (invalidSlot) {
     return { error: "Enter schedule times in HH:MM format." }
+  }
+
+  const invalidRange = weeklySlotIndexes.some((index) => {
+    const start = text(formData, `slotStart${index}`)
+    const end = text(formData, `slotEnd${index}`)
+
+    return Boolean(start && end && start >= end)
+  })
+
+  if (invalidRange) {
+    return { error: "Schedule end time must be after its start time." }
+  }
+
+  const invalidDay = weeklySlotIndexes.some((index) => {
+    const start = text(formData, `slotStart${index}`)
+    const end = text(formData, `slotEnd${index}`)
+    const day = intValue(text(formData, `slotDay${index}`))
+
+    return Boolean((start || end) && (day === null || day < 0 || day > 6))
+  })
+
+  if (invalidDay) {
+    return { error: "Choose a valid weekday for each schedule slot." }
   }
 
   const slots = weeklySlotIndexes
@@ -392,6 +415,18 @@ export async function assignSubscriptionPt(
     .insert(slots.map((slot) => ({ ...slot, assignment_id: assignment.id })))
 
   if (slotError) {
+    const admin = createAdminClient()
+    const { error: cleanupError } = await admin
+      .from("membership_pt_assignments")
+      .delete()
+      .eq("id", assignment.id)
+
+    if (cleanupError) {
+      return {
+        error: `Unable to save PT schedule: ${slotError.message}. The incomplete assignment could not be removed: ${cleanupError.message}`,
+      }
+    }
+
     return { error: `Unable to save PT schedule: ${slotError.message}` }
   }
 
@@ -432,7 +467,7 @@ export async function createManagedMember(
 
   const { data: selectedPackage, error: packageError } = await context.supabase
     .from("membership_packages")
-    .select("id, name")
+    .select("id, name, release_date, end_date")
     .eq("id", packageId)
     .eq("status", "active")
     .maybeSingle()
@@ -447,6 +482,17 @@ export async function createManagedMember(
     return {
       error:
         "Choose an active membership plan from one of your managed facilities.",
+    }
+  }
+
+  const today = getTodayInTimeZone("Asia/Ho_Chi_Minh")
+
+  if (
+    (selectedPackage.release_date && selectedPackage.release_date > today) ||
+    (selectedPackage.end_date && selectedPackage.end_date < today)
+  ) {
+    return {
+      error: "Choose a membership plan that is currently available for sale.",
     }
   }
 

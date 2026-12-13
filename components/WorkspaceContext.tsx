@@ -6,7 +6,7 @@ import type { Role } from "@/lib/routes"
 
 export type Workspace = {
   role: Role
-  facilityName?: string
+  facilityId?: string
 }
 
 const WorkspaceContext = createContext<Workspace | null>(null)
@@ -14,11 +14,11 @@ const WorkspaceContext = createContext<Workspace | null>(null)
 /** Shares the signed-in role with client components deep in a page. */
 export function WorkspaceProvider({
   role,
-  facilityName,
+  facilityId,
   children,
 }: Workspace & { children: ReactNode }) {
   return (
-    <WorkspaceContext value={{ role, facilityName }}>
+    <WorkspaceContext value={{ role, facilityId }}>
       {children}
     </WorkspaceContext>
   )

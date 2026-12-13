@@ -1,6 +1,7 @@
 import { getAuthenticatedUser } from "@/lib/auth/current-user"
 import { isRole, type Role } from "@/lib/routes"
 import { createClient } from "@/lib/supabase/server"
+import { getSubscriptionDisplayStatus } from "@/lib/features/shared/subscriptions/detail-utils"
 
 export interface CurrentProfileData {
   id: string
@@ -50,10 +51,7 @@ type MemberMembershipRecord = {
     | { name: string | null }
     | { name: string | null }[]
     | null
-  gym_facilities:
-    | { name: string | null }
-    | { name: string | null }[]
-    | null
+  gym_facilities: { name: string | null } | { name: string | null }[] | null
 }
 
 function getSingleRelation<T>(relation: T | T[] | null) {
@@ -82,9 +80,7 @@ export async function getCurrentProfileData(): Promise<CurrentProfileData> {
     .maybeSingle()
 
   const profile = data as unknown as UserRecord | null
-  const role = isRole(profile?.role)
-    ? profile.role
-    : user.role
+  const role = isRole(profile?.role) ? profile.role : user.role
 
   return {
     id: user.id,
@@ -112,7 +108,7 @@ export async function getCurrentMemberMembershipData(): Promise<{
       "id,status,final_price,has_pt_snapshot,duration_days_snapshot,session_count_snapshot,starts_at,expires_at,membership_packages(name),gym_facilities(name)"
     )
     .eq("member_id", user.id)
-    .in("status", ["active", "pending_payment", "pending_pt_setup"])
+    .in("status", ["active", "expired", "pending_payment", "pending_pt_setup"])
     .order("created_at", { ascending: false })
 
   if (error) {
@@ -123,10 +119,17 @@ export async function getCurrentMemberMembershipData(): Promise<{
   }
 
   const subscriptions = (data ?? []) as unknown as MemberMembershipRecord[]
+  const activeSubscription = subscriptions.find(
+    (item) =>
+      getSubscriptionDisplayStatus(item.status, item.expires_at) === "active"
+  )
   const subscription =
-    subscriptions.find((item) => item.status === "active") ??
+    activeSubscription ??
     subscriptions.find((item) =>
       ["pending_payment", "pending_pt_setup"].includes(item.status)
+    ) ??
+    subscriptions.find(
+      (item) => item.status === "active" || item.status === "expired"
     ) ??
     null
 
@@ -134,15 +137,16 @@ export async function getCurrentMemberMembershipData(): Promise<{
     return { membership: null, error: null }
   }
 
-  const membershipPackage = getSingleRelation(
-    subscription.membership_packages
-  )
+  const membershipPackage = getSingleRelation(subscription.membership_packages)
   const facility = getSingleRelation(subscription.gym_facilities)
 
   return {
     membership: {
       id: subscription.id,
-      status: subscription.status,
+      status: getSubscriptionDisplayStatus(
+        subscription.status,
+        subscription.expires_at
+      ),
       plan: membershipPackage?.name?.trim() || "Membership",
       facility: facility?.name?.trim() || "Jim Fort",
       finalPrice: Number(subscription.final_price) || 0,

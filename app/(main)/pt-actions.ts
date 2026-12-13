@@ -47,6 +47,7 @@ export async function sendPtSessionFeedback(
     return { error: "Only PT users can send session feedback." }
   }
 
+  const sentAt = new Date().toISOString()
   const { error } = await supabase.from("pt_session_feedbacks").upsert(
     {
       session_id: sessionId,
@@ -55,6 +56,8 @@ export async function sendPtSessionFeedback(
       rating,
       next_steps: nextSteps || null,
       status: "sent",
+      sent_at: sentAt,
+      member_read_at: null,
     },
     { onConflict: "session_id" }
   )

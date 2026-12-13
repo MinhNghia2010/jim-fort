@@ -79,7 +79,7 @@ export async function OwnerFacilityPage() {
                     </dl>
                     <Button variant="outline" asChild className="w-fit">
                       <Link
-                        href={getFacilityHref(facility.name)}
+                        href={getFacilityHref(facility.id)}
                         aria-label={`View ${facility.name}`}
                       >
                         View facility

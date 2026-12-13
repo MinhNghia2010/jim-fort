@@ -29,6 +29,7 @@ import { formatSubscriptionMoney } from "@/lib/features/shared/subscriptions/det
 export type ManagerSubscriptionTableRow = {
   id: string
   status: string
+  expires_at: string | null
   final_price: number | string
   created_at: string
   users: { full_name: string | null } | null

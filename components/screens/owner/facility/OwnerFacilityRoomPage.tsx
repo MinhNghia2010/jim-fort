@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/card"
 
 interface OwnerFacilityRoomPageProps {
-  facilityName: string
+  facilityId: string
   roomId: string
   canAddEquipment?: boolean
 }
@@ -36,12 +36,12 @@ const roomStatusLabels: Record<RoomStatus, string> = {
 }
 
 export async function OwnerFacilityRoomPage({
-  facilityName,
+  facilityId,
   roomId,
   canAddEquipment = false,
 }: OwnerFacilityRoomPageProps) {
-  const data = await getRoomEquipmentPageData(facilityName, roomId)
-  const facilityBackHref = getFacilityHref(data.facility?.name ?? facilityName)
+  const data = await getRoomEquipmentPageData(facilityId, roomId)
+  const facilityBackHref = getFacilityHref(data.facility?.id ?? facilityId)
 
   if (!data.room && !data.errorMessage) {
     notFound()
@@ -89,13 +89,13 @@ export async function OwnerFacilityRoomPage({
       actions={
         <>
           <Button variant="outline" asChild>
-            <Link href={getRoomEquipmentHref(facility.name, room.id)}>
+            <Link href={getRoomEquipmentHref(facility.id, room.id)}>
               View equipment
             </Link>
           </Button>
           {canAddEquipment ? (
             <Button asChild>
-              <Link href={getCreateEquipmentHref(facility.name, room.id)}>
+              <Link href={getCreateEquipmentHref(facility.id, room.id)}>
                 <CirclePlus data-icon="inline-start" />
                 Add equipment
               </Link>
@@ -146,7 +146,7 @@ export async function OwnerFacilityRoomPage({
         <CardContent className="px-0">
           <OwnerRoomEquipmentTable
             equipments={data.equipments}
-            facilityName={facility.name}
+            facilityId={facility.id}
             roomId={room.id}
             canAddEquipment={canAddEquipment}
           />

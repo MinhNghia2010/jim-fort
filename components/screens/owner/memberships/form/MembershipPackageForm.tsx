@@ -4,7 +4,10 @@ import { useActionState, useMemo, useState } from "react"
 import Link from "next/link"
 import { Archive, CircleAlert, CirclePlus, Loader2, Save } from "lucide-react"
 
-import { deleteMembershipPackage } from "@/app/(main)/memberships/actions"
+import {
+  archiveMembershipPackage,
+  deleteMembershipPackage,
+} from "@/app/(main)/memberships/actions"
 import { DatePickerInput } from "@/components/DatePickerInput"
 import { DeleteConfirmationButton } from "@/components/DeleteConfirmationButton"
 import { PageShell } from "@/components/PageShell"
@@ -311,6 +314,7 @@ export function MembershipPackageForm({
         className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]"
       >
         <input type="hidden" name="id" value={packageId} />
+        <input type="hidden" name="packageId" value={packageId} />
         <input type="hidden" name="facilityId" value={facilityId} />
         <input type="hidden" name="planKind" value={planKind} />
         <input type="hidden" name="status" value={status} />
@@ -644,8 +648,7 @@ export function MembershipPackageForm({
                 {status !== "archived" ? (
                   <Button
                     type="submit"
-                    name="_intent"
-                    value="archive"
+                    formAction={archiveMembershipPackage}
                     variant="destructive"
                     disabled={pending}
                     formNoValidate

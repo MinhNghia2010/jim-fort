@@ -6,6 +6,7 @@ import { getOwnerMemberAccess } from "@/app/(main)/members/owner-member-access"
 import { getAuthenticatedUser } from "@/lib/auth/current-user"
 import { createClient } from "@/lib/supabase/server"
 import { getScheduleSessionStatus } from "@/lib/features/shared/schedule/utils"
+import { getSubscriptionDisplayStatus } from "@/lib/features/shared/subscriptions/detail-utils"
 
 interface MemberRecord {
   id: string
@@ -26,6 +27,8 @@ interface MembershipPackageOptionRecord {
   has_pt: boolean
   duration_days: number | null
   session_count: number | null
+  release_date: string | null
+  end_date: string | null
   facility: { name: string | null } | { name: string | null }[] | null
 }
 
@@ -152,6 +155,13 @@ export interface OwnerMemberEditData {
   phone: string | null
 }
 
+const saleDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "Asia/Ho_Chi_Minh",
+})
+
 function getSingleRelation<T>(relation: T | T[] | null) {
   if (Array.isArray(relation)) {
     return relation[0] ?? null
@@ -193,10 +203,17 @@ export async function getManagerCreateMemberPageData() {
   let allowedFacilityIds: string[] | null = null
 
   if (user.role === "manager") {
-    const { data: managerData } = await supabase
+    const { data: managerData, error: managerError } = await supabase
       .from("facility_managers")
       .select("facility_id")
       .eq("manager_id", user.id)
+
+    if (managerError) {
+      throw new Error(
+        `Unable to load manager facilities: ${managerError.message}`
+      )
+    }
+
     if (managerData && managerData.length > 0) {
       allowedFacilityIds = managerData.map((m) => m.facility_id)
     } else {
@@ -214,6 +231,10 @@ export async function getManagerCreateMemberPageData() {
     }
   }
 
+  if (allowedFacilityIds?.length === 0) {
+    return []
+  }
+
   const packagesQuery = supabase
     .from("membership_packages")
     .select(
@@ -224,6 +245,8 @@ export async function getManagerCreateMemberPageData() {
         has_pt,
         duration_days,
         session_count,
+        release_date,
+        end_date,
         facility_id,
         facility:gym_facilities!membership_packages_facility_id_fkey(name)
       `
@@ -246,17 +269,24 @@ export async function getManagerCreateMemberPageData() {
   }
 
   const packages = (data ?? []) as unknown as MembershipPackageOptionRecord[]
+  const today = saleDateFormatter.format(new Date())
 
-  return packages.map((packageRow): ManagerCreateMemberPlanOption => {
-    const facility = getSingleRelation(packageRow.facility)
-    const price = Number(packageRow.price) || 0
+  return packages
+    .filter(
+      (packageRow) =>
+        (!packageRow.release_date || packageRow.release_date <= today) &&
+        (!packageRow.end_date || packageRow.end_date >= today)
+    )
+    .map((packageRow): ManagerCreateMemberPlanOption => {
+      const facility = getSingleRelation(packageRow.facility)
+      const price = Number(packageRow.price) || 0
 
-    return {
-      id: packageRow.id,
-      label: `${packageRow.name} - $${price.toLocaleString("en-US")}`,
-      description: `${facility?.name?.trim() || "Facility"} · ${formatPlanTerm(packageRow)}`,
-    }
-  })
+      return {
+        id: packageRow.id,
+        label: `${packageRow.name} - $${price.toLocaleString("en-US")}`,
+        description: `${facility?.name?.trim() || "Facility"} · ${formatPlanTerm(packageRow)}`,
+      }
+    })
 }
 
 export async function getMembersPageData() {
@@ -294,6 +324,7 @@ export async function getMembersPageData() {
         id,
         member_id,
         status,
+        expires_at,
         created_at,
         facility_id,
         member:users!membership_subscriptions_member_id_fkey(
@@ -379,7 +410,10 @@ export async function getMembersPageData() {
       avatarUrl: member.avatar_url,
       plan: membershipPackage.name,
       joinedAt: subscription.created_at,
-      status: subscription.status,
+      status: getSubscriptionDisplayStatus(
+        subscription.status,
+        subscription.expires_at
+      ) as MemberStatus,
       sessions: sessionsCount,
       revenue,
     })

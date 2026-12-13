@@ -6,6 +6,7 @@ import {
 } from "@/components/screens/manager/subscriptions/ManagerSubscriptionsTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { createClient } from "@/lib/supabase/server"
+import { getSubscriptionDisplayStatus } from "@/lib/features/shared/subscriptions/detail-utils"
 
 function sortManagerSubscriptionRows(rows: ManagerSubscriptionTableRow[]) {
   return [...rows].sort(
@@ -20,12 +21,15 @@ export async function ManagerSubscriptionsPage() {
   const { data, error } = await supabase
     .from("membership_subscriptions")
     .select(
-      "id,status,final_price,created_at,users:member_id(full_name),membership_packages(name)"
+      "id,status,expires_at,final_price,created_at,users:member_id(full_name),membership_packages(name)"
     )
     .order("created_at", { ascending: false })
 
   const rows = sortManagerSubscriptionRows(
-    (data ?? []) as unknown as ManagerSubscriptionTableRow[]
+    ((data ?? []) as unknown as ManagerSubscriptionTableRow[]).map((row) => ({
+      ...row,
+      status: getSubscriptionDisplayStatus(row.status, row.expires_at),
+    }))
   )
   const activeCount = rows.filter((row) => row.status === "active").length
   const pendingPaymentCount = rows.filter(

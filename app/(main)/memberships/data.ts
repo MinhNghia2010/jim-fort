@@ -11,6 +11,7 @@ import type {
   MembershipStatus,
 } from "@/lib/features/owner/memberships/form/types"
 import { createClient } from "@/lib/supabase/server"
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
 
 type FacilityRow = {
   id: string
@@ -366,11 +367,15 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
       .select(
         "id, member_id, package_id, status, has_pt_snapshot, activated_at, starts_at, expires_at, cancelled_at, created_at"
       ),
-    supabase
-      .from("membership_payments")
-      .select("subscription_id, amount, paid_at")
-      .eq("status", "paid")
-      .not("paid_at", "is", null),
+    fetchAllPages(
+      supabase
+        .from("membership_payments")
+        .select("subscription_id, amount, paid_at")
+        .eq("status", "paid")
+        .not("paid_at", "is", null)
+        .order("paid_at", { ascending: true })
+        .order("id", { ascending: true })
+    ),
   ])
 
   const queryError = [
@@ -436,7 +441,10 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
       )
     }
 
-    if (subscription.status !== "active") {
+    if (
+      subscription.status !== "active" ||
+      !isSubscriptionActiveAt(subscription, now)
+    ) {
       continue
     }
 
@@ -759,13 +767,19 @@ export async function getMembershipPackageFormData(
     supabase.from("membership_package_rooms").select("package_id, room_id"),
     supabase
       .from("membership_subscriptions")
-      .select("id, member_id, package_id, status"),
-    supabase
-      .from("membership_payments")
-      .select("subscription_id, amount, paid_at")
-      .eq("status", "paid")
-      .gte("paid_at", monthStart.toISOString())
-      .lt("paid_at", nextMonthStart.toISOString()),
+      .select(
+        "id, member_id, package_id, status, activated_at, starts_at, expires_at, cancelled_at, created_at"
+      ),
+    fetchAllPages(
+      supabase
+        .from("membership_payments")
+        .select("subscription_id, amount, paid_at")
+        .eq("status", "paid")
+        .gte("paid_at", monthStart.toISOString())
+        .lt("paid_at", nextMonthStart.toISOString())
+        .order("paid_at", { ascending: true })
+        .order("id", { ascending: true })
+    ),
   ])
 
   const queryError = [
@@ -816,7 +830,10 @@ export async function getMembershipPackageFormData(
   for (const subscription of subscriptions) {
     packageIdBySubscription.set(subscription.id, subscription.package_id)
 
-    if (subscription.status !== "active") {
+    if (
+      subscription.status !== "active" ||
+      !isSubscriptionActiveAt(subscription, now)
+    ) {
       continue
     }
 

@@ -241,9 +241,9 @@ export async function createFacilityRoom(
     return { error: `Unable to create room: ${insertResult.error.message}` }
   }
 
-  const facilityHref = getFacilityHref(facilityResult.facility.name)
+  const facilityHref = getFacilityHref(facilityId)
   const roomHref = getRoomHref(
-    facilityResult.facility.name,
+    facilityId,
     insertResult.data.id
   )
 
@@ -397,12 +397,11 @@ export async function createRoomEquipment(
     }
   }
 
-  const facilityName = facilityResult.facility.name
-  const facilityHref = getFacilityHref(facilityName)
-  const roomHref = getRoomHref(facilityName, roomId)
-  const equipmentListHref = getRoomEquipmentHref(facilityName, roomId)
+  const facilityHref = getFacilityHref(facilityId)
+  const roomHref = getRoomHref(facilityId, roomId)
+  const equipmentListHref = getRoomEquipmentHref(facilityId, roomId)
   const equipmentHref = getEquipmentHref(
-    facilityName,
+    facilityId,
     roomId,
     insertResult.data.id
   )

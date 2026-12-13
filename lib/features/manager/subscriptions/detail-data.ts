@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
 
 import type {
   Relation,
@@ -137,13 +138,16 @@ export async function getManagerSubscriptionDetailData(subscriptionId: string) {
       )
       .eq("subscription_id", subscriptionId)
       .order("created_at", { ascending: false }),
-    supabase
-      .from("membership_payments")
-      .select(
-        "id,amount,method,status,paid_at,created_at,payer_name,payer_phone,cardholder_name,card_last_four,card_expiry"
-      )
-      .eq("subscription_id", subscriptionId)
-      .order("created_at", { ascending: false }),
+    fetchAllPages(
+      supabase
+        .from("membership_payments")
+        .select(
+          "id,amount,method,status,paid_at,created_at,payer_name,payer_phone,cardholder_name,card_last_four,card_expiry"
+        )
+        .eq("subscription_id", subscriptionId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+    ),
   ])
 
   return {

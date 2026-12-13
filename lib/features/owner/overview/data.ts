@@ -21,6 +21,7 @@ import {
   type RoomRecord,
   type SubscriptionRecord,
 } from "@/lib/owner-overview"
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
 import { createClient } from "@/lib/supabase/server"
 
 function getSingleRelation<T>(relation: T | T[] | null) {
@@ -114,7 +115,9 @@ function formatPeriodLabel(monthBuckets: readonly MonthBucket[]) {
     return ""
   }
 
-  const lastVisibleDay = new Date(lastBucket.end.getTime() - 24 * 60 * 60 * 1000)
+  const lastVisibleDay = new Date(
+    lastBucket.end.getTime() - 24 * 60 * 60 * 1000
+  )
 
   return `${dateFormatter.format(firstBucket.start)} - ${dateFormatter.format(
     lastVisibleDay
@@ -139,7 +142,11 @@ function getNewMembersByMonth(
 
     subscriptions.forEach((subscription) => {
       if (
-        isInRange(getSubscriptionStartDate(subscription), bucket.start, bucket.end)
+        isInRange(
+          getSubscriptionStartDate(subscription),
+          bucket.start,
+          bucket.end
+        )
       ) {
         memberIds.add(subscription.member_id)
       }
@@ -213,7 +220,10 @@ function buildFacilityDistribution(
       const roomName = roomNameById.get(roomId)
 
       if (roomName) {
-        roomAccessCounts.set(roomName, (roomAccessCounts.get(roomName) ?? 0) + 1)
+        roomAccessCounts.set(
+          roomName,
+          (roomAccessCounts.get(roomName) ?? 0) + 1
+        )
       }
     })
   })
@@ -277,18 +287,22 @@ async function getOverviewData() {
   const supabase = await createClient()
   const [
     equipmentResult,
-    paymentsResult,
+    paidPaymentsResult,
     subscriptionsResult,
     packagesResult,
     packageRoomsResult,
     roomsResult,
   ] = await Promise.all([
     supabase.from("gym_equipments").select("status, room:rooms(name)"),
-    supabase
-      .from("membership_payments")
-      .select("amount, paid_at")
-      .eq("status", "paid")
-      .not("paid_at", "is", null),
+    fetchAllPages(
+      supabase
+        .from("membership_payments")
+        .select("amount, paid_at")
+        .eq("status", "paid")
+        .not("paid_at", "is", null)
+        .order("paid_at", { ascending: true })
+        .order("id", { ascending: true })
+    ),
     supabase
       .from("membership_subscriptions")
       .select("id, member_id, package_id, status, activated_at, created_at"),
@@ -299,7 +313,7 @@ async function getOverviewData() {
 
   const errorMessages = [
     equipmentResult.error,
-    paymentsResult.error,
+    paidPaymentsResult.error,
     subscriptionsResult.error,
     packagesResult.error,
     packageRoomsResult.error,
@@ -307,12 +321,14 @@ async function getOverviewData() {
   ].flatMap((error) => (error ? [error.message] : []))
 
   if (errorMessages.length > 0) {
-    throw new Error(`Unable to load owner overview: ${errorMessages.join("; ")}`)
+    throw new Error(
+      `Unable to load owner overview: ${errorMessages.join("; ")}`
+    )
   }
 
   return {
     equipmentRows: (equipmentResult.data ?? []) as unknown as EquipmentRecord[],
-    paidPayments: (paymentsResult.data ?? []) as PaymentRecord[],
+    paidPayments: (paidPaymentsResult.data ?? []) as PaymentRecord[],
     subscriptions: (subscriptionsResult.data ?? []) as SubscriptionRecord[],
     membershipPackages: (packagesResult.data ??
       []) as MembershipPackageRecord[],
@@ -335,7 +351,10 @@ export async function getOwnerOverviewPageProps(): Promise<OwnerOverviewPageProp
   const firstMonth = monthBuckets[0]
   const lastMonth = monthBuckets[monthBuckets.length - 1]
   const previousMonth = monthBuckets[monthBuckets.length - 2]
-  const previousWindowStart = addUtcMonths(firstMonth.start, -monthBuckets.length)
+  const previousWindowStart = addUtcMonths(
+    firstMonth.start,
+    -monthBuckets.length
+  )
   const activeSubscriptions = subscriptions.filter(
     (subscription) => subscription.status === "active"
   )

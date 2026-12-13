@@ -32,7 +32,7 @@ async function cancelFuturePtSessions(
     .update({ status: "cancelled" })
     .in("subscription_id", subscriptionIds)
     .eq("member_id", memberId)
-    .in("status", ["scheduled", "missed"])
+    .in("status", ["scheduled", "rescheduled", "missed"])
     .gte("starts_at", cancelledAt)
 
   return error
@@ -129,6 +129,7 @@ export async function cancelMemberPlan(
   revalidatePath("/subscriptions")
   revalidatePath("/payments")
   revalidatePath("/overview")
+  revalidatePath("/schedule")
 
   return { message: `${member.full_name}'s plan was cancelled.` }
 }

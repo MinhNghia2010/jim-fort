@@ -1,5 +1,6 @@
 import { type EquipmentStatus } from "@/lib/owner-overview"
 import { createClient } from "@/lib/supabase/server"
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
 
 export type UserRelation = {
   full_name: string | null
@@ -81,10 +82,14 @@ export async function getManagerOverviewData() {
         "id, member_id, package_id, status, final_price, activated_at, created_at, users:member_id(full_name, phone), membership_packages(name)"
       )
       .order("created_at", { ascending: false }),
-    supabase
-      .from("membership_payments")
-      .select("amount, status, paid_at, created_at")
-      .eq("status", "paid"),
+    fetchAllPages(
+      supabase
+        .from("membership_payments")
+        .select("amount, status, paid_at, created_at")
+        .eq("status", "paid")
+        .order("paid_at", { ascending: true })
+        .order("id", { ascending: true })
+    ),
     supabase.from("gym_equipments").select("id, name, status"),
     supabase.from("staffs").select("id, status, role"),
     supabase.from("facility_pts").select("pt_id"),

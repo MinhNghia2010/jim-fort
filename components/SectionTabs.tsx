@@ -32,7 +32,7 @@ export function SectionTabs() {
   if (!workspace) return null
 
   const section = getNavSectionsForRole(workspace.role, {
-    facilityName: workspace.facilityName,
+    facilityId: workspace.facilityId,
   }).find(
     (candidate) =>
       candidate.items.length > 1 &&

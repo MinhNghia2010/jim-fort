@@ -15,6 +15,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
 import { createClient } from "@/lib/supabase/server"
 
 const currency = new Intl.NumberFormat("en-US", {
@@ -24,10 +25,13 @@ const currency = new Intl.NumberFormat("en-US", {
 
 export async function MemberPaymentsPage() {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("membership_payments")
-    .select("id,amount,method,status,paid_at,created_at,subscription_id")
-    .order("created_at", { ascending: false })
+  const { data, error } = await fetchAllPages(
+    supabase
+      .from("membership_payments")
+      .select("id,amount,method,status,paid_at,created_at,subscription_id")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+  )
 
   const payments = (data ?? []) as unknown as MemberPaymentTableRow[]
   const paidPayments = payments.filter((payment) => payment.status === "paid")

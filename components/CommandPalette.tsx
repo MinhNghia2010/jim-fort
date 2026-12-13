@@ -46,7 +46,7 @@ import { getNavItemsForRole, type Role } from "@/lib/nav-items"
 interface CommandPaletteProps {
   role: Role
   username: string
-  facilityName?: string
+  facilityId?: string
 }
 
 type IndexState = "idle" | "loading" | "ready" | "error"
@@ -117,7 +117,7 @@ function isApplePlatform() {
 export function CommandPalette({
   role,
   username,
-  facilityName,
+  facilityId,
 }: CommandPaletteProps) {
   const router = useRouter()
   const { resolvedTheme, setTheme } = useTheme()
@@ -131,7 +131,7 @@ export function CommandPalette({
     isApplePlatform,
     () => false
   )
-  const navItems = getNavItemsForRole(role, { facilityName })
+  const navItems = getNavItemsForRole(role, { facilityId })
   const hasQuery = query.trim().length > 0
 
   const loadIndex = useCallback(() => {

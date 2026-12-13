@@ -66,7 +66,7 @@ export interface OwnerRoomEquipmentRow {
 
 interface OwnerRoomEquipmentTableProps {
   equipments: readonly OwnerRoomEquipmentRow[]
-  facilityName?: string
+  facilityId?: string
   roomId?: string
   canAddEquipment?: boolean
 }
@@ -213,16 +213,16 @@ function sortEquipments(
 }
 
 function getEquipmentDetailHref(
-  facilityName: string,
+  facilityId: string,
   roomId: string,
   equipmentId: string
 ) {
-  return `/facility/${encodeURIComponent(facilityName)}/rooms/${roomId}/equipments/${equipmentId}`
+  return `/facility/${encodeURIComponent(facilityId)}/rooms/${roomId}/equipments/${equipmentId}`
 }
 
 export function OwnerRoomEquipmentTable({
   equipments,
-  facilityName,
+  facilityId,
   roomId,
   canAddEquipment = false,
 }: OwnerRoomEquipmentTableProps) {
@@ -282,7 +282,7 @@ export function OwnerRoomEquipmentTable({
     startIndex + TABLE_ROWS_PER_PAGE,
     sortedEquipments.length
   )
-  const canShowAction = Boolean(facilityName && roomId)
+  const canShowAction = Boolean(facilityId && roomId)
 
   function handleSearchChange(value: string) {
     setSearch(value)
@@ -467,7 +467,7 @@ export function OwnerRoomEquipmentTable({
                       actions={[
                         {
                           href: getEquipmentDetailHref(
-                            facilityName!,
+                            facilityId!,
                             roomId!,
                             equipment.id
                           ),
@@ -543,7 +543,7 @@ export function OwnerRoomEquipmentTable({
           viewed && canShowAction
             ? {
                 label: "Open details",
-                href: getEquipmentDetailHref(facilityName!, roomId!, viewed.id),
+                href: getEquipmentDetailHref(facilityId!, roomId!, viewed.id),
               }
             : undefined
         }
