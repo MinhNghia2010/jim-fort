@@ -1,0 +1,91 @@
+/* Settings panels animate independently so the tab track stays anchored. */
+.workspace-page > .rise-stagger > .settings-view {
+  animation: none;
+}
+.settings-view {
+  @apply grid min-w-0 gap-4;
+}
+.settings-view [hidden] {
+  display: none;
+}
+.settings-card {
+  @apply grid min-w-0 gap-[18px] rounded-card bg-[var(--glass)] px-4 py-5 shadow-card sm:px-[22px];
+}
+.settings-switch {
+  @apply relative grid w-fit max-w-full rounded-full bg-[var(--well)] p-[3px] text-[12.5px] font-semibold text-muted-foreground;
+}
+.settings-switch > span {
+  @apply pointer-events-none absolute top-[3px] left-[3px] h-8 rounded-full bg-[var(--glass-3)] shadow-[0_2px_8px_#00000012];
+  transition:
+    transform 420ms var(--ease-out-quart),
+    translate 420ms var(--ease-out-quart);
+}
+.settings-switch :is(button, label) {
+  @apply relative flex h-8 min-w-0 cursor-pointer items-center justify-center rounded-full px-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none has-focus-visible:ring-2 has-focus-visible:ring-ring;
+}
+.settings-switch label {
+  @apply w-14;
+}
+.settings-switch :is([data-state="active"], label:has(:checked)) {
+  @apply text-foreground;
+}
+.settings-fields {
+  @apply grid min-w-0 items-start gap-x-4 gap-y-3.5 sm:grid-cols-2;
+}
+.settings-fields label {
+  @apply grid min-w-0 gap-1.5 text-[12.5px] font-semibold text-muted-foreground;
+}
+.settings-fields input {
+  @apply rounded-[14px] bg-[var(--glass-2)] px-3.5 font-medium text-foreground read-only:cursor-default read-only:bg-[var(--surface-2)] read-only:text-muted-foreground;
+}
+.settings-row {
+  @apply flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between;
+}
+.settings-row:first-child {
+  @apply pb-4;
+}
+.settings-row + .settings-row {
+  @apply mt-4 border-t pt-4;
+}
+.settings-row h3 {
+  @apply text-sm font-semibold;
+}
+.settings-row p {
+  @apply mt-0.5 text-[12.5px] text-muted-foreground;
+}
+.settings-swatch {
+  box-shadow: inset 0 0 0 1px var(--border);
+  @apply flex cursor-pointer items-center gap-2.5 rounded-full bg-[var(--glass-2)] py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold text-muted-foreground transition-[box-shadow,color,background-color] hover:text-foreground has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring;
+}
+.settings-row p,
+.settings-fields label > span {
+  color: var(--faint);
+}
+.settings-swatch:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--foreground);
+}
+.settings-swatch > span {
+  box-shadow: inset 0 0 0 1px #00000014;
+  flex-shrink: 0;
+}
+@media (max-width: 380px) {
+  .settings-swatch {
+    gap: 6px;
+    padding-right: 8px;
+  }
+  .settings-swatch > span {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .settings-view > [role="tablist"] {
+    animation: rise-sm 600ms var(--ease-out-quart) backwards;
+  }
+  .settings-view [role="tabpanel"][data-state="active"] > * {
+    animation: panel-arrive 860ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  .settings-view [role="tabpanel"][data-state="active"] > :nth-child(2) {
+    animation-delay: 65ms;
+  }
+}
