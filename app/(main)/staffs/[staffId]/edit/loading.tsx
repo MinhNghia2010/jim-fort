@@ -1,5 +1,15 @@
-import { FormSkeleton } from "@/components/loading/PageSkeletons"
+import {
+  DirectoryFormSkeleton,
+  StaffFields,
+} from "@/components/loading/FormSkeleton"
 
 export default function Loading() {
-  return <FormSkeleton label="Loading staff member" />
+  return (
+    <DirectoryFormSkeleton
+      title="Edit Staff"
+      description="Review the selected staff profile in an edit-ready layout."
+    >
+      <StaffFields />
+    </DirectoryFormSkeleton>
+  )
 }

@@ -1,5 +1,14 @@
-import { FormSkeleton } from "@/components/loading/PageSkeletons"
+import { DirectoryFormSkeleton } from "@/components/loading/FormSkeleton"
+import { SkeletonField } from "@/components/loading/PageSkeletons"
 
 export default function Loading() {
-  return <FormSkeleton label="Loading member" />
+  return (
+    <DirectoryFormSkeleton
+      title="Edit Member"
+      description="Update the member profile and login metadata."
+    >
+      <SkeletonField />
+      <SkeletonField />
+    </DirectoryFormSkeleton>
+  )
 }

@@ -1,5 +1,11 @@
-import { FormSkeleton } from "@/components/loading/PageSkeletons"
+import { FormSkeleton } from "@/components/loading/FormSkeleton"
 
 export default function Loading() {
-  return <FormSkeleton label="Loading form" aside />
+  return (
+    <FormSkeleton
+      title="Create membership plan"
+      description="Build a package from real facility, room, and pricing data."
+      variant="create-plan"
+    />
+  )
 }

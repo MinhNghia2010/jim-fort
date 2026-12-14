@@ -13,7 +13,10 @@ interface SkeletonProps {
  */
 export function Skeleton({ className, children }: SkeletonProps) {
   return (
-    <div aria-hidden="true" className={cn("skeleton rounded-full", className)}>
+    <div
+      aria-hidden="true"
+      className={cn("skeleton max-w-full rounded-full", className)}
+    >
       {children}
     </div>
   )
@@ -29,7 +32,19 @@ export function SkeletonLine({
 }) {
   return (
     <div aria-hidden="true" className={cn("flex items-center", lineClassName)}>
-      <div className={cn("skeleton h-3 rounded-full", className)} />
+      <div className={cn("skeleton h-3 max-w-full rounded-full", className)} />
     </div>
+  )
+}
+
+/** Let known copy wrap naturally, including in narrow cards and page headings. */
+export function SkeletonText({ children }: { children: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="rounded-[0.35em] bg-current/[0.08] box-decoration-clone select-none"
+    >
+      <span className="invisible">{children}</span>
+    </span>
   )
 }

@@ -1,5 +1,11 @@
-import { FormSkeleton } from "@/components/loading/PageSkeletons"
+import { FormSkeleton } from "@/components/loading/FormSkeleton"
 
 export default function Loading() {
-  return <FormSkeleton label="Loading plan" aside />
+  return (
+    <FormSkeleton
+      title="Edit membership plan"
+      description="Update an existing package and preview the card before saving."
+      variant="edit-plan"
+    />
+  )
 }
