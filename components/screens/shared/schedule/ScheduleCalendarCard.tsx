@@ -1,4 +1,5 @@
 import Link from "@/components/WorkspaceLink"
+import { CalendarSlide } from "./CalendarSlide"
 import { ScheduleMonthControls } from "./ScheduleMonthControls"
 
 import { StatusBadge } from "@/components/StatusBadge"
@@ -84,11 +85,7 @@ export function ScheduleCalendarCard({
             role="table"
           >
             <ScheduleCalendarHeader />
-            <div
-              key={scheduleMonthParam(selectedMonth)}
-              className="calendar-days"
-              role="rowgroup"
-            >
+            <CalendarSlide month={scheduleMonthParam(selectedMonth)}>
               {calendarWeeks.map((week) => (
                 <div
                   key={week[0]?.key}
@@ -110,7 +107,7 @@ export function ScheduleCalendarCard({
                   ))}
                 </div>
               ))}
-            </div>
+            </CalendarSlide>
           </div>
         </div>
       </CardContent>

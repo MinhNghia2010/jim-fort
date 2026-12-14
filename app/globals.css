@@ -419,6 +419,25 @@ body:has(.workspace-mesh)::before {
     transform: translateY(8px);
   }
 }
+@keyframes calendar-slide {
+  from { transform: translateX(var(--calendar-offset)); }
+  to { transform: translateX(0); }
+}
+
+[data-calendar-slide] {
+  --calendar-offset: 100%;
+  animation: calendar-slide 280ms var(--ease-out-quart) both;
+}
+[data-calendar-slide="right"] {
+  --calendar-offset: -100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-calendar-slide] {
+    --calendar-offset: 0%;
+    animation-duration: 1ms;
+  }
+}
+
 /* Keep the snap targets fixed while the labels turn through the center. */
 @keyframes schedule-wheel-turn {
   from { transform: perspective(320px) rotateX(-62deg) scale(0.82); }
@@ -641,7 +660,6 @@ body:has([data-route-pending]) .route-progress {
   }
   [data-slot="tabs-content"][data-state="active"],
   .calendar-month-title,
-  .calendar-days,
   form [data-slot="alert"],
   [data-slot="empty"] > [data-slot="empty-header"] {
     animation: rise-sm 280ms var(--ease-out-quart) backwards;
