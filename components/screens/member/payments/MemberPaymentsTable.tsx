@@ -1,26 +1,5 @@
-"use client"
-
-import Link from "next/link"
-import { ReceiptText } from "lucide-react"
-
-import { StatusBadge } from "@/components/StatusBadge"
-import {
-  ALL_MONTHS_VALUE,
-  getTableMonthFilterOptions,
-  matchesTableMonthFilter,
-  TableMonthFilter,
-} from "@/components/TableMonthFilter"
-import { Button } from "@/components/ui/button"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
+import { RecordsTable } from "@/components/table/RecordsTable"
 import { formatSubscriptionLabel } from "@/lib/features/shared/subscriptions/detail-utils"
-import { useState } from "react"
-
 export type MemberPaymentTableRow = {
   id: string
   amount: number | string
@@ -53,86 +32,70 @@ function getPaymentDate(payment: MemberPaymentTableRow) {
 }
 
 export function MemberPaymentsTable({ payments }: MemberPaymentsTableProps) {
-  const [monthFilter, setMonthFilter] = useState(ALL_MONTHS_VALUE)
-  const monthFilterOptions = getTableMonthFilterOptions(
-    payments,
-    getPaymentDate,
-    appTimeZone
-  )
-  const filteredPayments = payments.filter((payment) =>
-    matchesTableMonthFilter(getPaymentDate(payment), monthFilter, appTimeZone)
-  )
-
+  const paid = payments.filter((p) => p.status === "paid")
+  const total = paid.reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
   return (
-    <>
-      <div className="flex flex-col gap-2 border-y px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <span
-          className="text-sm text-muted-foreground"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {filteredPayments.length}{" "}
-          {filteredPayments.length === 1 ? "payment" : "payments"}
-        </span>
-        <TableMonthFilter
-          value={monthFilter}
-          options={monthFilterOptions}
-          onValueChange={setMonthFilter}
-          label="Filter payments by month"
-        />
-      </div>
-      {filteredPayments.length ? (
-        <ul className="divide-y divide-border">
-          {filteredPayments.map((payment) => {
-            const amount = currency.format(Number(payment.amount) || 0)
-            const paymentDate = getPaymentDate(payment)
-            const formattedDate = date.format(new Date(paymentDate))
-
-            return (
-              <li
-                key={payment.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_6rem_auto] sm:gap-x-5"
-              >
-                <div className="flex min-w-0 flex-col gap-1">
-                  <p className="font-semibold tabular-nums">{amount}</p>
-                  <p className="text-xs wrap-break-word text-muted-foreground">
-                    {formatSubscriptionLabel(payment.method)} ·{" "}
-                    <time dateTime={paymentDate}>{formattedDate}</time>
-                  </p>
-                </div>
-                <div className="justify-self-end sm:justify-self-start">
-                  <StatusBadge status={payment.status} showDot />
-                </div>
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="col-span-full mt-1 w-fit sm:col-span-1 sm:mt-0"
-                >
-                  <Link
-                    href={`/payments/${payment.id}`}
-                    aria-label={`View payment of ${amount} on ${formattedDate}`}
-                  >
-                    View payment
-                  </Link>
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ReceiptText />
-            </EmptyMedia>
-            <EmptyTitle>No payments found</EmptyTitle>
-            <EmptyDescription>
-              Choose a different month to view payment records.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
-    </>
+    <RecordsTable
+      title="Payment history"
+      noun="payments"
+      initialSort="date_desc"
+      monthLabel="Filter payments by month"
+      columns={[
+        { key: "method", label: "Method" },
+        { key: "date", label: "Payment date" },
+        { key: "status", label: "Status" },
+        { key: "amount", label: "Amount", numeric: true },
+      ]}
+      extraFilters={[
+        { label: "Failed", value: "failed" },
+        { label: "Cancelled", value: "cancelled" },
+      ]}
+      summary={[
+        {
+          label: "Payments",
+          tag: "all",
+          caption: "All transactions",
+          action: "View all",
+        },
+        {
+          label: "Total paid",
+          tag: "paid",
+          value: currency.format(total),
+          caption: paid.length + " completed",
+          action: "View paid",
+        },
+        {
+          label: "Pending",
+          tag: "pending",
+          caption: "Awaiting payment",
+          action: "View pending",
+        },
+        {
+          label: "Refunded",
+          tag: "refunded",
+          caption: "Returned payments",
+          action: "View refunds",
+        },
+      ]}
+      rows={payments.map((p) => {
+        const when = getPaymentDate(p)
+        const amount = Number(p.amount) || 0
+        return {
+          id: p.id,
+          href: "/payments/" + p.id,
+          date: when,
+          tags: [p.status],
+          fields: {
+            method: { text: formatSubscriptionLabel(p.method) },
+            date: { text: date.format(new Date(when)), sort: Date.parse(when) },
+            status: {
+              text: formatSubscriptionLabel(p.status),
+              status: p.status,
+            },
+            amount: { text: currency.format(amount), sort: amount },
+          },
+        }
+      })}
+    />
   )
 }

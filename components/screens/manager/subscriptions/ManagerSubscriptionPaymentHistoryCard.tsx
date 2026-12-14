@@ -1,3 +1,11 @@
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table"
 import { StatusBadge } from "@/components/StatusBadge"
 import {
   Card,
@@ -36,42 +44,55 @@ export function ManagerSubscriptionPaymentHistoryCard({
       </CardHeader>
       <CardContent className="px-0">
         {payments.length ? (
-          <ul role="list" className="divide-y">
-            {payments.map((payment) => {
-              const date = payment.paid_at ?? payment.created_at
-
-              return (
-                <li
-                  key={payment.id}
-                  className="grid min-w-0 gap-2 px-4 py-4 sm:px-6"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold tabular-nums">
-                      {formatSubscriptionMoney(payment.amount)}
-                    </p>
-                    <StatusBadge status={payment.status} showDot />
-                  </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                    <p>{formatSubscriptionLabel(payment.method)}</p>
-                    <time dateTime={date}>{formatSubscriptionDate(date)}</time>
-                  </div>
-                  <p className="text-sm wrap-anywhere text-muted-foreground">
-                    {payment.payer_name ??
-                      payment.cardholder_name ??
-                      "No payer name"}
-                    {payment.payer_phone ? ` · ${payment.payer_phone}` : ""}
-                    {payment.card_last_four
-                      ? ` · Card ending ${payment.card_last_four}${
-                          payment.card_expiry
-                            ? `, expires ${payment.card_expiry}`
-                            : ""
-                        }`
-                      : ""}
-                  </p>
-                </li>
-              )
-            })}
-          </ul>
+          <Table aria-label="Payment history" className="table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Payment</TableHead>
+                <TableHead className="w-[38%]">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {payments.map((payment) => {
+                const date = payment.paid_at ?? payment.created_at
+                return (
+                  <TableRow key={payment.id}>
+                    <TableCell className="wrap-anywhere whitespace-normal">
+                      <p className="font-semibold">
+                        {formatSubscriptionMoney(payment.amount)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatSubscriptionLabel(payment.method)} ·{" "}
+                        <time dateTime={date}>
+                          {formatSubscriptionDate(date)}
+                        </time>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {" "}
+                        {payment.payer_name ??
+                          payment.cardholder_name ??
+                          "No payer name"}
+                        {payment.payer_phone ? ` · ${payment.payer_phone}` : ""}
+                        {payment.card_last_four
+                          ? ` · Card ending ${payment.card_last_four}${
+                              payment.card_expiry
+                                ? `, expires ${payment.card_expiry}`
+                                : ""
+                            }`
+                          : ""}
+                      </p>
+                    </TableCell>
+                    <TableCell className="whitespace-normal">
+                      <StatusBadge
+                        className="whitespace-normal"
+                        status={payment.status}
+                        showDot
+                      />
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
         ) : (
           <p className="px-4 py-4 text-sm text-muted-foreground sm:px-6">
             No payment attempts have been recorded.

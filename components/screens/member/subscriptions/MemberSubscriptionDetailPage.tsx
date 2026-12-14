@@ -47,7 +47,7 @@ export async function MemberSubscriptionDetailPage({ subscriptionId }: Props) {
       description={
         subscription?.gym_facilities?.name ?? "Review your membership plan."
       }
-      backHref="/subscriptions"
+      parents={[{ label: "Subscriptions", href: "/subscriptions" }]}
     >
       {error ? (
         <Alert variant="destructive">

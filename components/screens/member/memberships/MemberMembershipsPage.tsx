@@ -1,12 +1,10 @@
-import Link from "next/link"
-import { Building2, Dumbbell, PackageCheck } from "lucide-react"
+import { Building2, PackageCheck } from "lucide-react"
 
 import { createMemberSubscription } from "@/app/(main)/member-actions"
 import { PageShell } from "@/components/PageShell"
-import { StatusBadge } from "@/components/StatusBadge"
 import { MemberActionForm } from "@/components/screens/member/MemberActionForm"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
+import { PersonalTrainingGuide } from "./PersonalTrainingGuide"
 import {
   Card,
   CardContent,
@@ -93,16 +91,9 @@ function MemberPlanCard({
   return (
     <Card className={cn("min-w-0 gap-4", isActive && "ring-primary/30")}>
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p className="text-xs font-medium text-muted-foreground">
-            {plan.has_pt ? "Personal training" : "Gym access"}
-          </p>
-          {isActive ? (
-            <StatusBadge status="active" showDot>
-              Active plan
-            </StatusBadge>
-          ) : null}
-        </div>
+        <p className="text-xs font-medium text-muted-foreground">
+          {plan.has_pt ? "Personal training" : "Gym access"}
+        </p>
         <h3 className="font-heading text-lg leading-snug font-semibold wrap-break-word">
           {plan.name}
         </h3>
@@ -233,6 +224,7 @@ export async function MemberMembershipsPage() {
     map.set(facilityName, facilityPackages)
     return map
   }, new Map<string, PackageRow[]>())
+  const hasTraining = packages.some((plan) => plan.has_pt)
   const error =
     memberSubscriptionsResult.error ??
     packagesResult.error ??
@@ -251,17 +243,23 @@ export async function MemberMembershipsPage() {
       ) : null}
 
       {packages.length ? (
-        <div className="flex flex-col gap-7">
+        <div className="workspace-sections flex flex-col gap-7">
           {Array.from(packagesByFacility.entries()).map(
-            ([facilityName, facilityPackages]) => (
-              <section key={facilityName} className="flex flex-col gap-3">
-                <h2 className="flex items-center gap-2 font-heading text-xl font-semibold tracking-tight wrap-break-word">
-                  <Building2
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                  {facilityName}
-                </h2>
+            ([facilityName, facilityPackages], index) => (
+              <section
+                key={facilityName}
+                className="workspace-sections flex flex-col gap-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="flex min-w-0 items-center gap-2 font-heading text-xl font-semibold tracking-tight wrap-break-word">
+                    <Building2
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
+                    {facilityName}
+                  </h2>
+                  {index === 0 && hasTraining && <PersonalTrainingGuide />}
+                </div>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {facilityPackages.map((plan) => (
                     <MemberPlanCard
@@ -290,20 +288,6 @@ export async function MemberMembershipsPage() {
           </EmptyHeader>
         </Empty>
       )}
-
-      {packages.some((plan) => plan.has_pt) ? (
-        <Alert>
-          <Dumbbell aria-hidden="true" />
-          <AlertTitle>How personal training starts</AlertTitle>
-          <AlertDescription>
-            Set your preferences, accept your trainer, then pay from
-            Subscriptions.
-            <Button asChild variant="link" className="h-auto w-fit p-0">
-              <Link href="/subscriptions">View subscriptions</Link>
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : null}
     </PageShell>
   )
 }

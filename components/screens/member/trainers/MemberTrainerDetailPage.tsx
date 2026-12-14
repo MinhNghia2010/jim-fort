@@ -96,7 +96,7 @@ export async function MemberTrainerDetailPage({
 
   return (
     <PageShell
-      backHref="/trainers"
+      parents={[{ label: "Trainers", href: "/trainers" }]}
       title={trainer?.users?.full_name ?? "Trainer"}
       description={trainer?.gym_facilities?.name ?? "Personal trainer"}
       actions={

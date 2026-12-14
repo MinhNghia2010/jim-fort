@@ -1,12 +1,9 @@
-import Link from "next/link"
 import { SearchX } from "lucide-react"
 
 import { PageShell } from "@/components/PageShell"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -23,8 +20,7 @@ export function ManagerSubscriptionNotFound({
 }: ManagerSubscriptionNotFoundProps) {
   return (
     <PageShell
-      backHref="/subscriptions"
-      backLabel="Subscriptions"
+      parents={[{ label: "Subscriptions", href: "/subscriptions" }]}
       title="Subscription not found"
       description="Return to the directory to find a subscription."
     >
@@ -47,11 +43,6 @@ export function ManagerSubscriptionNotFound({
             </span>
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button asChild variant="outline">
-            <Link href="/subscriptions">Return to subscriptions</Link>
-          </Button>
-        </CardContent>
       </Card>
     </PageShell>
   )
