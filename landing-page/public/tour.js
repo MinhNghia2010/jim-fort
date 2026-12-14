@@ -198,20 +198,65 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const sections = new IntersectionObserver((entries) => {
-  for (const { target, isIntersecting } of entries) {
-    if (!isIntersecting) continue;
-    sections.unobserve(target);
-    if (reduced.matches) continue;
-    const items = target.querySelectorAll("article, details");
+function animateSection(section) {
+  if (section.matches(".showcase")) {
+    const items = section.querySelectorAll(":scope > h2, :scope > p, article");
     stagger(items, 65);
-    items.forEach((item) => item.classList.add("arrive"));
-    revealTitle(target.querySelector("h2"));
+    items.forEach((item) => item.classList.add("feature-visible"));
+    return;
   }
-});
-document
-  .querySelectorAll("section.wrap:not(.showcase), .closing")
-  .forEach((section) => sections.observe(section));
+
+  const closing = section.matches("footer");
+  const items = section.querySelectorAll(
+    closing ? ".footer-actions, .wordmark, .footer-links > div, .footer-base" : "details",
+  );
+  revealTitle(section.querySelector("h2"));
+  stagger(items, closing ? 75 : 65, closing ? 120 : 0);
+  items.forEach((item) => item.classList.add("arrive"));
+}
+
+if (!reduced.matches) {
+  const waiting = new Map();
+  function reveal(section, animate) {
+    waiting.delete(section);
+    section.removeEventListener("focusin", onFocus);
+    section.classList.remove("section-waiting");
+    if (animate) animateSection(section);
+    if (!waiting.size) {
+      window.removeEventListener("scroll", checkSections);
+      window.removeEventListener("resize", checkSections);
+      reduced.removeEventListener("change", checkSections);
+    }
+  }
+
+  function onFocus(event) {
+    reveal(event.currentTarget, false);
+  }
+
+  function checkSections() {
+    // Tall screens can reach the end before the last heading crosses halfway.
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    const ready = [];
+    for (const [section, anchor] of waiting) {
+      const fromBottom = section.matches(".showcase") ? 0.3 : 0.5;
+      const trigger = window.innerHeight * (1 - fromBottom);
+      if (reduced.matches || atEnd || anchor.getBoundingClientRect().top <= trigger) {
+        ready.push(section);
+      }
+    }
+    ready.forEach((section) => reveal(section, !reduced.matches));
+  }
+
+  document.querySelectorAll("section.wrap, footer").forEach((section) => {
+    waiting.set(section, section.querySelector("h2") ?? section);
+    section.classList.add("section-waiting");
+    section.addEventListener("focusin", onFocus);
+  });
+  window.addEventListener("scroll", checkSections, { passive: true });
+  window.addEventListener("resize", checkSections);
+  reduced.addEventListener("change", checkSections);
+  checkSections();
+}
 
 // Avoid booting five extra app frames during the initial page load.
 const previews = new IntersectionObserver(
@@ -227,31 +272,6 @@ const previews = new IntersectionObserver(
 document
   .querySelectorAll("iframe[data-src]")
   .forEach((frame) => previews.observe(frame));
-
-// Reveal each feature when it enters view, including cards stacked on phones.
-if (!reduced.matches) {
-  const features = new IntersectionObserver(
-    (entries) => {
-      const visible = [];
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        features.unobserve(target);
-        visible.push(target);
-      }
-      stagger(visible, 65);
-      for (const item of visible) {
-        item.classList.replace("feature-waiting", "feature-visible");
-      }
-    },
-    { rootMargin: "0px 0px -12% 0px" },
-  );
-  document
-    .querySelectorAll(".showcase > h2, .showcase > p, .showcase article")
-    .forEach((item) => {
-      item.classList.add("feature-waiting");
-      features.observe(item);
-    });
-}
 
 // Search the same workspaces used by the guided tour.
 const search = select("#page-search");

@@ -54,9 +54,22 @@
         .spot #root {
           padding: 0 4%;
         }
-        .spot .size-32 {
-          width: 84px;
-          height: 84px;
+      }
+      .spot [data-slot="card"]:has(.chart-center) {
+        background: var(--card);
+      }
+      @media (max-width: 400px) {
+        .spot [data-slot="card-content"] > div:has(.chart-center) {
+          flex-direction: column-reverse;
+          align-items: stretch;
+          gap: 8px;
+        }
+        .spot [data-slot="card-content"] > div:has(.chart-center) > div {
+          flex: none;
+          gap: 6px;
+        }
+        .spot .size-32:has(.chart-center) {
+          align-self: center;
         }
       }
     </style>
