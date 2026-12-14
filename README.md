@@ -13,14 +13,7 @@ Both Vercel projects use this repository and deploy from `main`.
 
 Edit [the landing page](landing-page/public/index.html), its [styles](landing-page/public/style.css) and [tour](landing-page/public/tour.js) directly. The [sample workspace](landing-page/demo.tsx) imports app components and uses fictional data. Keep access to files outside the marketing root enabled in Vercel so it can build from the shared source.
 
-To preview the landing page locally, run these commands from the repository root after installing dependencies.
-
-```sh
-npm run build:landing
-python3 -m http.server 4173 --bind 127.0.0.1 --directory landing-page/public
-```
-
-Rebuild after changing the demo or the shared components. The build generates `demo.js` and `demo.css` in `landing-page/public`.
+The landing page server builds the demo on startup. Refresh the browser after editing HTML, CSS or tour.js. Run `npm run build:landing` again after editing the demo or shared app components.
 
 ## What The App Does
 
@@ -63,18 +56,21 @@ SUPABASE_SERVICE_ROLE_KEY=...
 
 `SUPABASE_SERVICE_ROLE_KEY` must stay server-only. It is used by backend server actions for privileged operations such as account cleanup, subscription updates, and owner-managed deletes.
 
-Run the development server:
+Start both development servers from the repository root.
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open [the app](http://localhost:3000) or [the landing page](http://localhost:4173). Press Ctrl+C once to stop both servers.
 
 ## Scripts
 
 ```bash
-npm run dev        # Start the local Next.js dev server
+npm run dev           # Start both sites
+npm run dev:app       # Start only the Next.js app
+npm run dev:landing   # Start only the landing page
+npm run build:landing # Regenerate demo.js and demo.css
 npm run lint       # Run ESLint
 npm run typecheck  # Run TypeScript checks
 npm run build      # Create a production build
