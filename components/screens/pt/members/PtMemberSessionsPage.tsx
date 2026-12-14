@@ -1,12 +1,9 @@
-import Link from "next/link"
-import { CalendarDays, ChevronRight } from "lucide-react"
-
-import { MetricStrip } from "@/components/MetricStrip"
+import { RecordsTable } from "@/components/table/RecordsTable"
+import { formatSubscriptionLabel } from "@/lib/features/shared/subscriptions/detail-utils"
+import { CalendarDays } from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
 import { PageShell } from "@/components/PageShell"
-import { StatusBadge } from "@/components/StatusBadge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -65,23 +62,13 @@ export async function PtMemberSessionsPage({ memberId }: Props) {
   )
   const memberName = sessions[0]?.users?.full_name
   const now = new Date()
-  const upcomingCount = sessions.filter((session) =>
-    isUpcomingScheduleSession(session, now)
-  ).length
-  const completedCount = sessions.filter(
-    (session) => getScheduleSessionStatus(session, now) === "completed"
-  ).length
-  const feedbackCount = sessions.filter((session) =>
-    feedbackBySession.has(session.id)
-  ).length
   const error = sessionResult.error ?? feedbackResult.error
 
   return (
     <PageShell
       title={memberName ?? "Client sessions"}
       description="Training appointments and feedback for this client."
-      backHref="/members"
-      backLabel="Back to clients"
+      parents={[{ label: "My clients", href: "/members" }]}
     >
       {error ? (
         <Alert variant="destructive">
@@ -91,91 +78,76 @@ export async function PtMemberSessionsPage({ memberId }: Props) {
       ) : null}
 
       {sessions.length ? (
-        <>
-          <MetricStrip
-            label="Client session summary"
-            items={[
-              { label: "Total sessions", value: sessions.length },
-              { label: "Upcoming", value: upcomingCount },
-              { label: "Completed", value: completedCount },
-              { label: "Feedback sent", value: feedbackCount },
-            ]}
-          />
-
-          <Card className="gap-0 py-0">
-            <CardHeader className="border-b py-4 sm:px-5">
-              <CardTitle>
-                <h2>Training sessions</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-0">
-              <ul role="list" className="divide-y">
-                {sessions.map((session) => {
-                  const feedback = feedbackBySession.get(session.id)
-
-                  return (
-                    <li
-                      key={session.id}
-                      className="grid items-center gap-x-5 gap-y-3 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"
-                    >
-                      <div className="min-w-0">
-                        <h3 className="font-semibold">
-                          Session {session.session_number}
-                        </h3>
-                        <p className="mt-0.5 text-muted-foreground">
-                          {date.formatRange(
-                            new Date(session.starts_at),
-                            new Date(session.ends_at)
-                          )}
-                        </p>
-                      </div>
-
-                      <dl className="flex flex-wrap gap-x-5 gap-y-3 lg:col-start-1 xl:col-start-auto">
-                        <div>
-                          <dt className="text-xs text-muted-foreground">
-                            Status
-                          </dt>
-                          <dd className="mt-1">
-                            <StatusBadge
-                              status={getScheduleSessionStatus(session, now)}
-                              showDot
-                            />
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-muted-foreground">
-                            Feedback
-                          </dt>
-                          <dd className="mt-1">
-                            <StatusBadge
-                              status={feedback?.status ?? "not sent"}
-                              showDot
-                            />
-                          </dd>
-                        </div>
-                      </dl>
-
-                      <Button
-                        asChild
-                        size="lg"
-                        variant="outline"
-                        className="justify-self-start lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-auto xl:row-auto"
-                      >
-                        <Link
-                          href={`/schedule/sessions/${session.id}`}
-                          aria-label={`View session ${session.session_number}`}
-                        >
-                          View session
-                          <ChevronRight data-icon="inline-end" />
-                        </Link>
-                      </Button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </CardContent>
-          </Card>
-        </>
+        <RecordsTable
+          title="Training sessions"
+          noun="sessions"
+          initialSort="date_asc"
+          monthLabel="Filter sessions by month"
+          columns={[
+            { key: "session", label: "Session" },
+            { key: "date", label: "Schedule" },
+            { key: "status", label: "Status" },
+            { key: "feedback", label: "Feedback" },
+          ]}
+          summary={[
+            {
+              label: "Total sessions",
+              tag: "all",
+              caption: "All appointments",
+              action: "View all",
+            },
+            {
+              label: "Upcoming",
+              tag: "upcoming",
+              caption: "Future appointments",
+              action: "View upcoming",
+            },
+            {
+              label: "Completed",
+              tag: "completed",
+              caption: "Finished sessions",
+              action: "View completed",
+            },
+            {
+              label: "Feedback sent",
+              tag: "feedback",
+              caption: "Sessions with feedback",
+              action: "View feedback",
+            },
+          ]}
+          rows={sessions.map((s) => {
+            const status = getScheduleSessionStatus(s, now)
+            const feedback = feedbackBySession.get(s.id)
+            return {
+              id: s.id,
+              href: "/schedule/sessions/" + s.id,
+              date: s.starts_at,
+              tags: [
+                status,
+                isUpcomingScheduleSession(s, now) ? "upcoming" : "",
+                feedback ? "feedback" : "",
+              ],
+              fields: {
+                session: {
+                  text: "Session " + s.session_number,
+                  sort: s.session_number,
+                },
+                date: {
+                  text: date.formatRange(
+                    new Date(s.starts_at),
+                    new Date(s.ends_at)
+                  ),
+                  sort: Date.parse(s.starts_at),
+                },
+                status: { text: formatSubscriptionLabel(status), status },
+                feedback: {
+                  text: formatSubscriptionLabel(feedback?.status ?? "not sent"),
+                  status: feedback?.status ?? "not sent",
+                },
+              },
+            }
+          })}
+        />
       ) : !error ? (
         <Card>
           <CardContent>

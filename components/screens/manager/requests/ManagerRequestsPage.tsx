@@ -1,4 +1,4 @@
-import { MetricStrip } from "@/components/MetricStrip"
+import { ActiveCount } from "@/components/screens/owner/Catalog"
 import { PageShell } from "@/components/PageShell"
 import {
   ManagerRequestsTable,
@@ -18,13 +18,12 @@ export async function ManagerRequestsPage() {
     .order("created_at", { ascending: false })
 
   const requests = (data ?? []) as unknown as ManagerRequestTableRow[]
-  const pendingPtSetup = requests.filter(
-    (request) => request.status === "pending_pt_setup"
-  ).length
-
   return (
     <PageShell
       title="Requests"
+      actions={
+        !error && <ActiveCount label="pending" count={requests.length} />
+      }
       description="Review subscriptions waiting for payment or a trainer assignment."
     >
       {error ? (
@@ -33,19 +32,7 @@ export async function ManagerRequestsPage() {
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       ) : (
-        <>
-          <MetricStrip
-            label="Pending requests by type"
-            items={[
-              { label: "Awaiting PT setup", value: pendingPtSetup },
-              {
-                label: "Awaiting payment",
-                value: requests.length - pendingPtSetup,
-              },
-            ]}
-          />
-          <ManagerRequestsTable requests={requests} />
-        </>
+        <ManagerRequestsTable requests={requests} />
       )}
     </PageShell>
   )

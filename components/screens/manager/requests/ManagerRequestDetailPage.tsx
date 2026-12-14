@@ -85,8 +85,7 @@ export async function ManagerRequestDetailPage({ requestId }: Props) {
           ? `${memberName} · ${planName}`
           : "Review the member's subscription request."
       }
-      backHref="/request"
-      backLabel="Requests"
+      parents={[{ label: "Requests", href: "/request" }]}
     >
       {error ? (
         <Alert variant="destructive">

@@ -1,3 +1,4 @@
+import { FormPanel } from "@/components/EditorPanel"
 import {
   schedulePtMakeupSession,
   sendPtSessionFeedback,
@@ -83,29 +84,40 @@ function MakeupSessionCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <PtActionForm
-          action={schedulePtMakeupSession}
-          submitLabel="Schedule make-up"
-          pendingLabel="Scheduling"
+        <FormPanel
+          mode="add"
+          title="Schedule a make-up session"
+          trigger="Add make-up session"
         >
-          <input type="hidden" name="sessionId" value={sessionId} />
-          <FieldGroup className="grid sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="makeup-date">Date</FieldLabel>
-              <DatePickerField
-                id="makeup-date"
-                name="makeupDate"
-                defaultValue={earliestDate}
-                min={earliestDate}
-                required
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="makeup-time">Start time</FieldLabel>
-              <Input id="makeup-time" name="makeupTime" type="time" required />
-            </Field>
-          </FieldGroup>
-        </PtActionForm>
+          <PtActionForm
+            action={schedulePtMakeupSession}
+            submitLabel="Schedule make-up"
+            pendingLabel="Scheduling"
+          >
+            <input type="hidden" name="sessionId" value={sessionId} />
+            <FieldGroup className="grid sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="makeup-date">Date</FieldLabel>
+                <DatePickerField
+                  id="makeup-date"
+                  name="makeupDate"
+                  defaultValue={earliestDate}
+                  min={earliestDate}
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="makeup-time">Start time</FieldLabel>
+                <Input
+                  id="makeup-time"
+                  name="makeupTime"
+                  type="time"
+                  required
+                />
+              </Field>
+            </FieldGroup>
+          </PtActionForm>
+        </FormPanel>
       </CardContent>
     </Card>
   )
@@ -162,8 +174,7 @@ export async function PtScheduleSessionPage({ sessionId }: Props) {
     <PageShell
       title={session ? `Session ${session.session_number}` : "Session details"}
       description="Review the appointment and share feedback with the member."
-      backHref="/schedule"
-      backLabel="Back to schedule"
+      parents={[{ label: "Schedule", href: "/schedule" }]}
     >
       {error ? (
         <Alert variant="destructive">
@@ -248,55 +259,63 @@ export async function PtScheduleSessionPage({ sessionId }: Props) {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <PtActionForm
-                  action={sendPtSessionFeedback}
-                  submitLabel={feedback ? "Update feedback" : "Send feedback"}
-                  pendingLabel="Saving feedback"
-                  successMessage="Feedback saved"
+                <FormPanel
+                  mode={feedback ? "edit" : "add"}
+                  title={
+                    feedback ? "Edit session feedback" : "Add session feedback"
+                  }
+                  trigger={feedback ? "Edit feedback" : "Add feedback"}
                 >
-                  <input type="hidden" name="sessionId" value={session.id} />
-                  <FieldGroup>
-                    <Field>
-                      <FieldLabel htmlFor="rating">
-                        Rating (optional)
-                      </FieldLabel>
-                      <Input
-                        id="rating"
-                        name="rating"
-                        type="number"
-                        min="1"
-                        max="5"
-                        aria-describedby="rating-description"
-                        className="max-w-24"
-                        defaultValue={feedback?.rating ?? ""}
-                      />
-                      <FieldDescription id="rating-description">
-                        Rate the session from 1 to 5.
-                      </FieldDescription>
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="feedback">Feedback</FieldLabel>
-                      <Textarea
-                        id="feedback"
-                        name="feedback"
-                        defaultValue={feedback?.feedback ?? ""}
-                        rows={4}
-                        required
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="nextSteps">
-                        Next steps (optional)
-                      </FieldLabel>
-                      <Textarea
-                        id="nextSteps"
-                        name="nextSteps"
-                        defaultValue={feedback?.next_steps ?? ""}
-                        rows={3}
-                      />
-                    </Field>
-                  </FieldGroup>
-                </PtActionForm>
+                  <PtActionForm
+                    action={sendPtSessionFeedback}
+                    submitLabel={feedback ? "Update feedback" : "Send feedback"}
+                    pendingLabel="Saving feedback"
+                    successMessage="Feedback saved"
+                  >
+                    <input type="hidden" name="sessionId" value={session.id} />
+                    <FieldGroup>
+                      <Field>
+                        <FieldLabel htmlFor="rating">
+                          Rating (optional)
+                        </FieldLabel>
+                        <Input
+                          id="rating"
+                          name="rating"
+                          type="number"
+                          min="1"
+                          max="5"
+                          aria-describedby="rating-description"
+                          className="max-w-24"
+                          defaultValue={feedback?.rating ?? ""}
+                        />
+                        <FieldDescription id="rating-description">
+                          Rate the session from 1 to 5.
+                        </FieldDescription>
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="feedback">Feedback</FieldLabel>
+                        <Textarea
+                          id="feedback"
+                          name="feedback"
+                          defaultValue={feedback?.feedback ?? ""}
+                          rows={4}
+                          required
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="nextSteps">
+                          Next steps (optional)
+                        </FieldLabel>
+                        <Textarea
+                          id="nextSteps"
+                          name="nextSteps"
+                          defaultValue={feedback?.next_steps ?? ""}
+                          rows={3}
+                        />
+                      </Field>
+                    </FieldGroup>
+                  </PtActionForm>
+                </FormPanel>
               </CardContent>
             </Card>
           )}

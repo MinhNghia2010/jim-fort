@@ -70,6 +70,7 @@ try {
         width
       )
     const button = (name) => page.getByRole("button", { name, exact: true })
+    await button("Add workout").click()
     await page.getByText("Build strength", { exact: true }).first().click()
     await page.getByText("Full gym", { exact: true }).first().click()
     await checkWidth()
@@ -86,6 +87,11 @@ try {
     await render()
     await page.getByText("Saved to your schedule").waitFor()
     await page.getByText(/Edited/).waitFor()
+    await button("Edit answers").click()
+    await page.getByRole("dialog", { name: "Edit answers" }).waitFor()
+    await button("Cancel").click()
+    await page.getByRole("dialog").waitFor({ state: "detached" })
+    await page.getByText("Saved to your schedule").waitFor()
     await checkWidth()
     console.log(
       "PASS questionnaire, local model, swap, simulated save/reload and responsive width",

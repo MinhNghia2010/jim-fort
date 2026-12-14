@@ -1,5 +1,5 @@
 import Link from "@/components/WorkspaceLink"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ScheduleMonthControls } from "./ScheduleMonthControls"
 
 import { StatusBadge } from "@/components/StatusBadge"
 import { Badge } from "@/components/ui/badge"
@@ -60,26 +60,21 @@ export function ScheduleCalendarCard({
     <Card>
       <CardHeader className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <CardTitle>{scheduleMonthTitle.format(selectedMonth)}</CardTitle>
+          <CardTitle aria-live="polite">
+            <span
+              key={scheduleMonthParam(selectedMonth)}
+              className="calendar-month-title block"
+            >
+              {scheduleMonthTitle.format(selectedMonth)}
+            </span>
+          </CardTitle>
           <CardDescription>{description}</CardDescription>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/schedule?month=${scheduleMonthParam(previousMonth)}`}>
-              <ChevronLeft data-icon="inline-start" />
-              Previous
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/schedule">This month</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/schedule?month=${scheduleMonthParam(nextMonth)}`}>
-              Next
-              <ChevronRight data-icon="inline-end" />
-            </Link>
-          </Button>
-        </div>
+        <ScheduleMonthControls
+          month={scheduleMonthParam(selectedMonth)}
+          previous={scheduleMonthParam(previousMonth)}
+          next={scheduleMonthParam(nextMonth)}
+        />
       </CardHeader>
       <CardContent className="@container/calendar px-1.5 sm:px-5">
         <div className="overflow-hidden rounded-2xl border">

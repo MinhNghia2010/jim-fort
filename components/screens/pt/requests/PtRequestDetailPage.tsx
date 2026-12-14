@@ -1,10 +1,8 @@
 import { CalendarClock, SearchX } from "lucide-react"
-import Link from "next/link"
 
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -64,8 +62,7 @@ const startDateFormatter = new Intl.DateTimeFormat("en-US", {
 function PtRequestNotFound({ requestId }: PtRequestDetailPageProps) {
   return (
     <PageShell
-      backHref="/request"
-      backLabel="Back to requests"
+      parents={[{ label: "Requests", href: "/request" }]}
       title="Request not found"
       description="The requested assignment is unavailable."
     >
@@ -83,11 +80,6 @@ function PtRequestNotFound({ requestId }: PtRequestDetailPageProps) {
             .
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button asChild>
-            <Link href="/request">Return to requests</Link>
-          </Button>
-        </CardContent>
       </Card>
     </PageShell>
   )
@@ -135,8 +127,7 @@ export async function PtRequestDetailPage({
 
   return (
     <PageShell
-      backHref="/request"
-      backLabel="Back to requests"
+      parents={[{ label: "Requests", href: "/request" }]}
       title={memberName ?? "Assignment details"}
       description="Review the proposed training schedule and the member’s response."
     >

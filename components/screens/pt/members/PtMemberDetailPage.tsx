@@ -8,7 +8,6 @@ export function PtMemberDetailPage({ memberId }: PtMemberDetailPageProps) {
   return (
     <OwnerMemberDetailPage
       memberId={memberId}
-      viewerLabel="PT client"
       showSessionsLink
       canEdit={false}
       canDelete={false}

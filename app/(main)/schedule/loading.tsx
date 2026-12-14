@@ -29,6 +29,9 @@ export default function Loading() {
           : "Your personal training sessions."
       }
     >
+      <SkeletonTiles
+        labels={["Sessions", "Upcoming", "Completed", "Feedback"]}
+      />{" "}
       <SkeletonCard>
         <div className="flex flex-col gap-3 px-5 md:flex-row md:items-center md:justify-between">
           <div>
@@ -86,15 +89,6 @@ export default function Loading() {
           </div>
         </div>
       </SkeletonCard>
-      {trainer ? (
-        <SkeletonTiles description={false} />
-      ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-y py-3 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((index) => (
-            <SkeletonLine key={index} className="w-24" />
-          ))}
-        </div>
-      )}
     </SkeletonPage>
   )
 }
