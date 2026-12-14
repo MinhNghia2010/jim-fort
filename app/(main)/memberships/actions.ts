@@ -436,7 +436,7 @@ export async function archiveMembershipPackage(
     const message = error
       ? `Unable to archive membership plan: ${error.message}`
       : "This membership plan could not be archived."
-    const editHref = `/memberships/edit?planId=${encodeURIComponent(packageId)}`
+    const editHref = `/memberships?plan=${encodeURIComponent(packageId)}`
 
     revalidatePath("/memberships")
     redirect(withRedirectToast(editHref, message, "error"))

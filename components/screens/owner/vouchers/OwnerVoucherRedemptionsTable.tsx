@@ -1,4 +1,5 @@
 "use client"
+import { TableToolbar } from "@/components/table/TableToolbar"
 
 import { useState } from "react"
 import { TicketCheck } from "lucide-react"
@@ -12,7 +13,7 @@ import {
   TableMonthFilter,
 } from "@/components/TableMonthFilter"
 import {
-  TablePagination,
+  TablePageFooter,
   TABLE_ROWS_PER_PAGE,
 } from "@/components/TablePagination"
 import {
@@ -113,6 +114,11 @@ function sortRedemptions(
 export function OwnerVoucherRedemptionsTable({
   redemptions,
 }: OwnerVoucherRedemptionsTableProps) {
+  const [search, setSearch] = useState("")
+  function handleSearchChange(value: string) {
+    setSearch(value)
+    setCurrentPage(1)
+  }
   const [sort, setSort] = useState<RedemptionSort>("redeemed_desc")
   const [monthFilter, setMonthFilter] = useState(ALL_MONTHS_VALUE)
   const [currentPage, setCurrentPage] = useState(1)
@@ -120,8 +126,18 @@ export function OwnerVoucherRedemptionsTable({
     redemptions,
     (redemption) => redemption.redeemedAt
   )
-  const filteredRedemptions = redemptions.filter((redemption) =>
-    matchesTableMonthFilter(redemption.redeemedAt, monthFilter)
+  const query = search.trim().toLowerCase()
+  const filteredRedemptions = redemptions.filter(
+    (redemption) =>
+      matchesTableMonthFilter(redemption.redeemedAt, monthFilter) &&
+      [
+        redemption.memberName,
+        redemption.membershipPlanName,
+        redemption.discountAmountLabel,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query)
   )
   const sortedRedemptions = sortRedemptions([...filteredRedemptions], sort)
   const totalPages = Math.max(
@@ -133,11 +149,6 @@ export function OwnerVoucherRedemptionsTable({
   const paginatedRedemptions = sortedRedemptions.slice(
     startIndex,
     startIndex + TABLE_ROWS_PER_PAGE
-  )
-  const visibleStart = paginatedRedemptions.length ? startIndex + 1 : 0
-  const visibleEnd = Math.min(
-    startIndex + TABLE_ROWS_PER_PAGE,
-    sortedRedemptions.length
   )
 
   function handleSortChange(value: RedemptionSort) {
@@ -152,44 +163,59 @@ export function OwnerVoucherRedemptionsTable({
 
   return (
     <>
-      <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-end">
+      <TableToolbar
+        title="Redemption history"
+        noun="redemptions"
+        count={sortedRedemptions.length}
+        search={search}
+        onSearchChange={handleSearchChange}
+        sort={sort}
+        onSortChange={handleSortChange}
+        groups={[
+          ["Member", memberSortOptions],
+          ["Membership plan", planSortOptions],
+          ["Discount", discountSortOptions],
+          ["Redeemed", redeemedSortOptions],
+        ]}
+      >
         <TableMonthFilter
           value={monthFilter}
           options={monthFilterOptions}
           onValueChange={handleMonthFilterChange}
           label="Filter redemptions by redeemed month"
         />
-      </div>
+      </TableToolbar>
       <Table
+        key={activePage}
+        data-records="redemptions"
         scrollLabel="Voucher redemptions"
         aria-label="Voucher redemptions"
-        className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+        className="table-fixed [&_td]:whitespace-normal [&_th]:whitespace-normal"
       >
         <TableHeader className="bg-muted/40">
           <TableRow>
             <SortableTableHead
-              className="h-12 pl-6"
               label="Member"
               value={sort}
               options={memberSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
               label="Membership plan"
               value={sort}
               options={planSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
+              className="w-[max(125px,16cqw)]"
               label="Discount"
+              align="end"
               value={sort}
               options={discountSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12 pr-6"
+              className="w-[max(180px,23cqw)]"
               label="Redeemed"
               value={sort}
               options={redeemedSortOptions}
@@ -200,17 +226,23 @@ export function OwnerVoucherRedemptionsTable({
         <TableBody>
           {sortedRedemptions.length ? (
             paginatedRedemptions.map((redemption) => (
-              <TableRow key={redemption.id} className="h-[4.5rem]">
-                <TableCell className="pl-6 font-medium">
+              <TableRow key={redemption.id}>
+                <TableCell data-label="Member" className="font-medium">
                   {redemption.memberName}
                 </TableCell>
-                <TableCell className="text-muted-foreground">
+                <TableCell data-label="Plan" className="text-muted-foreground">
                   {redemption.membershipPlanName}
                 </TableCell>
-                <TableCell className="font-medium whitespace-nowrap">
+                <TableCell
+                  data-label="Discount"
+                  className="text-right font-medium whitespace-nowrap"
+                >
                   {redemption.discountAmountLabel}
                 </TableCell>
-                <TableCell className="pr-6 font-mono text-xs whitespace-nowrap text-muted-foreground">
+                <TableCell
+                  data-label="Redeemed"
+                  className="font-mono text-xs whitespace-nowrap text-muted-foreground"
+                >
                   {redemption.redeemedAtLabel}
                 </TableCell>
               </TableRow>
@@ -234,17 +266,12 @@ export function OwnerVoucherRedemptionsTable({
           )}
         </TableBody>
       </Table>
-      <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <span>
-          Showing {visibleStart}-{visibleEnd} of {sortedRedemptions.length}{" "}
-          redemptions
-        </span>
-        <TablePagination
-          activePage={activePage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-        />
-      </div>
+      <TablePageFooter
+        count={sortedRedemptions.length}
+        activePage={activePage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
     </>
   )
 }

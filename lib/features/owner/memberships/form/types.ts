@@ -2,8 +2,6 @@ export type MembershipStatus = "active" | "inactive" | "archived"
 
 export type MembershipPlanKind = "access" | "pt"
 
-export type MembershipFormMode = "create" | "edit"
-
 export type MembershipFormState = {
   error?: string
 }
@@ -34,10 +32,6 @@ export type MembershipPackageFormValues = {
   releaseDate: string
   endDate: string
   roomIds: string[]
-  color: string
-  features: string[]
-  activeMembers: number
-  revenueLabel: string
 }
 
 export type MembershipPackageFormData = {
@@ -45,6 +39,4 @@ export type MembershipPackageFormData = {
   rooms: MembershipRoomOption[]
   packages: MembershipPackageFormValues[]
   defaultValues: MembershipPackageFormValues
-  selectedPackage: MembershipPackageFormValues | null
-  errorMessage?: string
 }

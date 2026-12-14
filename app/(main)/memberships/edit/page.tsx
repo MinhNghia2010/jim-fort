@@ -1,6 +1,5 @@
-import { OwnerEditMembershipPage } from "@/components/screens/owner/memberships/OwnerEditMembershipPage"
+import { redirect } from "next/navigation"
 import { getAuthenticatedRole } from "@/lib/auth/current-role"
-import { renderRolePage } from "@/lib/role-page"
 
 interface EditMembershipPageProps {
   searchParams?: Promise<{
@@ -17,7 +16,10 @@ export default async function EditMembershipPage({
     ? resolvedSearchParams.planId[0]
     : resolvedSearchParams?.planId
 
-  return renderRolePage(role, {
-    owner: <OwnerEditMembershipPage selectedPlanId={selectedPlanId} />,
-  })
+  if (role !== "owner") redirect("/unauthorized")
+  redirect(
+    selectedPlanId
+      ? `/memberships?plan=${encodeURIComponent(selectedPlanId)}`
+      : "/memberships"
+  )
 }

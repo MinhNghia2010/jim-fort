@@ -1,50 +1,30 @@
 "use client"
 
-import {
-  SkeletonPage,
-  TablePageSkeleton,
-} from "@/components/loading/PageSkeletons"
+import { usePathname } from "next/navigation"
+
+import { DirectoryFallback } from "@/components/loading/DirectoryFallback"
+import { CatalogSkeleton } from "@/components/loading/CatalogSkeleton"
+import { SkeletonPage } from "@/components/loading/PageSkeletons"
 import { Skeleton, SkeletonLine } from "@/components/loading/Skeleton"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { useWorkspace } from "@/components/WorkspaceContext"
 
-export default function Loading() {
+export default function CatalogLoading() {
+  const pathname = usePathname()
   const role = useWorkspace()?.role
-  const owner = role === "owner"
-  if (role !== "member") {
-    return (
-      <TablePageSkeleton
-        label="Loading plans"
-        eyebrow
-        title="Memberships"
-        description={
-          owner
-            ? "Plans, pricing, active members, and paid package revenue."
-            : "Plans, pricing, and paid package revenue."
-        }
-        tiles={{
-          labels: [
-            "Active members",
-            "PT members",
-            "Non-PT members",
-            "Paid revenue this month",
-          ],
-          captions: [
-            "Activations this month",
-            "Activations this month",
-            "Activations this month",
-            "Paid payments this month",
-          ],
-        }}
-        table={{
-          columns: owner ? 8 : 7,
-          actions: owner ? 1 : 0,
-          filters: "plans",
-          rows: 5,
-        }}
-      />
-    )
-  }
+  const title = pathname === "/vouchers" ? "Vouchers" : "Plans"
+  return (
+    <DirectoryFallback key={pathname} label={`Loading ${title.toLowerCase()}`}>
+      {role === "member" ? (
+        <MemberPlansSkeleton />
+      ) : (
+        <CatalogSkeleton title={title} />
+      )}
+    </DirectoryFallback>
+  )
+}
+
+function MemberPlansSkeleton() {
   return (
     <SkeletonPage
       label="Loading plans"

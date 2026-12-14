@@ -13,7 +13,7 @@ import {
 } from "lucide-react"
 
 import { DatePickerInput } from "@/components/DatePickerInput"
-import { PageShell } from "@/components/PageShell"
+import { EditorCancel, EditorPage } from "@/components/EditorPanel"
 import { StatusBadge } from "@/components/StatusBadge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -153,8 +153,8 @@ export function VoucherForm({
   const isEditMode = mode === "edit"
 
   return (
-    <PageShell
-      backHref="/vouchers"
+    <EditorPage
+      parents={[{ label: "Vouchers", href: "/vouchers" }]}
       title={isEditMode ? "Edit voucher" : "Create voucher"}
       description={
         isEditMode
@@ -320,7 +320,7 @@ export function VoucherForm({
                   )}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <Field>
                     <FieldLabel htmlFor="voucher-starts-at">
                       Launch date
@@ -375,10 +375,12 @@ export function VoucherForm({
             </Alert>
           ) : null}
 
-          <div className="flex flex-col gap-2 rounded-2xl border bg-card p-3 sm:flex-row sm:justify-end">
-            <Button variant="outline" asChild>
-              <Link href="/vouchers">Cancel</Link>
-            </Button>
+          <div className="editor-actions flex flex-col gap-2 rounded-2xl border bg-card p-3 sm:flex-row sm:justify-end">
+            <EditorCancel>
+              <Button variant="outline" asChild>
+                <Link href="/vouchers">Cancel</Link>
+              </Button>
+            </EditorCancel>
             <Button type="submit" disabled={pending || !data.facilities.length}>
               {pending ? (
                 <>
@@ -399,7 +401,7 @@ export function VoucherForm({
           </div>
         </div>
 
-        <Card className="h-fit lg:sticky lg:top-8">
+        <Card className="editor-extra h-fit lg:sticky lg:top-8">
           <CardHeader>
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -455,6 +457,6 @@ export function VoucherForm({
           </CardFooter>
         </Card>
       </form>
-    </PageShell>
+    </EditorPage>
   )
 }

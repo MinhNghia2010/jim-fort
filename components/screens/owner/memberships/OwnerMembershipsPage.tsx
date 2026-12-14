@@ -1,3 +1,4 @@
+import type { MembershipPackageFormData } from "@/lib/features/owner/memberships/form/types"
 import { getMembershipsPageData } from "@/app/(main)/memberships/data"
 import { OwnerMembershipsClientContent } from "@/components/screens/owner/memberships/OwnerMembershipsClientContent"
 
@@ -15,6 +16,7 @@ export interface MembershipPlanView {
   name: string
   description: string
   priceLabel: string
+  hasPt: boolean
   termLabel: string
   status: "active" | "inactive" | "archived"
   features: readonly string[]
@@ -43,6 +45,7 @@ export interface FacilityFilterOption {
 }
 
 export interface OwnerMembershipsPageProps {
+  editor?: MembershipPackageFormData
   facilityLabel: string
   facilityFilterOptions: readonly FacilityFilterOption[]
   plans: readonly MembershipPlanView[]
@@ -58,6 +61,7 @@ export interface OwnerMembershipsPageProps {
 }
 
 export function OwnerMembershipsContent({
+  editor,
   facilityLabel,
   facilityFilterOptions,
   plans,
@@ -73,6 +77,7 @@ export function OwnerMembershipsContent({
 }: OwnerMembershipsPageProps) {
   return (
     <OwnerMembershipsClientContent
+      editor={editor}
       facilityLabel={facilityLabel}
       facilityFilterOptions={facilityFilterOptions}
       plans={plans}
