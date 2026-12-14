@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react"
 import { CircleAlert, Loader2 } from "lucide-react"
+import { EditorCancel, useEditor } from "@/components/EditorPanel"
 import { toast } from "sonner"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -35,6 +36,7 @@ export function ManagerActionForm({
   actionsClassName?: string
 }) {
   const [state, formAction, pending] = useActionState(action, {})
+  const editor = useEditor()
   const wasPending = useRef(false)
 
   useEffect(() => {
@@ -54,8 +56,9 @@ export function ManagerActionForm({
       return
     }
 
+    editor?.close()
     toast.success(successMessage)
-  }, [pending, state.error, successMessage])
+  }, [editor, pending, state.error, successMessage])
 
   return (
     <form action={formAction} className="grid gap-3">
@@ -66,7 +69,9 @@ export function ManagerActionForm({
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       ) : null}
-      <div className={cn("flex flex-col gap-2", actionsClassName)}>
+      <div
+        className={cn("editor-actions flex flex-col gap-2", actionsClassName)}
+      >
         <Button type="submit" disabled={pending}>
           {pending ? (
             <>
@@ -77,7 +82,7 @@ export function ManagerActionForm({
             submitLabel
           )}
         </Button>
-        {secondaryAction}
+        <EditorCancel>{secondaryAction}</EditorCancel>
       </div>
     </form>
   )

@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react"
 
-import { HistoryBackPlaceholder } from "@/components/HistoryBackButton"
+import { BreadcrumbSkeleton } from "./BreadcrumbSkeleton"
 import {
   Skeleton,
   SkeletonLine,
@@ -45,15 +45,7 @@ export function SkeletonPage({
   return (
     <PageFrame
       loadingLabel={label}
-      back={
-        back === true || typeof back === "string" ? (
-          <HistoryBackPlaceholder
-            label={typeof back === "string" ? back : undefined}
-          />
-        ) : (
-          back
-        )
-      }
+      back={back === true ? <BreadcrumbSkeleton /> : back}
       eyebrow={
         eyebrow && (
           <SkeletonLine
@@ -143,21 +135,13 @@ export function SkeletonTiles({
   return (
     <div
       className={cn(
-        "grid grid-cols-2 gap-3 md:gap-4",
+        "grid grid-cols-2 gap-2.5 sm:gap-4",
         count === 3 && "lg:grid-cols-3",
-        count >= 4 && "lg:grid-cols-4"
+        count >= 4 && "xl:grid-cols-4"
       )}
     >
       {Array.from({ length: count }, (_, index) => (
-        <div
-          key={index}
-          className={cn(
-            "flex min-w-0 flex-col gap-2 rounded-card px-5 py-[1.125rem]",
-            index === 0
-              ? "bg-primary text-primary-foreground shadow-lift [--skeleton-sheen:color-mix(in_oklab,var(--primary-foreground)_14%,transparent)] [--skeleton-tone:14%]"
-              : "bg-card text-card-foreground shadow-card"
-          )}
-        >
+        <div key={index} className="summary-metric">
           {labels?.[index] ? (
             <div className="text-[13px] font-semibold">
               <SkeletonText>{labels[index]}</SkeletonText>
@@ -168,10 +152,10 @@ export function SkeletonTiles({
               lineClassName="h-[1lh] text-[13px]"
             />
           )}
-          <div className="flex flex-col gap-1.5">
-            <Skeleton className="h-[1.6rem] w-20 max-w-full rounded-lg sm:h-7" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="summary-value h-[1.25em] w-20 max-w-full rounded-lg" />
             {captions?.[index] ? (
-              <div className="text-xs leading-snug">
+              <div className="text-xs leading-5">
                 <SkeletonText>{captions[index]}</SkeletonText>
               </div>
             ) : (
@@ -179,7 +163,7 @@ export function SkeletonTiles({
                 (description && description.includes(index))) && (
                 <SkeletonLine
                   className="h-2.5 w-28 max-w-full"
-                  lineClassName="h-[1lh] text-xs leading-snug"
+                  lineClassName="h-[1lh] text-xs leading-5"
                 />
               )
             )}
@@ -201,7 +185,7 @@ export function SkeletonList({
     <div className="flex flex-col divide-y px-5">
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex items-center gap-3 py-3">
-          {avatar && <Skeleton className="size-10 shrink-0" />}
+          {avatar && <Skeleton className="size-8 shrink-0 rounded-full" />}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <SkeletonLine className={cn("h-3", widthAt(index + 4))} />
             <SkeletonLine
@@ -229,10 +213,18 @@ export function SkeletonTabs({ className }: { className?: string }) {
 }
 
 interface SkeletonTableCardProps {
+  stacked?: boolean
   rows?: number
   columns?: number
   tabs?: boolean
-  filters?: "standard" | "revenue" | "plans" | "vouchers" | "month" | false
+  filters?:
+    | "basic"
+    | "standard"
+    | "revenue"
+    | "plans"
+    | "vouchers"
+    | "month"
+    | false
   avatar?: boolean
   rowClassName?: string
   actions?: number
@@ -240,71 +232,52 @@ interface SkeletonTableCardProps {
 
 /** A table card: header, status tabs and search, rows, pagination. */
 export function SkeletonTableCard({
+  stacked = false,
   rows = 10,
   columns = 5,
   tabs = true,
   filters = "standard",
   avatar = false,
-  rowClassName = "h-[4.5rem]",
+  rowClassName = "h-[52px]",
   actions = 0,
 }: SkeletonTableCardProps) {
   const others = Array.from({ length: columns - 1 }, (_, index) => index + 1)
 
   return (
     <SkeletonCard className="gap-0 py-0">
-      {filters === "revenue" ? (
-        <div className="grid gap-1 border-b px-5 py-4">
-          <SkeletonLine
-            className="h-3.5 w-56"
-            lineClassName="h-[1lh] text-[15px] leading-snug"
-          />
-          <div className="text-[13px]">
-            <SkeletonText>
-              Paid membership payment records from the live subscription flow.
-            </SkeletonText>
+      {filters ? (
+        <div className="table-toolbar">
+          {(tabs || actions > 0) && (
+            <div className="table-segments">
+              {tabs && (
+                <SkeletonTabs className="max-w-full min-w-0 border-0 p-0" />
+              )}
+              {actions > 0 && (
+                <Skeleton className="ml-auto h-10 w-32 rounded-full" />
+              )}
+            </div>
+          )}
+          <div className="table-heading">
+            <Skeleton className="h-5 w-36" />
+            <div className="table-tools">
+              {Array.from(
+                {
+                  length: filters === "plans" ? 4 : filters === "basic" ? 2 : 3,
+                },
+                (_, i) => (
+                  <Skeleton key={i} className="rounded-full" />
+                )
+              )}
+            </div>
           </div>
         </div>
       ) : (
-        <SkeletonCardHeader
-          actions={actions}
-          className={filters === "plans" ? "py-4" : "border-b py-4"}
-        />
-      )}
-      {tabs && (
-        <SkeletonTabs className={filters === "plans" ? "pt-0" : undefined} />
-      )}
-      {filters && (
-        <div
-          className={cn(
-            "flex flex-col gap-3 border-b px-4 py-3",
-            filters === "vouchers"
-              ? "sm:flex-row sm:items-center sm:justify-between"
-              : "lg:flex-row lg:items-center lg:justify-between",
-            filters === "plans" && "gap-2"
-          )}
-        >
-          {filters !== "month" && (
-            <Skeleton
-              className={cn(
-                "h-10 w-full lg:w-96",
-                filters === "plans" && "h-9 lg:w-80",
-                filters === "vouchers" && "sm:w-72 lg:w-72"
-              )}
-            />
-          )}
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <Skeleton className="h-10 w-full sm:w-44" />
-            {filters === "revenue" && <Skeleton className="h-9 w-24" />}
-          </div>
-        </div>
-      )}
-      {filters === "plans" && (
-        <SkeletonLine className="w-48" lineClassName="h-8 px-4 lg:hidden" />
+        <SkeletonCardHeader actions={actions} />
       )}
       <div
         className={cn(
-          "flex items-center gap-6 border-b bg-muted/40 px-6",
-          filters === "plans" ? "h-10" : "h-12"
+          "flex h-10 items-center gap-6 border-b bg-muted/40 px-5",
+          stacked && "max-lg:hidden"
         )}
       >
         <div className="min-w-0 flex-[1.6] basis-0">
@@ -329,7 +302,7 @@ export function SkeletonTableCard({
             className={cn("flex items-center gap-6 px-6", rowClassName)}
           >
             <div className="flex min-w-0 flex-[1.6] basis-0 items-center gap-3">
-              {avatar && <Skeleton className="size-10 shrink-0" />}
+              {avatar && <Skeleton className="size-8 shrink-0 rounded-full" />}
               <div className="flex min-w-0 flex-col gap-2">
                 <Skeleton className={cn("h-3", widthAt(row + 4))} />
                 <Skeleton className="h-2.5 w-32 max-w-full" />
@@ -459,23 +432,25 @@ export function ThreadSkeleton() {
 }
 
 export function MessagesSkeleton({
+  feedbackTitle,
   trainer,
   selected,
 }: {
+  feedbackTitle?: string
   trainer: boolean
   selected: boolean
 }) {
   return (
     <SkeletonPage
-      label="Loading messages"
-      title="Messages"
+      label={feedbackTitle ? "Loading feedback" : "Loading messages"}
+      title={feedbackTitle ?? "Messages"}
       description={
         trainer
           ? "Chat with the members you train."
           : "Chat with your personal trainers."
       }
     >
-      <section className="grid h-[calc(100svh-19.5rem)] min-h-[26rem] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card bg-card text-card-foreground shadow-card md:h-[calc(100svh-15.5rem)] md:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <section className="conversations">
         <div
           className={cn(
             "flex min-h-0 flex-col border-border/70 lg:border-r",
@@ -493,7 +468,7 @@ export function MessagesSkeleton({
           <div className="flex flex-col overflow-hidden p-2">
             {Array.from({ length: 6 }, (_, index) => (
               <div key={index} className="flex items-center gap-3 px-3 py-3">
-                <Skeleton className="size-10 shrink-0" />
+                <Skeleton className="size-8 shrink-0 rounded-full" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <SkeletonLine className={cn("h-3", widthAt(index + 4))} />
                   <SkeletonLine className="h-2.5 w-full max-w-48" />
@@ -503,11 +478,16 @@ export function MessagesSkeleton({
             ))}
           </div>
         </div>
-        {selected ? (
-          <div className="flex min-h-0 min-w-0 flex-col">
+        {selected || feedbackTitle ? (
+          <div
+            className={cn(
+              "flex min-h-0 min-w-0 flex-col",
+              !selected && "max-lg:hidden"
+            )}
+          >
             <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
               <Skeleton className="-ml-1 size-10 shrink-0 lg:hidden" />
-              <Skeleton className="size-10 shrink-0" />
+              <Skeleton className="size-8 shrink-0 rounded-full" />
               <div className="min-w-0 flex-1">
                 <SkeletonLine className="h-3 w-28" />
                 <SkeletonLine className="h-2.5 w-16" lineClassName="h-4" />
@@ -528,6 +508,13 @@ export function MessagesSkeleton({
             <SkeletonLine className="w-32" />
             <SkeletonLine className="h-2.5 w-72" />
           </div>
+        )}
+        {(feedbackTitle || selected) && (
+          <aside className="hidden space-y-5 border-l p-5 xl:block">
+            <SkeletonLine className="w-28" />
+            <Skeleton className="h-16 w-16 rounded-full" />
+            <SkeletonLine className="w-36" />
+          </aside>
         )}
       </section>
     </SkeletonPage>

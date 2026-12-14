@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "./profile-settings.css";
 @import "./charts.css";
+@import "./conversations.css";
+@import "./editors.css";
+@import "./tables.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -416,6 +419,21 @@ body:has(.workspace-mesh)::before {
     transform: translateY(8px);
   }
 }
+/* Keep the snap targets fixed while the labels turn through the center. */
+@keyframes schedule-wheel-turn {
+  from { transform: perspective(320px) rotateX(-62deg) scale(0.82); }
+  50% { transform: perspective(320px) rotateX(0deg) scale(1); }
+  to { transform: perspective(320px) rotateX(62deg) scale(0.82); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .schedule-wheel-label {
+      animation: schedule-wheel-turn linear both;
+      animation-timeline: view(block);
+    }
+  }
+}
 @keyframes grow-x {
   from {
     transform: scaleX(0);
@@ -438,9 +456,7 @@ body:has(.workspace-mesh)::before {
   }
 }
 @keyframes skeleton-reveal {
-  from {
-    opacity: 0.5;
-  }
+  from { opacity: 0; }
 }
 
 /* Lets the active-tab pill stretch: its two edges move on different clocks. */
@@ -501,12 +517,11 @@ body:has(.workspace-mesh)::before {
   .workspace-dock > button { animation-delay: 435ms; }
   .workspace-dock form button { animation-delay: 480ms; }
 
-  /* Run the exit concurrently with navigation. Only dim the current
-     frame so a slow response never leaves a blank viewport. */
-  .workspace-page {
+  /* Keep the heading steady while the content exits during navigation. */
+  .workspace-page > .rise-stagger {
     transition: opacity 170ms ease-out, translate 170ms var(--ease-out-quart);
   }
-  body:has([data-route-pending="link"]) .workspace-page {
+  body:has([data-route-pending="link"]) .workspace-page:not(:has(.member-directory, .plan-catalog):has(header [data-href] [data-route-pending="link"])) > .rise-stagger {
     opacity: 0.22;
     translate: 0 -10px;
     transition-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
@@ -517,28 +532,44 @@ body:has(.workspace-mesh)::before {
     animation: rise-sm 460ms var(--ease-out-quart) backwards;
   }
 
-  /* Give grid cards their own stagger instead of moving their parent too. */
-  .workspace-page > .rise-stagger > :nth-child(2) { --panel-delay: 65ms; }
-  .workspace-page > .rise-stagger > :nth-child(3) { --panel-delay: 130ms; }
-  .workspace-page > .rise-stagger > :nth-child(n + 4) { --panel-delay: 195ms; }
-  .workspace-page > .rise-stagger > :not(.tile-stagger),
-  .workspace-page > .rise-stagger > .grid:not(.tile-stagger) > [data-slot="card"] {
-    animation: panel-arrive 860ms cubic-bezier(0.23, 1, 0.32, 1) var(--panel-delay, 0ms) backwards;
+  /* The shell stays mounted. Reveal controls and metrics before the panels.
+     A group delegates its entrance to its children so offsets never stack. */
+  .workspace-page :is(.workspace-actions, .tile-stagger) > * {
+    animation: rise-sm 600ms var(--ease-out-quart) calc(150ms + var(--step, 0) * var(--interval)) backwards;
   }
-  .workspace-page > .rise-stagger > .grid:not(.tile-stagger):has(> [data-slot="card"]) {
-    animation: none;
+  .workspace-page .workspace-actions { --interval: 35ms; }
+  .workspace-page .tile-stagger { --interval: 60ms; }
+  .workspace-page :is(.workspace-actions, .tile-stagger) {
+    > :nth-child(2) { --step: 1; }
+    > :nth-child(3) { --step: 2; }
+    > :nth-child(4) { --step: 3; }
+    > :nth-child(n + 5) { --step: 4; }
   }
-  .workspace-page > .rise-stagger > .grid:not(.tile-stagger) > [data-slot="card"] {
-    &:nth-child(2) { animation-delay: calc(var(--panel-delay, 0ms) + 65ms); }
-    &:nth-child(n + 3) { animation-delay: calc(var(--panel-delay, 0ms) + 130ms); }
+
+  .workspace-page :is(.rise-stagger, .workspace-sections) {
+    > :nth-child(2 of :not(.workspace-actions, .tile-stagger)) { --panel-step: 1; }
+    > :nth-child(3 of :not(.workspace-actions, .tile-stagger)) { --panel-step: 2; }
+    > :nth-child(n + 4 of :not(.workspace-actions, .tile-stagger)) { --panel-step: 3; }
+
+    > :not(.workspace-sections, .workspace-actions, .tile-stagger, .settings-view, .plan-catalog, .facility-panels, .grid:has(> [data-slot="card"])),
+    > .grid:has(> [data-slot="card"]):not(.workspace-sections, .tile-stagger, .plan-catalog, .facility-panels) > *,
+    > .facility-panels > [data-slot="card"],
+    > .facility-panels > .grid > [data-slot="card"] {
+      animation: panel-arrive 860ms cubic-bezier(0.23, 1, 0.32, 1)
+        calc(320ms + (var(--panel-step, 0) + var(--card-step, 0)) * 65ms) backwards;
+    }
+    /* Each column carries its own step. Bring in the lower cards together. */
+    > .facility-panels > .grid > [data-slot="card"]:nth-child(2) {
+      --card-step: 2;
+    }
+    > .grid:not(.workspace-sections, .tile-stagger, .plan-catalog) {
+      > :nth-child(2) { --card-step: 1; }
+      > :nth-child(3) { --card-step: 2; }
+      > :nth-child(4) { --card-step: 3; }
+      > :nth-child(5) { --card-step: 4; }
+      > :nth-child(n + 6) { --card-step: 5; }
+    }
   }
-  .workspace-page .tile-stagger > * {
-    animation: rise-sm 600ms var(--ease-out-quart) backwards;
-  }
-  .workspace-page .tile-stagger > :nth-child(2) { animation-delay: 60ms; }
-  .workspace-page .tile-stagger > :nth-child(3) { animation-delay: 120ms; }
-  .workspace-page .tile-stagger > :nth-child(n + 4) { animation-delay: 180ms; }
-  .workspace-page > header .animate-rise-sm { animation-duration: 600ms; }
 
   [data-slot="sheet-content"][data-state="open"] {
     animation-duration: 680ms;
@@ -556,10 +587,19 @@ body:has(.workspace-mesh)::before {
   }
 }
 
-/* Keep structure visible throughout a fallback-to-page handoff. */
-.delayed-reveal,
-.loading-sections {
+/* Keep progress and status immediate. Only show placeholders for slower routes.
+   Reduced motion skips the fade but keeps the same one-second threshold. */
+.workspace-loading > :is(header:where(:not(.retained-header)), .loading-sections),
+.delayed-reveal {
   animation: skeleton-reveal 160ms ease-out backwards;
+  animation-delay: 1s !important;
+}
+.workspace-loading > header:focus-within {
+  animation: none;
+}
+/* DirectoryFallback waits before mounting. Only play the fade here. */
+.directory-fallback > .workspace-loading > :is(header, .loading-sections) {
+  animation-delay: 0s !important;
 }
 
 /* One continuous signal from link pending through the route fallback. */
@@ -600,6 +640,7 @@ body:has([data-route-pending]) .route-progress {
     animation-play-state: running;
   }
   [data-slot="tabs-content"][data-state="active"],
+  .calendar-month-title,
   .calendar-days,
   form [data-slot="alert"],
   [data-slot="empty"] > [data-slot="empty-header"] {
@@ -717,54 +758,28 @@ body:has([data-route-pending]) .route-progress {
   transition: none;
 }
 
-/* Table rows settle in after the card that holds them. */
-[data-slot="table-body"] > tr:nth-child(-n + 16) {
-  animation: rise-sm 460ms var(--ease-out-quart) var(--row-delay, 0ms) backwards;
-}
-[data-slot="table-body"] > tr:nth-child(2) {
-  --row-delay: 25ms;
-}
-[data-slot="table-body"] > tr:nth-child(3) {
-  --row-delay: 50ms;
-}
-[data-slot="table-body"] > tr:nth-child(4) {
-  --row-delay: 75ms;
-}
-[data-slot="table-body"] > tr:nth-child(5) {
-  --row-delay: 100ms;
-}
-[data-slot="table-body"] > tr:nth-child(6) {
-  --row-delay: 125ms;
-}
-[data-slot="table-body"] > tr:nth-child(7) {
-  --row-delay: 150ms;
-}
-[data-slot="table-body"] > tr:nth-child(8) {
-  --row-delay: 175ms;
-}
-[data-slot="table-body"] > tr:nth-child(9) {
-  --row-delay: 200ms;
-}
-[data-slot="table-body"] > tr:nth-child(10) {
-  --row-delay: 225ms;
-}
-[data-slot="table-body"] > tr:nth-child(11) {
-  --row-delay: 250ms;
-}
-[data-slot="table-body"] > tr:nth-child(12) {
-  --row-delay: 275ms;
-}
-[data-slot="table-body"] > tr:nth-child(13) {
-  --row-delay: 300ms;
-}
-[data-slot="table-body"] > tr:nth-child(14) {
-  --row-delay: 325ms;
-}
-[data-slot="table-body"] > tr:nth-child(15) {
-  --row-delay: 350ms;
-}
-[data-slot="table-body"] > tr:nth-child(16) {
-  --row-delay: 375ms;
+/* Tables and record lists share the same capped row stagger. */
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-slot="table-body"], .workspace-rows) {
+    > :is(tr, li):nth-child(-n + 16) {
+      animation: rise-sm 460ms var(--ease-out-quart) var(--row-delay, 0ms) backwards;
+    }
+    > :nth-child(2) { --row-delay: 25ms; }
+    > :nth-child(3) { --row-delay: 50ms; }
+    > :nth-child(4) { --row-delay: 75ms; }
+    > :nth-child(5) { --row-delay: 100ms; }
+    > :nth-child(6) { --row-delay: 125ms; }
+    > :nth-child(7) { --row-delay: 150ms; }
+    > :nth-child(8) { --row-delay: 175ms; }
+    > :nth-child(9) { --row-delay: 200ms; }
+    > :nth-child(10) { --row-delay: 225ms; }
+    > :nth-child(11) { --row-delay: 250ms; }
+    > :nth-child(12) { --row-delay: 275ms; }
+    > :nth-child(13) { --row-delay: 300ms; }
+    > :nth-child(14) { --row-delay: 325ms; }
+    > :nth-child(15) { --row-delay: 350ms; }
+    > :nth-child(16) { --row-delay: 375ms; }
+  }
 }
 
 /* Light/dark switch: the new theme grows out of the toggle as a circle. */
@@ -899,5 +914,91 @@ body:has([data-route-pending]) .route-progress {
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Overview summaries */
+.summary-metric {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+  padding: 18px 20px 16px;
+  border-radius: var(--radius-card, 22px);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.summary-metric:first-child { background: var(--primary); color: var(--primary-foreground); }
+.summary-metric:nth-child(3) { background: var(--secondary); }
+.summary-metric:nth-child(4) { background: color-mix(in srgb, var(--secondary), var(--foreground) 8%); }
+.summary-change { background: var(--glass); color: var(--success); }
+.summary-change[data-down=true] { color: var(--destructive); }
+.summary-metric:first-child .summary-change { background: #80d9b932; color: inherit; }
+.summary-metric:first-child .summary-change[data-down=true] { background: #ef866b42; }
+.summary-value { font-size: clamp(19px, 15cqw, 26px); overflow-wrap: anywhere; }
+@container (max-width: 231px) {
+  .summary-chart { display: none; }
+}
+@media (max-width: 640px) {
+  .summary-metric { padding: 14px; gap: 8px; }
+}
+@media (max-width: 360px) {
+  .summary-metric { padding-inline: 10px; }
+  .summary-metric h2 { font-size: 12px; gap: 2px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.member-directory, .rise-stagger:has(> .plan-catalog)) .summary-bar { transition: height 420ms var(--ease-out-quart); }
+  :is(.member-directory, .rise-stagger:has(> .plan-catalog)) .summary-line { transition: stroke-dashoffset 420ms var(--ease-out-quart); }
+  .chart-center { animation: chart-center-fade 160ms ease-out; }
+  .summary-bar { transform-origin: bottom; animation: summary-bar-rise 650ms var(--ease-out-quart) backwards; }
+  .summary-line { animation: summary-trace 900ms var(--ease-out-quart) 250ms backwards; }
+}
+@keyframes chart-center-fade { from { opacity: 0.55; } }
+@keyframes summary-bar-rise { from { transform: scaleY(0); } }
+@keyframes summary-trace { from { stroke-dashoffset: 100; } }
+
+/* Membership and voucher catalogs */
+.table-segments .chart-segment,
+.plan-catalog .chart-segment { --pill: var(--glass-3); --on-pill: var(--foreground); }
+.plan-catalog .chart-segment :is(button, .nav-pill span) { min-width: 64px; }
+.table-segments .chart-segment :is(button, .nav-pill span),
+.plan-catalog .chart-segment[aria-label$="by status"] :is(button, .nav-pill span) {
+  height: 28px;
+  min-width: 68px;
+}
+@media (max-width: 639px) {
+  .plan-catalog .chart-segment[aria-label="Filter plans by status"] { width: 100%; }
+  .plan-catalog .chart-segment[aria-label="Filter plans by status"] > div { width: 100%; }
+  .plan-catalog .chart-segment[aria-label="Filter plans by status"] :is(button, .nav-pill span) {
+    min-width: 0;
+    flex: 1;
+    padding-inline: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The catalog animates reused results itself. Avoid stacking page and row entrances. */
+  .plan-catalog [data-slot="table-body"] > tr:nth-child(n) {
+    animation: none;
+  }
+
+  .plan-catalog > :first-child :is(button, [data-slot="button"], select),
+  .workspace-page:has(.plan-catalog) header [data-href],
+  .plan-tile {
+    transition: scale 200ms var(--ease-out-quart), background-color 200ms,
+      color 200ms, box-shadow 200ms;
+  }
+  .plan-catalog > :first-child :is(button, [data-slot="button"], select):active,
+  .workspace-page:has(.plan-catalog) header [data-href]:active {
+    scale: .96;
+    transition-duration: 90ms;
+  }
+  .plan-tile:active { scale: .985; transition-duration: 100ms; }
+  .plan-catalog .chart-segment { transition: scale 200ms var(--ease-out-quart); }
+  .plan-catalog .chart-segment:has(button:active) { scale: .985; transition-duration: 90ms; }
+  @media (hover: hover) and (pointer: fine) {
+    .plan-catalog > :first-child :is([data-slot="button"], button[aria-pressed]):not(:active):hover {
+      scale: 1.025;
+    }
   }
 }

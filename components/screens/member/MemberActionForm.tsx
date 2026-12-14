@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react"
 import { CircleAlert, Loader2 } from "lucide-react"
+import { EditorCancel, useEditor } from "@/components/EditorPanel"
 import { toast } from "sonner"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -48,6 +49,7 @@ export function MemberActionForm({
   successMessage = "Action completed",
 }: MemberActionFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState)
+  const editor = useEditor()
   const wasPending = useRef(false)
 
   useEffect(() => {
@@ -67,8 +69,9 @@ export function MemberActionForm({
       return
     }
 
+    editor?.close()
     toast.success(state.message ?? successMessage)
-  }, [pending, state.error, state.message, successMessage])
+  }, [editor, pending, state.error, state.message, successMessage])
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
@@ -79,7 +82,9 @@ export function MemberActionForm({
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       ) : null}
-      <div className={cn("flex flex-col gap-2", actionsClassName)}>
+      <div
+        className={cn("editor-actions flex flex-col gap-2", actionsClassName)}
+      >
         <Button
           type="submit"
           disabled={pending}
@@ -97,7 +102,7 @@ export function MemberActionForm({
             submitLabel
           )}
         </Button>
-        {secondaryAction}
+        <EditorCancel>{secondaryAction}</EditorCancel>
       </div>
     </form>
   )

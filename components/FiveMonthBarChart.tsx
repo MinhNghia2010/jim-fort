@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 import { ArrowUpRight } from "lucide-react"
+import { ChartSegment } from "@/components/ChartSegment"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -103,27 +104,18 @@ export function FiveMonthBarChart({
         </CardDescription>
         <CardAction className="flex items-center gap-1">
           {data.length >= 5 && (
-            <div
-              role="group"
-              aria-label={title + " period"}
-              className="month-range"
-            >
-              {[3, 5].map((n) => (
-                <button
-                  type="button"
-                  key={n}
-                  aria-label={`Last ${n} months`}
-                  aria-pressed={range === n}
-                  onClick={() => {
-                    setRange(n)
-                    select(undefined)
-                    show(true)
-                  }}
-                >
-                  {n}M
-                </button>
-              ))}
-            </div>
+            <ChartSegment
+              compact
+              label={title + " period"}
+              options={["3M", "5M"]}
+              value={range + "M"}
+              optionLabel={(option) => `Last ${parseInt(option)} months`}
+              onChange={(option) => {
+                setRange(parseInt(option))
+                select(undefined)
+                show(true)
+              }}
+            />
           )}
           {detailsHref && (
             <Button variant="secondary" size="sm" asChild>
@@ -190,7 +182,7 @@ export function FiveMonthBarChart({
                     className="month-bar"
                     style={{
                       height: position(item.value),
-                      animationDelay: i * 45 + "ms",
+                      animationDelay: i * 70 + "ms",
                     }}
                   />
                   <span className="month-label">{item.month.slice(0, 3)}</span>
@@ -200,6 +192,7 @@ export function FiveMonthBarChart({
                 className="month-highlight"
                 hidden={!active.value}
                 style={{
+                  animationDelay: lastIndex * 70 + "ms",
                   left: ((index + 0.5) * 100) / chartData.length + "%",
                   height: position(active.value),
                   width: `min(30px, ${66 / chartData.length}%)`,

@@ -1,0 +1,131 @@
+.editor-body {
+  padding-top: 8px;
+  padding-bottom: 16px;
+  scroll-padding-bottom: 80px;
+  container-type: inline-size;
+}
+.editor-page {
+  display: grid;
+  gap: 16px;
+}
+.editor-body .editor-page > .grid,
+.editor-body .editor-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+.editor-body .editor-columns > * {
+  grid-area: auto;
+}
+.editor-body [data-slot="card"] {
+  padding-block: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  overflow: visible;
+}
+.editor-body :is([data-slot="card-content"], [data-slot="card-header"]) {
+  padding-inline: 0;
+}
+.editor-body [data-slot="field-group"] {
+  gap: 14px;
+}
+.editor-body
+  :is(
+    [data-slot="input"],
+    [data-slot="input-group"],
+    [data-slot="textarea"],
+    [data-slot="select-trigger"],
+    select
+  ) {
+  border-radius: 14px;
+  min-width: 0;
+}
+.editor-body [data-slot="field-label"] {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.editor-body :is(.editor-actions, [data-slot="card-footer"]) {
+  display: flex;
+  position: sticky;
+  bottom: -16px;
+  z-index: 2;
+  background: var(--popover);
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding: 16px 0;
+  margin-bottom: -16px;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.editor-body .editor-actions button[type="submit"] {
+  order: 1;
+}
+.editor-body button[type="submit"] {
+  background: var(--pill);
+  color: var(--on-pill);
+  width: auto;
+  max-width: 100%;
+}
+.editor-body button[type="submit"]:hover {
+  opacity: 0.9;
+}
+.editor-body .editor-extra {
+  display: none;
+}
+.editor-body
+  .editor-page
+  > .grid
+  > :is([data-slot="alert"], div:not([data-slot])):last-child:not(:only-child) {
+  order: -1;
+}
+.editor-body .editor-page > .grid > [data-slot="card"]:has(form) {
+  order: 1;
+}
+.editor-body [data-slot="field"],
+.editor-body .grid > * {
+  min-width: 0;
+}
+.editor-body .grid:is(.md\:grid-cols-3, .sm\:grid-cols-3) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (max-width:400px) {
+  .editor-body
+    .grid:is(
+      .md\:grid-cols-3,
+      .sm\:grid-cols-3,
+      .sm\:grid-cols-2,
+      .md\:grid-cols-2
+    ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Let short forms fill the drawer and push their controls to the lower edge. */
+.editor-body
+  :is(
+    .editor-page,
+    .editor-page > .grid,
+    .editor-page > form > .flex,
+    [data-slot="card"],
+    [data-slot="card-content"],
+    form
+  ):has(.editor-actions) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.editor-body > .editor-page:has(.editor-actions),
+.editor-body > form:has(.editor-actions) {
+  min-height: 100%;
+}
+.editor-body .editor-actions {
+  margin-top: auto;
+}
+
+.editor-body .editor-page > form > .flex:has(.editor-actions) {
+  gap: 20px;
+}

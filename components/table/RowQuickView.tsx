@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { useState, type MouseEvent, type ReactNode } from "react"
+import { useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { ArrowUpRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -112,11 +112,23 @@ export function RowQuickView({
   primaryAction,
   secondaryAction,
 }: RowQuickViewProps) {
+  const opener = useRef<HTMLElement | null>(null)
+
   return (
     <Sheet open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <SheetContent
         side="right"
-        className="w-full gap-0 p-0 data-[side=right]:sm:max-w-md"
+        onOpenAutoFocus={() => {
+          const active = document.activeElement
+          opener.current = active instanceof HTMLElement ? active : null
+        }}
+        onCloseAutoFocus={(event) => {
+          if (opener.current?.isConnected && opener.current !== document.body) {
+            event.preventDefault()
+            opener.current.focus({ preventScroll: true })
+          }
+        }}
+        className="record-sheet gap-0 p-0"
       >
         <SheetHeader className="gap-3 border-b p-6 pr-14">
           {media}
@@ -153,12 +165,14 @@ export function RowQuickView({
           <SheetFooter className="flex-row gap-2 border-t p-4">
             {secondaryAction ? (
               <Button asChild variant="outline" className="flex-1">
-                <Link href={secondaryAction.href}>{secondaryAction.label}</Link>
+                <Link href={secondaryAction.href} onNavigate={onClose}>
+                  {secondaryAction.label}
+                </Link>
               </Button>
             ) : null}
             {primaryAction ? (
               <Button asChild className="flex-1">
-                <Link href={primaryAction.href}>
+                <Link href={primaryAction.href} onNavigate={onClose}>
                   {primaryAction.label}
                   <ArrowUpRight data-icon="inline-end" />
                 </Link>
