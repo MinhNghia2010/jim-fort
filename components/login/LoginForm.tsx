@@ -84,10 +84,10 @@ export function LoginForm({ action }: LoginFormProps) {
   }, [pending, state.error])
 
   return (
-    <div className="overflow-hidden rounded-card-lg bg-card text-card-foreground shadow-card">
+    <div className="overflow-hidden rounded-card-lg border border-[var(--rim)] bg-[var(--glass)] text-card-foreground shadow-card backdrop-blur-xl">
       <AuthPanel title="Welcome back">
-        <form action={formAction} className="flex flex-col gap-5">
-          <FieldGroup className="gap-4">
+        <form action={formAction} className="flex flex-col gap-4 sm:gap-5">
+          <FieldGroup className="gap-3 sm:gap-4">
             <Field data-invalid={isInvalid || undefined}>
               <FieldLabel htmlFor="email">Email address</FieldLabel>
               <Input
@@ -95,7 +95,7 @@ export function LoginForm({ action }: LoginFormProps) {
                 name="email"
                 type="email"
                 autoComplete="email"
-                className="h-11 px-4"
+                className="h-11 rounded-2xl bg-[var(--glass-2)] px-4"
                 required
                 aria-invalid={isInvalid}
               />
@@ -103,7 +103,7 @@ export function LoginForm({ action }: LoginFormProps) {
 
             <Field data-invalid={isInvalid || undefined}>
               <FieldLabel htmlFor="password">Password</FieldLabel>
-              <InputGroup className="h-11">
+              <InputGroup className="h-11 rounded-2xl bg-[var(--glass-2)] dark:bg-[var(--glass-2)]">
                 <InputGroupInput
                   id="password"
                   name="password"
@@ -167,7 +167,7 @@ export function LoginForm({ action }: LoginFormProps) {
 
       <section
         aria-labelledby="demo-accounts-heading"
-        className="border-t bg-foreground/[0.025] px-6 pt-5 pb-6 sm:px-8"
+        className="border-t px-5 py-4 sm:px-8 sm:py-6"
       >
         <h2
           id="demo-accounts-heading"
@@ -176,7 +176,7 @@ export function LoginForm({ action }: LoginFormProps) {
           Demo accounts
         </h2>
 
-        <div className="mt-3 grid gap-2 min-[420px]:grid-cols-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {demoLoginAccounts.map((account) => {
             const isSelected = selectedDemoRole === account.role
 
@@ -187,14 +187,14 @@ export function LoginForm({ action }: LoginFormProps) {
                   variant="outline"
                   name="demoRole"
                   value={account.role}
-                  className="h-auto min-h-13 w-full justify-between rounded-2xl px-3.5 py-2.5 text-left whitespace-normal shadow-none"
+                  className="h-auto min-h-11 w-full justify-between rounded-2xl bg-[var(--glass)] px-3 py-2 text-left shadow-none sm:px-3.5 sm:py-2.5"
                   disabled={pending}
                   aria-label={`Sign in as ${account.label}`}
                   onClick={() => setSelectedDemoRole(account.role)}
                 >
                   <span className="flex min-w-0 flex-col leading-tight">
                     <span>{account.label}</span>
-                    <span className="text-xs font-medium wrap-anywhere text-muted-foreground">
+                    <span className="hidden text-xs font-medium text-muted-foreground sm:block">
                       {account.email}
                     </span>
                   </span>
