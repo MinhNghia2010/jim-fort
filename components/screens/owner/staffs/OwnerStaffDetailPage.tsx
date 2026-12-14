@@ -67,7 +67,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 function StaffNotFound() {
   return (
     <PageShell
-      backHref="/staffs"
+      parents={[{ label: "Staff", href: "/staffs" }]}
       title="Staff not found"
       description="This staff record is not available from your workspace."
     >
@@ -81,11 +81,6 @@ function StaffNotFound() {
             No accessible staff record matched this request.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button asChild>
-            <Link href="/staffs">Return to staff directory</Link>
-          </Button>
-        </CardContent>
       </Card>
     </PageShell>
   )
@@ -110,8 +105,7 @@ export async function OwnerStaffDetailPage({
 
   return (
     <PageShell
-      backHref="/staffs"
-      backLabel="Back to staff"
+      parents={[{ label: "Staff", href: "/staffs" }]}
       eyebrow="Staff directory"
       title={staff?.name ?? "Staff detail"}
       description="Review staff contact, role, facility assignment, and notes."

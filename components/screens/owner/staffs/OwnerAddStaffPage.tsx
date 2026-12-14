@@ -4,7 +4,7 @@ import {
   getAddStaffPageData,
   type StaffFacilityOption,
 } from "@/app/(main)/staffs/data"
-import { PageShell } from "@/components/PageShell"
+import { EditorPage } from "@/components/EditorPanel"
 import { StaffCreateForm } from "@/components/screens/owner/staffs/StaffCreateForm"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
@@ -33,8 +33,8 @@ export async function OwnerAddStaffPage({
   }
 
   return (
-    <PageShell
-      backHref="/staffs"
+    <EditorPage
+      parents={[{ label: "Staff", href: "/staffs" }]}
       eyebrow="Staff directory"
       title="Add Staff"
       description={
@@ -90,6 +90,6 @@ export async function OwnerAddStaffPage({
           </AlertDescription>
         </Alert>
       </div>
-    </PageShell>
+    </EditorPage>
   )
 }

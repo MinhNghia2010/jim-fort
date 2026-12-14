@@ -289,95 +289,58 @@ export async function getManagerCreateMemberPageData() {
     })
 }
 
-export async function getMembersPageData() {
+export function getMembersPageData() {
+  return loadDirectory("page")
+}
+
+export function getMemberSearchData(): Promise<
+  Pick<MemberTableRow, "id" | "name" | "plan" | "phone">[]
+> {
+  return loadDirectory("search")
+}
+
+async function loadDirectory(mode: "page" | "search") {
   const user = await getAuthenticatedUser()
   const supabase = await createClient()
 
-  let allowedFacilityIds: string[] | null = null
+  if (user.role !== "owner" && user.role !== "manager") return []
 
-  if (user.role === "manager") {
-    const { data: managerData } = await supabase
-      .from("facility_managers")
-      .select("facility_id")
-      .eq("manager_id", user.id)
-    if (managerData && managerData.length > 0) {
-      allowedFacilityIds = managerData.map((m) => m.facility_id)
-    } else {
-      allowedFacilityIds = []
-    }
-  } else if (user.role === "owner") {
-    const { data: ownedFacilities } = await supabase
-      .from("gym_facilities")
-      .select("id")
-      .eq("owner_id", user.id)
-    if (ownedFacilities && ownedFacilities.length > 0) {
-      allowedFacilityIds = ownedFacilities.map((f) => f.id)
-    } else {
-      allowedFacilityIds = []
-    }
+  // Inner joins apply the workspace filter before returning subscriptions.
+  // Count related sessions without downloading an entire session directory.
+  const manager = user.role === "manager"
+  const scope = manager
+    ? "facility:gym_facilities!inner(managers:facility_managers!inner(manager_id))"
+    : "facility:gym_facilities!inner(owner_id)"
+  const fields = [
+    scope,
+    "created_at",
+    "status",
+    "expires_at",
+    "package:membership_packages!membership_subscriptions_package_id_fkey(name)",
+    "member:users!membership_subscriptions_member_id_fkey(id,full_name,phone,avatar_url)",
+  ]
+  // Search needs the same facility scope and ordering, but no financial or session joins.
+  if (mode === "page") {
+    fields.push(
+      "sessions:membership_pt_sessions(count)",
+      "payments:membership_payments(amount,status)"
+    )
   }
-
-  const subscriptionsQuery = supabase
+  const query = supabase
     .from("membership_subscriptions")
-    .select(
-      `
-        id,
-        member_id,
-        status,
-        expires_at,
-        created_at,
-        facility_id,
-        member:users!membership_subscriptions_member_id_fkey(
-          id,
-          full_name,
-          phone,
-          avatar_url
-        ),
-        package:membership_packages!membership_subscriptions_package_id_fkey(
-          name
-        ),
-        payments:membership_payments(amount, status)
-      `
-    )
+    .select(fields.join(","))
+    .eq(manager ? "facility.managers.manager_id" : "facility.owner_id", user.id)
     .order("created_at", { ascending: false })
+  if (mode === "page") query.eq("payments.status", "paid")
+  const { data, error } = await query
 
-  if (allowedFacilityIds) {
-    if (allowedFacilityIds.length > 0) {
-      subscriptionsQuery.in("facility_id", allowedFacilityIds)
-    } else {
-      subscriptionsQuery.eq("facility_id", "none")
-    }
-  }
+  if (error) throw new Error(`Unable to load members: ${error.message}`)
 
-  const [subscriptionsResult, sessionsResult] = await Promise.all([
-    subscriptionsQuery,
-    supabase.from("membership_pt_sessions").select("subscription_id"),
-  ])
-
-  if (subscriptionsResult.error) {
-    throw new Error(
-      `Unable to load members: ${subscriptionsResult.error.message}`
-    )
-  }
-
-  if (sessionsResult.error) {
-    throw new Error(
-      `Unable to load member sessions: ${sessionsResult.error.message}`
-    )
-  }
-
-  const subscriptions = (subscriptionsResult.data ??
-    []) as unknown as SubscriptionRecord[]
-  const sessions = (sessionsResult.data ?? []) as unknown as SessionRecord[]
-  const sessionsBySubscription = new Map<string, number>()
-
-  sessions.forEach((session) => {
-    sessionsBySubscription.set(
-      session.subscription_id,
-      (sessionsBySubscription.get(session.subscription_id) ?? 0) + 1
-    )
-  })
-
+  type DirectoryRow = Pick<
+    SubscriptionRecord,
+    "member" | "package" | "status" | "expires_at" | "created_at" | "payments"
+  > & { sessions: { count: number }[] }
+  const subscriptions = (data ?? []) as unknown as DirectoryRow[]
   const membersById = new Map<string, MemberTableRow>()
 
   subscriptions.forEach((subscription) => {
@@ -389,8 +352,9 @@ export async function getMembersPageData() {
     }
 
     const existingMember = membersById.get(member.id)
-    const revenue = getPaidRevenue(subscription.payments)
-    const sessionsCount = sessionsBySubscription.get(subscription.id) ?? 0
+    const revenue = mode === "page" ? getPaidRevenue(subscription.payments) : 0
+    const sessionsCount =
+      mode === "page" ? (subscription.sessions[0]?.count ?? 0) : 0
 
     if (existingMember) {
       existingMember.revenue += revenue

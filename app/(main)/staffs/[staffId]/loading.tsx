@@ -11,7 +11,7 @@ export default function Loading() {
   return (
     <SkeletonPage
       label="Loading staff member"
-      back="Back to staff"
+      back
       eyebrow
       actions={1}
       description="Review staff contact, role, facility assignment, and notes."

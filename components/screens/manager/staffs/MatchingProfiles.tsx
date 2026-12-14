@@ -1,3 +1,4 @@
+import { FormPanel } from "@/components/EditorPanel"
 import { createClient } from "@/lib/supabase/server"
 import {
   levels,
@@ -51,92 +52,98 @@ export async function MatchingProfiles({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ManagerActionForm
-            action={saveMatchingProfile}
-            submitLabel="Save matching profile"
-            successMessage="Trainer profile updated"
+          <FormPanel
+            mode={profile ? "edit" : "add"}
+            title={`Trainer matching · ${f.name}`}
+            trigger={profile ? "Edit matching profile" : "Add matching profile"}
           >
-            <input type="hidden" name="pt" value={pt} />
-            <input type="hidden" name="facility" value={f.id} />
-            {(["specialties", "levels"] as const).map((key) => (
-              <FieldSet key={key}>
-                <FieldLegend>
-                  {key === "levels" ? "Experience levels" : "Specialties"}
-                </FieldLegend>
-                <div className="flex flex-wrap gap-4">
-                  {(key === "levels" ? levels : specialties).map((tag) => (
-                    <FieldLabel key={tag}>
-                      <Checkbox
-                        name={key}
-                        value={tag}
-                        defaultChecked={profile?.[key].includes(tag) ?? false}
-                      />
-                      {tag.replaceAll("_", " ")}
-                    </FieldLabel>
-                  ))}
-                </div>
-              </FieldSet>
-            ))}
-            <div className="grid gap-3 @md:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor={"cap" + f.id}>
-                  Weekly session limit
-                </FieldLabel>
-                <Input
-                  id={"cap" + f.id}
-                  type="number"
-                  min={1}
-                  max={168}
-                  name="capacity"
-                  placeholder="No limit"
-                  defaultValue={profile?.capacity ?? ""}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={"gender" + f.id}>
-                  Trainer gender (optional)
-                </FieldLabel>
-                <select
-                  className="h-10 rounded-full border bg-card px-4 text-sm"
-                  name="gender"
-                  id={"gender" + f.id}
-                  defaultValue={profile?.gender ?? ""}
-                >
-                  <option value="">Unspecified</option>
-                  <option value="female">Female</option>
-                  <option value="male">Male</option>
-                </select>
-              </Field>
-            </div>
-            <FieldSet>
-              <FieldLegend>Working hours · Vietnam time</FieldLegend>
-              {subscriptionWeekdays.map((label, day) => {
-                const slot = profile?.hours.find((x: Slot) => x.day === day)
-                return (
-                  <div
-                    key={day}
-                    className="grid grid-cols-2 items-center gap-2 @lg:grid-cols-3"
-                  >
-                    <span className="col-span-2 text-sm @lg:col-span-1">
-                      {label}
-                    </span>
-                    <Input
-                      type="time"
-                      aria-label={label + " start"}
-                      name={"from" + day}
-                      defaultValue={slot?.start_time}
-                    />
-                    <Input
-                      type="time"
-                      aria-label={label + " end"}
-                      name={"to" + day}
-                      defaultValue={slot?.end_time}
-                    />
+            <ManagerActionForm
+              action={saveMatchingProfile}
+              submitLabel="Save matching profile"
+              successMessage="Trainer profile updated"
+            >
+              <input type="hidden" name="pt" value={pt} />
+              <input type="hidden" name="facility" value={f.id} />
+              {(["specialties", "levels"] as const).map((key) => (
+                <FieldSet key={key}>
+                  <FieldLegend>
+                    {key === "levels" ? "Experience levels" : "Specialties"}
+                  </FieldLegend>
+                  <div className="flex flex-wrap gap-4">
+                    {(key === "levels" ? levels : specialties).map((tag) => (
+                      <FieldLabel key={tag}>
+                        <Checkbox
+                          name={key}
+                          value={tag}
+                          defaultChecked={profile?.[key].includes(tag) ?? false}
+                        />
+                        {tag.replaceAll("_", " ")}
+                      </FieldLabel>
+                    ))}
                   </div>
-                )
-              })}
-            </FieldSet>
-          </ManagerActionForm>
+                </FieldSet>
+              ))}
+              <div className="grid gap-3 @md:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor={"cap" + f.id}>
+                    Weekly session limit
+                  </FieldLabel>
+                  <Input
+                    id={"cap" + f.id}
+                    type="number"
+                    min={1}
+                    max={168}
+                    name="capacity"
+                    placeholder="No limit"
+                    defaultValue={profile?.capacity ?? ""}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={"gender" + f.id}>
+                    Trainer gender (optional)
+                  </FieldLabel>
+                  <select
+                    className="h-10 rounded-full border bg-card px-4 text-sm"
+                    name="gender"
+                    id={"gender" + f.id}
+                    defaultValue={profile?.gender ?? ""}
+                  >
+                    <option value="">Unspecified</option>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                  </select>
+                </Field>
+              </div>
+              <FieldSet>
+                <FieldLegend>Working hours · Vietnam time</FieldLegend>
+                {subscriptionWeekdays.map((label, day) => {
+                  const slot = profile?.hours.find((x: Slot) => x.day === day)
+                  return (
+                    <div
+                      key={day}
+                      className="grid grid-cols-2 items-center gap-2 @lg:grid-cols-3"
+                    >
+                      <span className="col-span-2 text-sm @lg:col-span-1">
+                        {label}
+                      </span>
+                      <Input
+                        type="time"
+                        aria-label={label + " start"}
+                        name={"from" + day}
+                        defaultValue={slot?.start_time}
+                      />
+                      <Input
+                        type="time"
+                        aria-label={label + " end"}
+                        name={"to" + day}
+                        defaultValue={slot?.end_time}
+                      />
+                    </div>
+                  )
+                })}
+              </FieldSet>
+            </ManagerActionForm>
+          </FormPanel>
         </CardContent>
       </Card>
     )

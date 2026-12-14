@@ -14,9 +14,9 @@ export default function Loading() {
       label="Loading member form"
       title="Create member"
       description="Set up a member login and select their first membership plan."
-      back="Members"
+      back
     >
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.5fr)]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <SkeletonCard>
           <SkeletonCardHeader description={false} className="border-b pb-4" />
           <CardContent className="@container grid gap-5">
@@ -39,17 +39,6 @@ export default function Loading() {
         <div className="grid min-w-0 gap-4">
           <SkeletonCard>
             <SkeletonCardHeader />
-          </SkeletonCard>
-          <SkeletonCard className="gap-0 py-0">
-            <SkeletonCardHeader className="border-b py-4" description={false} />
-            <div className="divide-y">
-              {[0, 1, 2].map((index) => (
-                <div key={index} className="px-4 py-3 sm:px-6">
-                  <SkeletonLine className="w-40" />
-                  <SkeletonLine className="w-5/6" />
-                </div>
-              ))}
-            </div>
           </SkeletonCard>
         </div>
       </div>
