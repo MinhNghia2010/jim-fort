@@ -1,6 +1,9 @@
 "use client"
 
+import { ConversationList } from "./ConversationList"
+
 import Link from "next/link"
+import { TrainingBrief } from "./SenderBrief"
 import { usePathname, useSearchParams } from "next/navigation"
 import {
   useEffect,
@@ -20,6 +23,7 @@ import {
   SendHorizontal,
 } from "lucide-react"
 
+import { ChartSegment } from "@/components/ChartSegment"
 import { ThreadSkeleton } from "@/components/loading/PageSkeletons"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -527,10 +531,7 @@ export function MessagesWorkspace({
   const thread = selected ? threads[selected.partner_id] : undefined
 
   return (
-    <section
-      aria-label="Messages"
-      className="grid h-[calc(100svh-19.5rem)] min-h-[26rem] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card bg-card shadow-card md:h-[calc(100svh-15.5rem)] md:min-h-[34rem] lg:grid-cols-[22rem_minmax(0,1fr)]"
-    >
+    <section aria-label="Messages" className="conversations">
       <div
         className={cn(
           "flex min-h-0 flex-col border-border/70 lg:border-r",
@@ -546,23 +547,14 @@ export function MessagesWorkspace({
               </span>
             ) : null}
           </div>
-          <div
-            role="group"
-            aria-label="Show conversations"
-            className="grid grid-cols-2 rounded-full bg-foreground/[0.05] p-1"
-          >
-            {(["all", "unread"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-                className="rounded-full py-1.5 text-[13px] font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-[0_1px_2px_rgb(0_0_0/0.08)]"
-              >
-                {value === "all" ? "All" : "Unread"}
-              </button>
-            ))}
-          </div>
+          <ChartSegment
+            label="Show conversations"
+            options={["All", "Unread"] as const}
+            value={filter === "all" ? "All" : "Unread"}
+            onChange={(option) =>
+              setFilter(option === "All" ? "all" : "unread")
+            }
+          />
           <InputGroup>
             <InputGroupAddon>
               <Search aria-hidden="true" />
@@ -579,12 +571,12 @@ export function MessagesWorkspace({
 
         {contacts.length ? (
           visibleContacts.length ? (
-            <ul
-              aria-label="Conversations"
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
-            >
-              {visibleContacts.map((contact) => (
-                <li key={contact.partner_id}>
+            <ConversationList>
+              {visibleContacts.map((contact, index) => (
+                <li
+                  style={{ animationDelay: `${Math.min(index, 8) * 28}ms` }}
+                  key={contact.partner_id}
+                >
                   <ContactRow
                     contact={contact}
                     userId={userId}
@@ -593,7 +585,7 @@ export function MessagesWorkspace({
                   />
                 </li>
               ))}
-            </ul>
+            </ConversationList>
           ) : (
             <p className="p-6 text-center text-sm text-muted-foreground">
               {filter === "unread" && !terms.length
@@ -663,6 +655,15 @@ export function MessagesWorkspace({
           </Empty>
         )}
       </div>
+      {selected && (
+        <TrainingBrief
+          key={selected.partner_id}
+          contact={selected}
+          role={role}
+          userId={userId}
+          name={displayName(selected)}
+        />
+      )}
     </section>
   )
 }
@@ -709,7 +710,7 @@ function ContactRow({
       type="button"
       onClick={onSelect}
       aria-current={isSelected ? "true" : undefined}
-      className="group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors outline-none hover:bg-foreground/[0.04] focus-visible:ring-3 focus-visible:ring-ring/40 aria-[current=true]:bg-foreground/[0.06]"
+      className="group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors outline-none hover:bg-foreground/[0.04] focus-visible:ring-3 focus-visible:ring-ring/40"
     >
       <span className="relative shrink-0">
         <ContactAvatar contact={contact} />
@@ -892,7 +893,7 @@ function Conversation({
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
+      <header className="flex min-h-[70px] items-center gap-3 border-b border-border/70 px-4 py-3">
         <Button
           type="button"
           variant="ghost"
@@ -910,7 +911,7 @@ function Conversation({
             {role === "pt" ? "Your client" : "Your trainer"}
           </p>
         </div>
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline" size="sm" className="xl:hidden">
           <Link href={profileHref}>
             {role === "pt" ? "Client" : "Trainer"}
             <span className="sr-only"> profile for {name}</span>
@@ -965,29 +966,40 @@ function Conversation({
                 Load earlier messages
               </Button>
             ) : null}
-            {groups.map((group) => (
+            {groups.map((group, groupIndex) => (
               <div key={group.key} className="flex flex-col gap-1">
                 {group.day ? (
-                  <p className="my-2 self-center rounded-full bg-foreground/[0.05] px-3 py-1 text-xs font-medium text-muted-foreground">
+                  <p className="conversation-day">
                     {formatDayLabel(group.day)}
                   </p>
                 ) : null}
-                {group.messages.map((message, index) => (
-                  <MessageBubble
-                    key={message.id}
-                    message={message}
-                    mine={group.mine}
-                    first={index === 0}
-                    last={index === group.messages.length - 1}
-                    seen={message.id === lastMine?.id && !!message.read_at}
-                    onRetry={() => onSend(message.body, message.id)}
-                  />
-                ))}
+                <div
+                  className="conversation-group flex items-end gap-2"
+                  style={{
+                    animationDelay: `${Math.min(groupIndex, 4) * 45}ms`,
+                  }}
+                >
+                  {!group.mine && (
+                    <ContactAvatar contact={contact} className="mb-5 size-7" />
+                  )}
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    {group.messages.map((message, index) => (
+                      <MessageBubble
+                        key={message.id}
+                        message={message}
+                        mine={group.mine}
+                        last={index === group.messages.length - 1}
+                        seen={message.id === lastMine?.id && !!message.read_at}
+                        onRetry={() => onSend(message.body, message.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+          <div className="conversation-group flex h-full flex-col items-center justify-center gap-2 text-center">
             <ContactAvatar contact={contact} className="size-14" />
             <p className="mt-2 text-sm font-semibold">{name}</p>
             <p className="max-w-xs text-sm text-muted-foreground">
@@ -1002,7 +1014,7 @@ function Conversation({
       {contact.can_send ? (
         <form
           onSubmit={submit}
-          className="flex items-end gap-2 border-t border-border/70 p-3"
+          className="m-3 flex items-end gap-2 rounded-[20px] border bg-background/50 p-2 focus-within:ring-2 focus-within:ring-ring/40"
         >
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <Textarea
@@ -1014,7 +1026,7 @@ function Conversation({
               aria-label={`Message ${name}`}
               aria-invalid={tooLong || undefined}
               aria-describedby={tooLong ? "message-length" : undefined}
-              className="max-h-40 min-h-11 resize-none rounded-[1.375rem] bg-background/60 py-2.5"
+              className="max-h-40 min-h-11 resize-none border-0 bg-transparent py-2.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
             />
             {draft.length > MESSAGE_MAX_LENGTH - 200 ? (
               <p
@@ -1052,14 +1064,12 @@ function Conversation({
 function MessageBubble({
   message,
   mine,
-  first,
   last,
   seen,
   onRetry,
 }: {
   message: LocalMessage
   mine: boolean
-  first: boolean
   last: boolean
   seen: boolean
   onRetry: () => void
@@ -1071,23 +1081,17 @@ function MessageBubble({
     <div
       className={cn(
         "flex max-w-[min(34rem,85%)] flex-col gap-1",
-        mine ? "items-end self-end" : "items-start self-start",
-        first && "animate-rise-sm"
+        mine ? "items-end self-end" : "items-start self-start"
       )}
     >
       <p
         className={cn(
-          "rounded-[1.25rem] px-3.5 py-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap transition-opacity",
-          mine
-            ? "bg-primary text-primary-foreground"
-            : "bg-foreground/[0.06] text-foreground",
-          mine && !first && "rounded-tr-md",
-          mine && !last && "rounded-br-md",
-          !mine && !first && "rounded-tl-md",
-          !mine && !last && "rounded-bl-md",
-          sending && "opacity-60",
-          failed && "bg-destructive/10 text-destructive"
+          "conversation-bubble transition-opacity",
+          sending && "opacity-60"
         )}
+        data-mine={mine}
+        data-grouped={!last}
+        data-failed={failed}
       >
         {message.body}
       </p>

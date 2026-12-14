@@ -1,36 +1,18 @@
-import {
-  Building2,
-  CalendarClock,
-  MessageSquareReply,
-  MessageSquareText,
-  Phone,
-  SearchX,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react"
-import Link from "next/link"
+import { FeedbackExchange } from "@/components/screens/shared/messages/FeedbackInbox"
+import { Building2, Phone, SearchX, UserRound } from "lucide-react"
 
-import { respondFacilityFeedback } from "@/app/(main)/manager-actions"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
-import { ManagerActionForm } from "@/components/screens/manager/ManagerActionForm"
 import { MetricStrip } from "@/components/MetricStrip"
 import type { FacilityFeedbackStatus } from "@/components/screens/owner/feedback/OwnerFeedbackTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
-import { Textarea } from "@/components/ui/textarea"
 import { createClient } from "@/lib/supabase/server"
 
 type UserRelation = {
@@ -162,7 +144,7 @@ function DetailRow({
 function FeedbackNotFoundContent({ feedbackId }: OwnerFeedbackDetailPageProps) {
   return (
     <PageShell
-      backHref="/feedback"
+      parents={[{ label: "Feedback", href: "/feedback" }]}
       title="Feedback not found"
       description="This feedback record is not available from the current owner account."
     >
@@ -177,11 +159,6 @@ function FeedbackNotFoundContent({ feedbackId }: OwnerFeedbackDetailPageProps) {
             <span className="font-mono text-foreground">{feedbackId}</span>.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button asChild>
-            <Link href="/feedback">Return to feedback list</Link>
-          </Button>
-        </CardContent>
       </Card>
     </PageShell>
   )
@@ -241,7 +218,7 @@ export async function OwnerFeedbackDetailPage({
 
   return (
     <PageShell
-      backHref="/feedback"
+      parents={[{ label: "Feedback", href: "/feedback" }]}
       eyebrow={facilityName}
       title={feedback?.subject ?? "Feedback detail"}
       description="Review the member feedback, facility context, and manager response."
@@ -282,122 +259,33 @@ export async function OwnerFeedbackDetailPage({
           />
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="grid gap-4">
-              <Card>
-                <CardHeader className="border-b">
-                  <CardTitle className="flex items-center gap-2">
-                    <MessageSquareText className="size-5 text-muted-foreground" />
-                    Member feedback
-                  </CardTitle>
-                  <CardDescription>
-                    Submitted {formatDateTime(feedback.created_at)}
-                  </CardDescription>
-                  <CardAction>
-                    <StatusBadge status={feedback.status} showDot>
-                      {statusLabels[feedback.status]}
-                    </StatusBadge>
-                  </CardAction>
-                </CardHeader>
-                <CardContent className="grid gap-5">
-                  <div className="grid gap-2">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Subject
-                    </p>
-                    <p className="text-base font-medium">{feedback.subject}</p>
-                  </div>
-                  <Separator />
-                  <div className="grid gap-2">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Message
-                    </p>
-                    <p className="text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
-                      {feedback.message}
-                    </p>
-                  </div>
-                </CardContent>
-                <CardFooter className="flex-wrap justify-end gap-3 text-xs text-muted-foreground">
-                  <span>Updated {formatDateTime(feedback.updated_at)}</span>
-                </CardFooter>
-              </Card>
-
-              <Card>
-                <CardHeader className="border-b">
-                  <CardTitle className="flex items-center gap-2">
-                    <MessageSquareReply className="size-5 text-muted-foreground" />
-                    Manager response
-                  </CardTitle>
-                  <CardDescription>
-                    Response visible to the feedback member.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-5">
-                  {feedback.manager_response ? (
-                    <div className="grid gap-4">
-                      <p className="text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
-                        {feedback.manager_response}
-                      </p>
-                      <Separator />
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <DetailRow
-                          icon={ShieldCheck}
-                          label="Responder"
-                          value={
-                            responderRole
-                              ? `${responderName} (${responderRole})`
-                              : responderName
-                          }
-                        />
-                        <DetailRow
-                          icon={CalendarClock}
-                          label="Responded"
-                          value={formatDateTime(feedback.responded_at)}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border bg-muted/30 p-4">
-                      <Badge variant="secondary">No response yet</Badge>
-                      <p className="mt-3 text-sm text-muted-foreground">
-                        This feedback is still waiting for a manager or owner
-                        response.
-                      </p>
-                    </div>
-                  )}
-                  {canRespond ? (
-                    <>
-                      <Separator />
-                      <ManagerActionForm
-                        action={respondFacilityFeedback}
-                        submitLabel={
-                          feedback.manager_response
-                            ? "Update response"
-                            : "Send response"
-                        }
-                        pendingLabel="Sending"
-                        successMessage="Feedback response saved"
-                        actionsClassName="items-start"
-                      >
-                        <input
-                          type="hidden"
-                          name="feedbackId"
-                          value={feedback.id}
-                        />
-                        <div className="grid gap-2">
-                          <Label htmlFor="managerResponse">Response</Label>
-                          <Textarea
-                            id="managerResponse"
-                            name="managerResponse"
-                            className="min-h-32"
-                            defaultValue={feedback.manager_response ?? ""}
-                            required
-                          />
-                        </div>
-                      </ManagerActionForm>
-                    </>
-                  ) : null}
-                </CardContent>
-              </Card>
-            </div>
+            <Card className="min-h-96 min-w-0 gap-0 py-0">
+              <header className="flex flex-wrap items-center justify-between gap-2 border-b p-5">
+                <CardTitle className="wrap-anywhere">{memberName}</CardTitle>
+                <StatusBadge status={feedback.status} showDot />
+              </header>
+              <FeedbackExchange
+                key={feedback.id + feedback.responded_at}
+                viewer={canRespond ? "manager" : "owner"}
+                item={{
+                  id: feedback.id,
+                  memberName,
+                  subject: feedback.subject,
+                  message: feedback.message,
+                  createdAt: feedback.created_at,
+                  status: feedback.status,
+                  rating: feedback.rating,
+                  managerResponse: feedback.manager_response,
+                  responderName: responderRole
+                    ? responderName + " (" + responderRole + ")"
+                    : responderName,
+                  respondedAt: feedback.responded_at,
+                }}
+              />
+              <p className="border-t px-5 py-3 text-xs text-muted-foreground">
+                Updated {formatDateTime(feedback.updated_at)}
+              </p>
+            </Card>
 
             <div className="grid content-start gap-4">
               <Card>

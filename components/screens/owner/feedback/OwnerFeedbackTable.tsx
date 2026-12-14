@@ -1,7 +1,15 @@
 "use client"
+import {
+  SummaryGrid,
+  Metric,
+  Bars,
+  Ring,
+  shareOf,
+} from "@/components/screens/shared/OverviewSummary"
+import { TableToolbar } from "@/components/table/TableToolbar"
 
 import { useState } from "react"
-import { MessageSquare, Search, Star } from "lucide-react"
+import { MessageSquare, Star } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
 import {
@@ -12,7 +20,7 @@ import {
 import { SortableTableHead } from "@/components/table/SortableTableHead"
 import { countByStatus, StatusTabs } from "@/components/table/StatusTabs"
 import {
-  TablePagination,
+  TablePageFooter,
   TABLE_ROWS_PER_PAGE,
 } from "@/components/TablePagination"
 import {
@@ -23,13 +31,7 @@ import {
 } from "@/components/TableMonthFilter"
 import { TableRowActions } from "@/components/TableRowActions"
 import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -37,11 +39,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
+
 import {
   Table,
   TableBody,
@@ -66,6 +64,9 @@ export interface OwnerFeedbackRow {
   managerResponse: string | null
   respondedAt: string | null
   createdAt: string
+  memberId?: string
+  memberAvatar?: string | null
+  facilityName?: string
   memberName: string
   memberPhone: string
   responderName: string | null
@@ -100,6 +101,9 @@ const statusFilterOptions = [
   { value: "in_review", label: "In review" },
   { value: "responded", label: "Responded" },
   { value: "closed", label: "Closed" },
+  { value: "with_response", label: "With response" },
+  { value: "unanswered", label: "No response" },
+  { value: "rated", label: "Rated" },
 ] as const
 
 const responseSortOptions = [
@@ -218,6 +222,27 @@ function getManagerAction(feedback: OwnerFeedbackRow) {
   return { label: "Respond" }
 }
 
+function averageRatingLabel(feedbacks: readonly OwnerFeedbackRow[]) {
+  const ratings = feedbacks.flatMap((feedback) =>
+    feedback.rating ? [feedback.rating] : []
+  )
+
+  if (!ratings.length) {
+    return "No ratings"
+  }
+
+  const average =
+    ratings.reduce((total, rating) => total + rating, 0) / ratings.length
+
+  return `${average.toFixed(1)}/5`
+}
+
+function matchesFeedback(row: OwnerFeedbackRow, filter: FeedbackStatusFilter) {
+  if (filter === "with_response") return row.managerResponse !== null
+  if (filter === "unanswered") return row.managerResponse === null
+  if (filter === "rated") return !!row.rating
+  return filter === "all" || filter === row.status
+}
 export function OwnerFeedbackTable({
   feedbacks,
   managerActions = false,
@@ -237,21 +262,29 @@ export function OwnerFeedbackTable({
     (feedback) => feedback.createdAt,
     appTimeZone
   )
-  const searchedFeedbacks = feedbacks.filter((feedback) => {
-    return (
-      (!normalizedSearch ||
-        feedbackSearchText(feedback).includes(normalizedSearch)) &&
-      matchesTableMonthFilter(feedback.createdAt, monthFilter, appTimeZone)
-    )
-  })
+  const scoped = feedbacks.filter((row) =>
+    matchesTableMonthFilter(row.createdAt, monthFilter, appTimeZone)
+  )
+  const searchedFeedbacks = scoped.filter(
+    (row) =>
+      !normalizedSearch || feedbackSearchText(row).includes(normalizedSearch)
+  )
   const statusTabs = countByStatus(
     searchedFeedbacks,
     statusFilterOptions,
-    (feedback, value) => value === "all" || feedback.status === value
+    matchesFeedback
   )
-  const filteredFeedbacks = searchedFeedbacks.filter(
-    (feedback) => statusFilter === "all" || feedback.status === statusFilter
+  const filteredFeedbacks = searchedFeedbacks.filter((row) =>
+    matchesFeedback(row, statusFilter)
   )
+  const answered = scoped.filter((row) =>
+    matchesFeedback(row, "with_response")
+  ).length
+  const rated = scoped.filter((row) => matchesFeedback(row, "rated"))
+  function show(filter: FeedbackStatusFilter) {
+    setSearch("")
+    handleStatusFilterChange(filter)
+  }
   const quickView = useQuickView(feedbacks, (feedback) => feedback.id)
   const viewed = quickView.selected
   const sortedFeedbacks = sortFeedbacks(filteredFeedbacks, sort)
@@ -264,11 +297,6 @@ export function OwnerFeedbackTable({
   const paginatedFeedbacks = sortedFeedbacks.slice(
     startIndex,
     startIndex + TABLE_ROWS_PER_PAGE
-  )
-  const visibleStart = paginatedFeedbacks.length ? startIndex + 1 : 0
-  const visibleEnd = Math.min(
-    startIndex + TABLE_ROWS_PER_PAGE,
-    sortedFeedbacks.length
   )
 
   function handleSearchChange(value: string) {
@@ -297,89 +325,130 @@ export function OwnerFeedbackTable({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="gap-0 overflow-hidden py-0">
-        <CardHeader className="border-b py-4">
-          <CardTitle>Feedback table</CardTitle>
-          <CardDescription>
-            Showing {paginatedFeedbacks.length} of {sortedFeedbacks.length}{" "}
-            feedbacks
-          </CardDescription>
-        </CardHeader>
+    <>
+      <SummaryGrid label="Feedback summary">
+        <Metric
+          title="Total feedback"
+          caption="Facility feedback"
+          info="Feedback by status for the selected period."
+          value={scoped.length}
+          href="#feedback-records"
+          action="View all"
+          onAction={() => show("all")}
+        >
+          <Bars
+            values={["open", "in_review", "responded", "closed"].map(
+              (status) => scoped.filter((row) => row.status === status).length
+            )}
+          />
+        </Metric>
+        <Metric
+          title="Responded"
+          caption="With a reply"
+          info="Includes closed feedback with a manager response."
+          value={answered}
+          href="#feedback-records"
+          action="View responses"
+          onAction={() => show("with_response")}
+        >
+          <Ring percent={shareOf(answered, scoped.length)} />
+        </Metric>
+        <Metric
+          title="No response"
+          caption="Without a reply"
+          info="Feedback without a manager response."
+          value={scoped.length - answered}
+          href="#feedback-records"
+          action="View unanswered"
+          onAction={() => show("unanswered")}
+        >
+          <Ring percent={shareOf(scoped.length - answered, scoped.length)} />
+        </Metric>
+        <Metric
+          title="Average rating"
+          caption={rated.length + " ratings"}
+          info="Average score and share of feedback with ratings."
+          value={averageRatingLabel(rated)}
+          href="#feedback-records"
+          action="View ratings"
+          onAction={() => show("rated")}
+        >
+          <Ring percent={shareOf(rated.length, scoped.length)} />
+        </Metric>
+      </SummaryGrid>
+      <Card
+        id="feedback-records"
+        className="min-w-0 scroll-mt-24 gap-0 overflow-hidden py-0"
+      >
         <CardContent className="px-0">
-          <div className="border-b px-4 py-2.5">
-            <StatusTabs
-              label="Filter feedback by status"
-              value={statusFilter}
-              options={statusTabs}
-              onValueChange={handleStatusFilterChange}
-            />
-          </div>
-          <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-            <InputGroup className="w-full lg:w-96">
-              <InputGroupAddon>
-                <Search aria-hidden="true" />
-              </InputGroupAddon>
-              <InputGroupInput
-                value={search}
-                onChange={(event) => handleSearchChange(event.target.value)}
-                placeholder="Search feedback..."
-                aria-label="Search feedback"
+          <TableToolbar
+            title="Facility feedback"
+            noun="feedback"
+            count={sortedFeedbacks.length}
+            search={search}
+            onSearchChange={handleSearchChange}
+            sort={sort}
+            onSortChange={handleSortChange}
+            groups={[
+              ["Feedback", feedbackSortOptions],
+              ["Member", memberSortOptions],
+              ["Rating", ratingSortOptions],
+              ["Manager response", responseSortOptions],
+            ]}
+            tabs={
+              <StatusTabs
+                label="Filter feedback by status"
+                value={statusFilter}
+                options={statusTabs}
+                onValueChange={handleStatusFilterChange}
               />
-            </InputGroup>
+            }
+          >
             <TableMonthFilter
               value={monthFilter}
               options={monthFilterOptions}
               onValueChange={handleMonthFilterChange}
               label="Filter feedback by created month"
             />
-          </div>
-
+          </TableToolbar>
           <Table
+            key={activePage}
+            data-records="feedback"
             scrollLabel="Facility feedback"
             aria-label="Facility feedback"
-            className="table-fixed text-[0.925rem] [&_td]:overflow-hidden [&_td]:whitespace-normal [&_th]:whitespace-normal"
+            className="table-fixed [&_td]:overflow-hidden [&_td]:whitespace-normal [&_th]:whitespace-normal"
           >
-            <colgroup>
-              <col className="w-[30%]" />
-              <col className="w-[16%]" />
-              <col className="w-[10%]" />
-              <col className="w-[12%]" />
-              <col className="w-[24%]" />
-              <col className="w-[8%]" />
-            </colgroup>
             <TableHeader className="bg-muted/40">
               <TableRow>
                 <SortableTableHead
-                  className="h-12 pl-6"
                   label="Feedback"
                   value={sort}
                   options={feedbackSortOptions}
                   onValueChange={handleSortChange}
                 />
                 <SortableTableHead
-                  className="h-12"
+                  className="w-[max(150px,19cqw)]"
                   label="Member"
                   value={sort}
                   options={memberSortOptions}
                   onValueChange={handleSortChange}
                 />
                 <SortableTableHead
-                  className="h-12"
+                  className="w-[max(114px,11cqw)]"
                   label="Rating"
                   value={sort}
                   options={ratingSortOptions}
                   onValueChange={handleSortChange}
                 />
-                <TableHead className="h-12">Status</TableHead>
+                <TableHead className="w-[max(136px,13cqw)]">Status</TableHead>
                 <SortableTableHead
-                  className="h-12 pr-6"
+                  className="w-[max(200px,24cqw)]"
                   label="Manager response"
                   value={sort}
                   options={responseSortOptions}
                   onValueChange={handleSortChange}
                 />
-                <TableHead className="h-12 text-center">
+                <TableHead className="w-16 text-center">
                   <span className="sr-only">Actions</span>
                 </TableHead>
               </TableRow>
@@ -394,7 +463,7 @@ export function OwnerFeedbackTable({
                   return (
                     <TableRow
                       key={feedback.id}
-                      className="h-[4.5rem] cursor-pointer"
+                      className="cursor-pointer"
                       data-state={
                         quickView.isOpen && viewed?.id === feedback.id
                           ? "selected"
@@ -404,7 +473,7 @@ export function OwnerFeedbackTable({
                         quickView.open(feedback.id)
                       )}
                     >
-                      <TableCell className="pl-6">
+                      <TableCell>
                         <div className="flex min-w-0 flex-col gap-1">
                           <button
                             type="button"
@@ -500,7 +569,7 @@ export function OwnerFeedbackTable({
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="w-16 text-center">
                         <TableRowActions
                           label={`${tableAction.label} ${feedback.subject}`}
                           actions={[
@@ -533,17 +602,12 @@ export function OwnerFeedbackTable({
               )}
             </TableBody>
           </Table>
-          <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <span>
-              Showing {visibleStart}-{visibleEnd} of {sortedFeedbacks.length}{" "}
-              feedbacks
-            </span>
-            <TablePagination
-              activePage={activePage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-            />
-          </div>
+          <TablePageFooter
+            count={sortedFeedbacks.length}
+            activePage={activePage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
         </CardContent>
       </Card>
 
@@ -614,6 +678,6 @@ export function OwnerFeedbackTable({
           </div>
         ) : null}
       </RowQuickView>
-    </div>
+    </>
   )
 }
