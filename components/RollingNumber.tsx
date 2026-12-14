@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
 
-const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+const DIGITS = "0\n1\n2\n3\n4\n5\n6\n7\n8\n9"
 const DIGIT_STAGGER_MS = 40
 
 /**
@@ -37,9 +37,7 @@ export function RollingNumber({
             <span key={index} className="roll-col">
               <span className="invisible">{char}</span>
               <span className="roll-strip" style={style}>
-                {DIGITS.map((digit) => (
-                  <span key={digit}>{digit}</span>
-                ))}
+                {DIGITS}
               </span>
             </span>
           )

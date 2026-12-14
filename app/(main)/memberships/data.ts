@@ -55,7 +55,9 @@ type SubscriptionRow = {
 }
 
 type PaymentRow = {
-  subscription_id: string
+  subscription_id?: string
+  package_id?: string
+  payment_count?: number
   amount: string | number
   paid_at: string | null
 }
@@ -280,12 +282,29 @@ function getFacilityLabel(facilities: readonly FacilityRow[]) {
   return "No accessible facility"
 }
 
-export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProps> {
-  const user = await getAuthenticatedUser()
-  const supabase = await createClient()
-  const now = new Date()
-  const currentMonthKey = getMonthKey(now) ?? ""
+type Catalog = {
+  facilities: FacilityRow[]
+  rooms: RoomRow[]
+  packageRows: MembershipPackageRow[]
+  packageRoomRows: PackageRoomRow[]
+  subscriptions: SubscriptionRow[]
+  payments: PaymentRow[]
+}
 
+async function loadCatalog(): Promise<Catalog & { queryError?: { message: string } | null }> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("membership_catalog_data")
+  if (data && !error) return data as Catalog
+  if (error?.code !== "PGRST202" && error?.code !== "42883") {
+    return {
+      facilities: [], rooms: [], packageRows: [], packageRoomRows: [],
+      subscriptions: [], payments: [],
+      queryError: error ?? { message: "Membership catalog unavailable" },
+    }
+  }
+
+  // Support deployments where the RPC migration has not been applied yet.
+  const user = await getAuthenticatedUser()
   let allowedFacilityIds: string[] | null = null
 
   if (user.role === "manager") {
@@ -399,6 +418,14 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
     )
   }
 
+  return { facilities, rooms, packageRows, packageRoomRows, subscriptions, payments, queryError }
+}
+
+export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProps> {
+  const user = await getAuthenticatedUser()
+  const now = new Date()
+  const currentMonthKey = getMonthKey(now) ?? ""
+  const { facilities, rooms, packageRows, packageRoomRows, subscriptions, payments, queryError } = await loadCatalog()
   const roomNameById = new Map(rooms.map((room) => [room.id, room.name]))
   const roomIdsByPackage = new Map<string, string[]>()
   const roomNamesByPackage = new Map<string, string[]>()
@@ -472,12 +499,13 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
 
   for (const payment of payments) {
     const amount = toNumber(payment.amount)
-    const packageId = packageIdBySubscription.get(payment.subscription_id)
+    const packageId = payment.package_id ?? packageIdBySubscription.get(payment.subscription_id ?? "")
+    const count = payment.payment_count ?? 1
     const paymentMonthKey = getMonthKey(payment.paid_at)
 
     if (paymentMonthKey) {
       addToNumberMap(revenueByMonth, paymentMonthKey, amount)
-      addToNumberMap(paymentCountByMonth, paymentMonthKey, 1)
+      addToNumberMap(paymentCountByMonth, paymentMonthKey, count)
 
       if (packageId) {
         addToNestedNumberMap(
@@ -490,7 +518,7 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
           paymentCountByPackageAndMonth,
           packageId,
           paymentMonthKey,
-          1
+          count
         )
       }
     }

@@ -4,7 +4,7 @@ import {
   Ring,
   SummaryGrid,
   Trend,
-} from "@/components/screens/shared/OverviewSummary"
+} from "@/components/screens/shared/DashboardSummary"
 import {
   currencyFormatter,
   type OwnerOverviewPageProps,

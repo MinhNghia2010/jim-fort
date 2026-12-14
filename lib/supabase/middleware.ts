@@ -1,11 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
-import {
-  canAccessRoute,
-  getDefaultRouteForRole,
-  type Role,
-} from "@/lib/routes"
+import { canAccessRoute, getDefaultRouteForRole, type Role } from "@/lib/routes"
 import {
   authContextHeader,
   createAuthContext,
@@ -62,6 +58,29 @@ function getLegacyVoucherDetailRedirectUrl(request: NextRequest) {
   return url
 }
 
+// Smooth bursts against Auth without sharing a user's client, cookies or claims.
+// Each Next.js worker maintains its own FIFO of waiting requests.
+const maxConcurrentChecks = 12
+const maxWaitingChecks = 128
+const waitingChecks: Array<() => void> = []
+let activeChecks = 0
+
+async function checkSession<T>(check: () => Promise<T>) {
+  if (activeChecks < maxConcurrentChecks) {
+    activeChecks++
+  } else {
+    await new Promise<void>((resolve) => waitingChecks.push(resolve))
+  }
+
+  try {
+    return await check()
+  } finally {
+    const next = waitingChecks.shift()
+    if (next) next()
+    else activeChecks--
+  }
+}
+
 export async function updateSession(request: NextRequest) {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.delete(authContextHeader)
@@ -111,10 +130,18 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
+  // Bound memory during an Auth outage. A transient overload must not sign users out.
+  if (waitingChecks.length >= maxWaitingChecks) {
+    return new NextResponse("Service temporarily busy", {
+      status: 503,
+      headers: { "Retry-After": "1", "Cache-Control": "no-store" },
+    })
+  }
+
   let user: ReturnType<typeof createAuthContext> = null
 
   try {
-    const { data, error } = await supabase.auth.getClaims()
+    const { data, error } = await checkSession(() => supabase.auth.getClaims())
 
     if (error) {
       throw error

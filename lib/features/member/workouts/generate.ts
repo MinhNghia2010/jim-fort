@@ -13,6 +13,7 @@ export async function generateWorkout(a: Answers): Promise<Plan> {
     cardio: field("cardio"),
   })
   const picks = await structured(
+    "workout",
     schema,
     "You are choosing exercises for an adult gym member. Select exactly one exercise per category from its allowed options. Personalize to experience, available equipment, session duration and goal. Favor simple supported movements for beginners, resistance exercises for experienced strength training, and low-impact cardio for stamina. Balance pushing and pulling with lower-body and stability work. Do not provide medical advice.",
     { ...a, options }

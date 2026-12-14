@@ -133,7 +133,9 @@ export const memberScreens = {
       subscriptionsResult={result(subscriptions)}
       sessionsResult={result(sessions.slice(5, 8))}
       paymentsResult={result(payments)}
-      feedbackResult={result(facilityFeedback)}
+      feedbackResult={result(
+        facilityFeedback.map(({ created_at }) => ({ created_at, count: 1 })),
+      )}
     />
   ),
   "/schedule": <Schedule />,
@@ -142,7 +144,6 @@ export const memberScreens = {
     <MemberMembershipsPage
       packagesResult={result(packages)}
       memberSubscriptionsResult={result(subscriptions)}
-      activeSubscriptionsResult={result(subscriptions.slice(0, 2))}
     />
   ),
   "/payments": <MemberPaymentsPage data={payments} />,

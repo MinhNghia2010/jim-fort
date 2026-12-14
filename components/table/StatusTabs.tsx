@@ -30,7 +30,7 @@ export function StatusTabs<TValue extends string>({
       data-slot="status-tabs"
       aria-label={label}
       className={cn(
-        "-mx-1 no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto px-1 py-0.5",
+        "flex max-w-full flex-wrap items-center gap-1 py-0.5",
         className
       )}
     >

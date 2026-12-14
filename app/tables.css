@@ -600,3 +600,16 @@
     top: 12px;
   }
 }
+
+@media (max-width: 639px) {
+  [data-slot="status-tabs"] {
+    flex-wrap: wrap;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  [data-slot="status-tabs"] button {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+}

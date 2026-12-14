@@ -9,7 +9,7 @@ const loaders = {
   MemberFeedbackPage: ["facilitiesResult, feedbackResult", "const facilities ="],
   MemberSubscriptionsPage: ["data, error", "const subscriptions ="],
   MemberMembershipsPage: [
-    "packagesResult, activeSubscriptionsResult, memberSubscriptionsResult",
+    "packagesResult, memberSubscriptionsResult",
     "const packages =",
   ],
   MemberPaymentsPage: ["data, error", "const payments ="],
@@ -37,7 +37,12 @@ module.exports = function memberPreview(b) {
     if (!loaders[name]) return;
     const [props, marker] = loaders[name];
     const src = fs.readFileSync(path, "utf8");
-    const start = src.indexOf("export async function " + name + "(");
+    // The overview now keeps both server loaders above its page component.
+    const start = src.indexOf(
+      name === "MemberOverviewPage"
+        ? "async function loadMemberOverview("
+        : "export async function " + name + "(",
+    );
     const end = src.indexOf(marker, start);
     if (start < 0 || end < 0)
       throw Error("Review the sample data adapter for " + name);
@@ -50,6 +55,8 @@ module.exports = function memberPreview(b) {
       "}) {\n  " +
       src
         .slice(end)
+        // The sample workspace never opens a server-side payment flow.
+        .replace("<VnpaySandboxCheckout subscription={subscription} />", "")
         .replace(
           /const canCancel =[\s\S]*?\n\n  return \(/,
           "const canCancel = false\n\n  return (",

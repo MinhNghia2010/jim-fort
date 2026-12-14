@@ -19,6 +19,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { getSubscriptionDisplayStatus } from "@/lib/features/shared/subscriptions/detail-utils"
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
+import { getAuthenticatedUser } from "@/lib/auth/current-user"
 import { createClient } from "@/lib/supabase/server"
 import { cn } from "@/lib/utils"
 
@@ -144,19 +147,14 @@ function MemberPlanCard({
 export async function MemberMembershipsPage() {
   const supabase = await createClient()
 
-  // First, get the current user to filter by member_id
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const memberId = user?.id
-
-  // Get the member's subscriptions to determine their facility IDs
-  const memberSubscriptionsResult = memberId
-    ? await supabase
-        .from("membership_subscriptions")
-        .select("facility_id")
-        .eq("member_id", memberId)
-    : { data: [], error: null }
+  const { id: memberId } = await getAuthenticatedUser()
+  const memberSubscriptionsResult = await fetchAllPages(
+    supabase
+      .from("membership_subscriptions")
+      .select("facility_id,id,package_id,status,expires_at")
+      .eq("member_id", memberId)
+      .order("id")
+  )
 
   const memberFacilityIds = [
     ...new Set(
@@ -166,7 +164,7 @@ export async function MemberMembershipsPage() {
     ),
   ]
 
-  // Query packages filtered by member's facilities, and only the member's active subscriptions
+  // Keep the original facility scope, including historical memberships.
   const packagesQuery = supabase
     .from("membership_packages")
     .select(
@@ -181,23 +179,13 @@ export async function MemberMembershipsPage() {
     packagesQuery.in("facility_id", memberFacilityIds)
   }
 
-  const [packagesResult, activeSubscriptionsResult] = await Promise.all([
-    packagesQuery,
-    memberId
-      ? supabase
-          .from("membership_subscriptions")
-          .select("id,package_id,status,expires_at")
-          .eq("member_id", memberId)
-          .eq("status", "active")
-      : Promise.resolve({
-          data: [] as ActiveSubscriptionRow[],
-          error: null,
-        }),
-  ])
-
+  const packagesResult = await packagesQuery
   const packages = (packagesResult.data ?? []) as unknown as PackageRow[]
-  const activeSubscriptions = (activeSubscriptionsResult.data ??
-    []) as unknown as ActiveSubscriptionRow[]
+  const now = new Date()
+  const activeSubscriptions = (memberSubscriptionsResult.data ?? []).filter(
+    (row) =>
+      getSubscriptionDisplayStatus(row.status, row.expires_at, now) === "active"
+  )
   const activeSubscriptionsByPackage = activeSubscriptions.reduce(
     (map, subscription) => {
       const current = map.get(subscription.package_id)
@@ -225,10 +213,7 @@ export async function MemberMembershipsPage() {
     return map
   }, new Map<string, PackageRow[]>())
   const hasTraining = packages.some((plan) => plan.has_pt)
-  const error =
-    memberSubscriptionsResult.error ??
-    packagesResult.error ??
-    activeSubscriptionsResult.error
+  const error = memberSubscriptionsResult.error ?? packagesResult.error
 
   return (
     <PageShell

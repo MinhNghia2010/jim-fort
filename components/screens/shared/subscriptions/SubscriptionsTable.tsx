@@ -24,7 +24,6 @@ import { ChevronRight, ClipboardList } from "lucide-react"
 import { cancelPendingSubscriptionFromTable } from "@/app/(main)/member-actions"
 import { StatusBadge } from "@/components/StatusBadge"
 import { TableRowActions } from "@/components/TableRowActions"
-import { ChartSegment } from "@/components/ChartSegment"
 import { countByStatus, StatusTabs } from "@/components/table/StatusTabs"
 import {
   ALL_MONTHS_VALUE,
@@ -319,25 +318,12 @@ export function SubscriptionsTable({
               ["", manager ? [...sortOptions, ...memberSort] : sortOptions],
             ]}
             tabs={
-              manager ? (
-                <StatusTabs
-                  label="Filter subscriptions by status"
-                  value={statusFilter}
-                  options={statusTabs}
-                  onValueChange={handleStatusFilterChange}
-                />
-              ) : (
-                <ChartSegment
-                  label="Filter subscriptions by status"
-                  options={statusTabs.map((tab) => tab.value)}
-                  value={statusFilter}
-                  optionText={(value) => {
-                    const tab = statusTabs.find((tab) => tab.value === value)!
-                    return tab.label + " · " + tab.count
-                  }}
-                  onChange={handleStatusFilterChange}
-                />
-              )
+              <StatusTabs
+                label="Filter subscriptions by status"
+                value={statusFilter}
+                options={statusTabs}
+                onValueChange={handleStatusFilterChange}
+              />
             }
             actions={
               !manager && (
