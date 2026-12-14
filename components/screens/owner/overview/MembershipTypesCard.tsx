@@ -1,3 +1,6 @@
+"use client"
+
+import { useState } from "react"
 import {
   Card,
   CardContent,
@@ -18,6 +21,7 @@ export function MembershipTypesCard({
   memberships,
   totalActive,
 }: MembershipTypesCardProps) {
+  const [active, select] = useState<number | null>(null)
   const distribution = memberships.map((membership) => ({
     name: membership.label,
     value: membership.count,
@@ -28,6 +32,7 @@ export function MembershipTypesCard({
     undefined
   )
 
+  const center = active === null ? leader : memberships[active]
   return (
     <Card>
       <CardHeader>
@@ -44,31 +49,45 @@ export function MembershipTypesCard({
                 </span>
                 <span className="text-xs text-muted-foreground">active</span>
               </p>
-              <ul className="flex flex-col gap-2.5">
-                {memberships.map((membership) => (
-                  <li
-                    key={membership.label}
-                    className="flex min-w-0 items-center gap-2.5 text-[13px]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "size-2.5 shrink-0 rounded-[3px]",
-                        membership.dotColorClass
-                      )}
-                    />
-                    <span className="truncate">{membership.label}</span>
-                    <span className="ml-auto font-semibold tabular-nums">
-                      {membership.count.toLocaleString("en-US")}
-                    </span>
+              <ul className="flex flex-col gap-0.5">
+                {memberships.map((membership, index) => (
+                  <li key={membership.label}>
+                    <button
+                      type="button"
+                      className="chart-key flex w-full min-w-0 items-center gap-2.5 text-[13px]"
+                      aria-pressed={index === active}
+                      title={membership.label}
+                      onPointerEnter={() => select(index)}
+                      onPointerLeave={() => select(null)}
+                      onFocus={() => select(index)}
+                      onBlur={() => select(null)}
+                      onClick={() => select(index)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") select(null)
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-2.5 shrink-0 rounded-[3px]",
+                          membership.dotColorClass
+                        )}
+                      />
+                      <span className="truncate">{membership.label}</span>
+                      <span className="ml-auto font-semibold tabular-nums">
+                        {membership.count.toLocaleString("en-US")}
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ul>
             </div>
             <MembershipDistributionChart
               data={distribution}
-              centerValue={leader ? `${leader.percentage}%` : undefined}
-              centerLabel={leader?.label}
+              active={active}
+              select={select}
+              centerValue={center ? `${center.percentage}%` : undefined}
+              centerLabel={center?.label}
               className="size-32 sm:size-40"
             />
           </div>
