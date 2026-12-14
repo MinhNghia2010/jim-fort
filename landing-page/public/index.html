@@ -19,30 +19,51 @@
       type="font/woff2"
       crossorigin
     />
+    <link
+      rel="preload"
+      as="image"
+      href="summit-mobile.webp"
+      media="(max-width: 720px)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="summit.webp"
+      media="(width > 720px)"
+      fetchpriority="high"
+    />
     <link rel="stylesheet" href="style.css" />
     <script defer src="tour.js"></script>
   </head>
   <body>
+    <header>
+      <div class="nav-bar">
+        <a class="brand" href="#home"><i data-icon="dumbbell"></i>Jim Fort</a>
+        <nav id="links" aria-label="Main">
+          <a href="#demo">Product tour</a><a href="#features">Features</a
+          ><a href="#schedule">Schedule</a><a href="#faq">FAQ</a>
+        </nav>
+        <a class="button small" href="https://jim-fort-app.vercel.app/"
+          >Sign in</a
+        >
+        <button
+          id="menu"
+          aria-label="Open navigation"
+          aria-expanded="false"
+          aria-controls="links"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 5h16" />
+            <path d="M4 12h16" />
+            <path d="M4 19h16" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <div class="menu-shade" aria-hidden="true"></div>
     <main>
       <div class="intro" id="home">
-        <header>
-          <a class="brand" href="#home"><i data-icon="dumbbell"></i>Jim Fort</a>
-          <nav id="links" aria-label="Main">
-            <a href="#demo">Product tour</a><a href="#features">Features</a
-            ><a href="#team">For teams</a><a href="#faq">FAQ</a>
-          </nav>
-          <a class="button small" href="https://jim-fort-app.vercel.app/"
-            >Sign in</a
-          >
-          <button
-            id="menu"
-            aria-label="Toggle navigation"
-            aria-expanded="false"
-            aria-controls="links"
-          >
-            <i data-icon="menu"></i>
-          </button>
-        </header>
         <section class="hero">
           <h1>Your whole gym,<br />in one workspace.</h1>
           <p>
@@ -62,6 +83,14 @@
           id="demo"
           aria-label="Interactive Jim Fort demo with sample data"
         >
+          <div
+            class="workspace-picker"
+            role="group"
+            aria-label="Preview workspace"
+          >
+            <button data-role="owner" aria-pressed="true">Owner</button>
+            <button data-role="member" aria-pressed="false">Member</button>
+          </div>
           <div class="workspace">
             <iframe
               title="Jim Fort owner workspace with sample data"
@@ -85,7 +114,7 @@
               <iframe
                 loading="lazy"
                 title="Five months of payments"
-                src="demo.html#revenue"
+                data-src="demo.html#revenue"
               ></iframe>
             </div>
             <p>
@@ -98,13 +127,53 @@
               <iframe
                 loading="lazy"
                 title="Membership mix"
-                src="demo.html#mix"
+                data-src="demo.html#mix"
               ></iframe>
             </div>
             <p>
               <strong>Membership mix.</strong> See how many members have each
               plan and which one leads.
             </p>
+          </article>
+          <article class="shortcut">
+            <div class="shortcut-copy">
+              <h3>One shortcut to <br />your whole gym.</h3>
+              <p>
+                Find a member, check payments or jump straight to your schedule.
+              </p>
+              <button id="shortcut-keys" aria-label="Focus the demo search">
+                <kbd>Ctrl</kbd><kbd>K</kbd>
+              </button>
+            </div>
+            <div class="sky command-scene">
+              <div class="command-preview">
+                <label class="command-input">
+                  <i data-icon="search"></i>
+                  <input
+                    id="page-search"
+                    type="search"
+                    autocomplete="off"
+                    placeholder="Search Jim Fort…"
+                    aria-label="Search demo pages"
+                    role="combobox"
+                    aria-expanded="true"
+                    aria-controls="page-results"
+                    aria-autocomplete="list"
+                  />
+                </label>
+                <div class="command-panel">
+                  <div
+                    id="page-results"
+                    role="listbox"
+                    aria-label="Demo pages"
+                  ></div>
+                  <div class="command-tools">
+                    <span>↑ ↓ &nbsp; Navigate</span>
+                    <button id="open-result">Open page <kbd>↵</kbd></button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </article>
         </div>
       </section>
@@ -120,7 +189,7 @@
               <iframe
                 loading="lazy"
                 title="New members"
-                src="demo.html#members"
+                data-src="demo.html#members"
               ></iframe>
             </div>
             <p>
@@ -133,7 +202,7 @@
               <iframe
                 loading="lazy"
                 title="Room access"
-                src="demo.html#rooms"
+                data-src="demo.html#rooms"
               ></iframe>
             </div>
             <p>
@@ -146,7 +215,7 @@
               <iframe
                 loading="lazy"
                 title="Equipment status"
-                src="demo.html#equipment"
+                data-src="demo.html#equipment"
               ></iframe>
             </div>
             <p>
@@ -156,12 +225,72 @@
           </article>
         </div>
       </section>
-      <section id="team" class="wrap split">
-        <div>
-          <h2>One gym.<br />Four ways in.</h2>
-          <p>Everyone gets a workspace built around their day.</p>
-        </div>
-        <div id="roles"></div>
+      <section id="schedule" class="wrap showcase">
+        <h2>One session, two views.</h2>
+        <p>
+          Members can check their training schedule and read notes from their
+          trainer. Trainers can review appointments and share feedback after
+          each session.
+        </p>
+        <article class="schedule-feature">
+          <div class="schedule-stage">
+            <div
+              class="schedule-picker"
+              role="group"
+              aria-label="Schedule walkthrough"
+            >
+              <button aria-pressed="true" aria-controls="member-film">
+                Member
+              </button>
+              <button aria-pressed="false" aria-controls="pt-film">
+                Personal trainer
+              </button>
+            </div>
+            <video
+              id="member-film"
+              aria-label="Member opens a completed session and reads trainer feedback"
+              controls
+              muted
+              playsinline
+              preload="none"
+              width="1280"
+              height="820"
+            >
+              <source
+                media="(max-width: 720px)"
+                src="schedule-member-mobile.mp4"
+                type="video/mp4"
+              />
+              <source src="schedule-member.mp4" type="video/mp4" />
+            </video>
+            <video
+              hidden
+              id="pt-film"
+              aria-label="Personal trainer opens the same session, rates it and sends feedback"
+              controls
+              muted
+              playsinline
+              preload="none"
+              width="1280"
+              height="820"
+            >
+              <source
+                media="(max-width: 720px)"
+                src="schedule-pt-mobile.mp4"
+                type="video/mp4"
+              />
+              <source src="schedule-pt.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <p>
+            <strong>Member schedule.</strong> Open a session to see the time,
+            location and your trainer’s notes for next time.
+          </p>
+          <p hidden>
+            <strong>Trainer schedule.</strong> Choose a member’s appointment,
+            rate the session and send feedback with a goal for the next workout.
+          </p>
+        </article>
       </section>
       <section id="faq" class="wrap split">
         <h2>Questions, answered.</h2>
@@ -191,21 +320,102 @@
             <summary>Can I explore the app before signing in?</summary>
             <p>
               Yes. Use the <a href="#demo">interactive tour</a> to explore a
-              sample owner workspace. Sign in to see your gym’s records.
+              sample owner or member workspace. Sign in to see your gym’s
+              records.
             </p>
           </details>
         </div>
       </section>
-      <section class="closing">
-        <h2>Back to the gym.</h2>
-        <a class="button" href="https://jim-fort-app.vercel.app/"
-          >Open Jim Fort</a
-        >
-      </section>
     </main>
-    <footer class="wrap">
-      <a class="brand" href="#home"><i data-icon="dumbbell"></i>Jim Fort</a
-      ><a href="#home">Back to top</a>
+    <footer>
+      <div class="wrap closing">
+        <h2><span class="closing-lead">Run your gym.</span><br />Stay connected.</h2>
+        <div class="footer-actions">
+          <div>
+            <a class="button" href="https://jim-fort-app.vercel.app/"
+              ><i data-icon="dumbbell"></i>Open Jim Fort</a
+            >
+            <a class="button" href="#demo"
+              ><i data-icon="play"></i>Try the demo</a
+            >
+          </div>
+          <p>Explore with sample data or sign in with your gym account.</p>
+        </div>
+      </div>
+      <svg
+        class="wordmark"
+        viewBox="0 0 1032 116"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          <radialGradient
+            id="shine"
+            gradientUnits="userSpaceOnUse"
+            cx="0"
+            cy="0"
+            r="145"
+          >
+            <stop stop-color="#ffffff82" />
+            <stop offset="1" stop-color="#ffffff00" />
+          </radialGradient>
+          <linearGradient id="metal" x2="0" y2="1">
+            <stop stop-color="#242427" />
+            <stop offset="1" stop-color="#111113" />
+          </linearGradient>
+        </defs>
+        <path
+          fill="url(#metal)"
+          stroke="url(#shine)"
+          stroke-width="1.4"
+          fill-rule="evenodd"
+          d="
+          M18 2H138V79Q138 121 96 121H42Q2 121 2 79V68H24V78Q24 100 47 100H93Q116 100 116 78V23H39Z
+          M184 2H207V121H184Z
+          M253 121V2H274L334 60L394 2H415V121H392V34L334 90L276 34V121Z
+          M490 2H620L599 23H513V121H490Z M525 52H596V73H525Z
+          M690 2H743Q787 2 787 46V77Q787 121 743 121H690Q646 121 646 77V46Q646 2 690 2Z
+          M693 23Q669 23 669 47V76Q669 100 693 100H740Q764 100 764 76V47Q764 23 740 23Z
+          M829 2H916Q955 2 955 41Q955 72 925 79L965 121H934L881 63H914Q932 63 932 42Q932 23 914 23H852V121H829Z
+          M986 2H1116V23H1062V121H1040V23H986Z"
+          transform="scale(.923 1)"
+        />
+      </svg>
+      <div class="footer-rule">
+        <div class="wrap footer-links">
+          <div class="footer-about">
+            <a class="brand" href="#home"
+              ><i data-icon="dumbbell"></i>Jim Fort</a
+            >
+            <p>One workspace for gym owners, staff, trainers and members.</p>
+          </div>
+          <div>
+            <h3>Product</h3>
+            <a href="#demo">Product tour</a><a href="#features">Features</a
+            ><a href="#schedule">Schedule</a><a href="#faq">FAQ</a>
+          </div>
+          <div>
+            <h3>Owner demo</h3>
+            <a href="#demo" data-owner="Overview">Overview</a
+            ><a href="#demo" data-owner="Revenue">Revenue</a
+            ><a href="#demo" data-owner="People">People</a
+            ><a href="#demo" data-owner="Plans">Plans</a
+            ><a href="#demo" data-owner="Facility">Facility</a>
+          </div>
+          <div>
+            <h3>Member demo</h3>
+            <a href="#demo" data-member="Schedule">Schedule</a
+            ><a href="#demo" data-member="Subscriptions">Subscriptions</a
+            ><a href="#demo" data-member="Payments">Payments</a
+            ><a href="#demo" data-member="Trainers">Trainers</a
+            ><a href="#demo" data-member="Messages">Messages</a>
+          </div>
+        </div>
+        <div class="wrap footer-base">
+          <span>© 2026 Jim Fort</span
+          ><a href="#home">Back to top <i data-icon="arrow-up-right"></i></a>
+        </div>
+      </div>
     </footer>
   </body>
 </html>
