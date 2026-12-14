@@ -79,6 +79,7 @@ const members = [
 const rows = members.map(({ id, name, phone, plan, joinedAt, revenue }) => ({
   id,
   type: "Membership subscription",
+  memberId: id,
   memberName: name,
   memberPhone: phone,
   packageName: plan,
@@ -90,23 +91,6 @@ const rows = members.map(({ id, name, phone, plan, joinedAt, revenue }) => ({
   amount: revenue,
   amountLabel: "$" + revenue,
 }));
-const plans = membershipTypes.map(({ label, count, color }, i) => ({
-  id: String(i),
-  facilityId: "1",
-  facilityName: "Jim Fort Central",
-  name: label,
-  description: ["Unlimited room access", "Weights and cardio", "Group classes"][
-    i
-  ],
-  priceLabel: ["$80", "$60", "$40"][i],
-  termLabel: "1 month",
-  status: "active",
-  features: equipmentRooms.slice(i),
-  activeMembers: count,
-  revenueLabel: ["$28,000", "$12,600", "$5,600"][i],
-  color,
-  monthlyStats: [],
-}));
 const facilities = ["Central", "Riverside", "West End"].map((name, i) => ({
   id: String(i + 1),
   name: "Jim Fort " + name,
@@ -116,6 +100,39 @@ const facilities = ["Central", "Riverside", "West End"].map((name, i) => ({
   equipmentCount: [55, 25, 20][i],
   activeStaffCount: 8 - i,
   activeMemberCount: [350, 210, 140][i],
+}));
+const planMonth = new Date().toISOString().slice(0, 7);
+const plans = [
+  ["All access", 0, 80, "1 month", 190, "Unlimited room access"],
+  ["Strength", 1, 60, "8 sessions", 95, "One-on-one strength coaching"],
+  ["Studio", 2, 40, "1 month", 65, "Group classes and cycling"],
+  ["All access", 1, 80, "1 month", 115, "Unlimited room access"],
+  ["Strength", 0, 60, "8 sessions", 85, "Strength coaching with a trainer"],
+  ["All access", 2, 80, "1 month", 45, "Unlimited room access"],
+  ["Studio", 0, 40, "1 month", 75, "Studio and group classes"],
+  ["Strength", 2, 60, "8 sessions", 30, "Personal training sessions"],
+  ["Weekend pass", 1, 25, "2 days", 0, "Weekend access", "inactive"],
+  ["Summer studio", 0, 100, "3 months", 0, "Seasonal classes", "archived"],
+].map(([name, site, price, termLabel, activeMembers, description, status = "active"], i) => ({
+  id: String(i + 1),
+  facilityId: facilities[site].id,
+  facilityName: facilities[site].name,
+  name,
+  description,
+  priceLabel: "$" + price,
+  termLabel,
+  hasPt: name === "Strength",
+  status,
+  features: name === "All access" ? equipmentRooms : [name],
+  activeMembers,
+  revenueLabel: "$" + (activeMembers * price).toLocaleString("en-US"),
+  color: membershipTypes[i % 3].color,
+  monthlyStats: [{
+    monthKey: planMonth,
+    activeMembers,
+    paymentCount: activeMembers - (i === 0 ? 44 : 0),
+    revenue: (activeMembers - (i === 0 ? 44 : 0)) * price,
+  }],
 }));
 const ownerScreens = {
   "/overview": (
@@ -141,10 +158,7 @@ const ownerScreens = {
   "/revenue": (
     <OwnerRevenueClientContent
       rows={rows}
-      todayTotalLabel="$80"
-      monthTotalLabel="$42,680"
-      yearTotalLabel="$192,250"
-      membershipPaymentCount={rows.length}
+      todayKey="2026-05-28"
     />
   ),
   "/members": <OwnerMembersClientContent members={members} />,
@@ -153,8 +167,14 @@ const ownerScreens = {
       plans={plans}
       canManage={false}
       facilityLabel="All facilities"
-      facilityFilterOptions={[{ value: "1", label: "Jim Fort Central" }]}
-      monthlySummaries={[]}
+      facilityFilterOptions={[{ value: "all", label: "All facilities" }, ...facilities.map(f => ({value: f.id, label: f.name}))]}
+      monthlySummaries={[{
+        monthKey: planMonth,
+        monthLabel: new Date().toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
+        activeMembers: 700, ptMembers: 210, nonPtMembers: 490,
+        ptActivations: 25, nonPtActivations: 60, activations: 85,
+        revenue: 42680, paymentCount: 656,
+      }]}
       activeMembers={700}
       ptMembers={210}
       nonPtMembers={490}

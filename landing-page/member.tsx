@@ -2,6 +2,7 @@ import {
   getScheduleMonthSessions,
   parseScheduleMonth,
 } from "@/lib/features/shared/schedule/utils";
+import { MemberFeedbackPage } from "@/components/screens/member/feedback/MemberFeedbackPage";
 import { MemberOverviewPage } from "@/components/screens/member/overview/MemberOverviewPage";
 import { MemberScheduleView } from "@/components/screens/member/schedule/MemberScheduleView";
 import { MemberScheduleSessionPage } from "@/components/screens/member/schedule/MemberScheduleSessionPage";
@@ -14,7 +15,7 @@ import { MemberTrainersPage } from "@/components/screens/member/trainers/MemberT
 import { MemberTrainerDetailPage } from "@/components/screens/member/trainers/MemberTrainerDetailPage";
 import { MessagesWorkspace } from "@/components/screens/shared/messages/MessagesWorkspace";
 import { PageShell } from "@/components/PageShell";
-import { coaches, contacts } from "./sample-chat";
+import { coaches, contacts, chatSessions } from "./sample-chat";
 
 export const member = {
   role: "member",
@@ -89,6 +90,9 @@ const sessions = [-11, -9, -7, -4, -2, 1, 3, 5, 8, 10, 13, 16].map(
     membership_subscriptions: subscriptions[0],
   }),
 );
+chatSessions.push(...sessions.map(session => ({
+  ...session, member_id: member.id, pt_id: coaches[0].pt_id,
+})));
 const assignments = [
   {
     id: "assignment",
@@ -108,13 +112,28 @@ const feedbacks = sessions.slice(0, 5).map((s) => ({
   feedback:
     "Good control throughout the session. Keep the same tempo next time.",
 }));
+const facilityFeedback = [
+  ["Studio lighting", "The new lights make evening classes much easier to follow.", -3],
+  ["Bike rack", "Could we add another bike rack near the entrance?", -36],
+  ["Training room", "The new benches are a great addition.", -42],
+  ["Water station", "The refill station by the lockers is leaking.", -98],
+].map(([subject, message, day], i) => ({
+  id: "feedback-" + i,
+  facility_id: coaches[0].facility_id,
+  subject,
+  message,
+  created_at: date(day),
+  status: "pending",
+  rating: null,
+  manager_response: null,
+}));
 export const memberScreens = {
   "/overview": (
     <MemberOverviewPage
       subscriptionsResult={result(subscriptions)}
       sessionsResult={result(sessions.slice(5, 8))}
       paymentsResult={result(payments)}
-      feedbackResult={result([])}
+      feedbackResult={result(facilityFeedback)}
     />
   ),
   "/schedule": <Schedule />,
@@ -156,7 +175,14 @@ function Messages() {
     </PageShell>
   );
 }
-export const details = {};
+export const details = {
+  "/feedback": (
+    <MemberFeedbackPage
+      facilitiesResult={result([coaches[0], coaches[2]])}
+      feedbackResult={result(facilityFeedback)}
+    />
+  ),
+};
 for (const s of sessions)
   details["/schedule/sessions/" + s.id] = (
     <MemberScheduleSessionPage

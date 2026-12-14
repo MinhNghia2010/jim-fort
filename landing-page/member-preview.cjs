@@ -6,6 +6,7 @@ const loaders = {
     "subscriptionsResult, sessionsResult, paymentsResult, feedbackResult",
     "const subscriptions =",
   ],
+  MemberFeedbackPage: ["facilitiesResult, feedbackResult", "const facilities ="],
   MemberSubscriptionsPage: ["data, error", "const subscriptions ="],
   MemberMembershipsPage: [
     "packagesResult, activeSubscriptionsResult, memberSubscriptionsResult",
@@ -56,7 +57,7 @@ module.exports = function memberPreview(b) {
     return { loader: "tsx", contents };
   });
   b.onResolve({ filter: /^@\/lib\/supabase\/client$/ }, ({ importer }) => {
-    if (importer.endsWith("/MessagesWorkspace.tsx"))
+    if (importer.endsWith("/MessagesWorkspace.tsx") || importer.endsWith("/SenderBrief.tsx"))
       return { path: require.resolve("./sample-chat.ts") };
   });
   b.onLoad({ filter: /\/MessagesWorkspace\.tsx$/ }, ({ path }) => ({
