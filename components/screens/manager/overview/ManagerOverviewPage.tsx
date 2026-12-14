@@ -34,6 +34,8 @@ import {
 } from "@/lib/features/manager/overview/utils"
 
 export async function ManagerOverviewPage() {
+  const monthBuckets = getMonthBuckets(managerOverviewMonthCount)
+  const currentMonth = monthBuckets[monthBuckets.length - 1]
   const {
     errorMessages,
     subscriptions,
@@ -44,9 +46,7 @@ export async function ManagerOverviewPage() {
     facilities,
     rooms,
     feedbacks,
-  } = await getManagerOverviewData()
-  const monthBuckets = getMonthBuckets(managerOverviewMonthCount)
-  const currentMonth = monthBuckets[monthBuckets.length - 1]
+  } = await getManagerOverviewData(monthBuckets[0].start, currentMonth.end)
   const paidPayments = payments.filter((payment) => payment.status === "paid")
   const activeSubscriptions = subscriptions.filter(
     (subscription) => subscription.status === "active"
