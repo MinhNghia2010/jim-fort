@@ -1,16 +1,11 @@
 import Link from "next/link"
-import {
-  ArrowUpRight,
-  BadgePercent,
-  CircleDollarSign,
-  Users,
-  Wallet,
-} from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 
 import { FiveMonthBarChart } from "@/components/FiveMonthBarChart"
 import { PageShell } from "@/components/PageShell"
 import { PerformanceGaugeCard } from "@/components/PerformanceGaugeCard"
-import { SummaryCard } from "@/components/SummaryCard"
+import { OwnerSummary } from "./OwnerSummary"
+import { Card, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import {
   currencyFormatter,
@@ -40,22 +35,29 @@ function getRevenuePace(
   }
 }
 
-export function OwnerOverviewPage({
-  totalRevenue,
-  revenueGrowth,
-  periodLabel,
-  totalMembers,
-  memberGrowth,
-  monthlyRevenue,
-  monthlyRevenueGrowth,
-  revenueByMonth,
-  membersByMonth,
-  facilityDistribution,
-  membershipTypes,
-  totalActiveMemberships,
-  equipmentRooms,
-  equipmentStatusCounts,
-}: OwnerOverviewPageProps) {
+function Unavailable({ title }: { title: string }) {
+  return (
+    <Card className="px-5">
+      <CardTitle>{title}</CardTitle>
+      <CardDescription>
+        Temporarily unavailable. Refresh to try again.
+      </CardDescription>
+    </Card>
+  )
+}
+
+export function OwnerOverviewPage(props: OwnerOverviewPageProps) {
+  const {
+    unavailable,
+    monthlyRevenue,
+    revenueByMonth,
+    membersByMonth,
+    facilityDistribution,
+    membershipTypes,
+    totalActiveMemberships,
+    equipmentRooms,
+    equipmentStatusCounts,
+  } = props
   const pace = getRevenuePace(revenueByMonth, monthlyRevenue)
 
   return (
@@ -75,85 +77,78 @@ export function OwnerOverviewPage({
         </>
       }
     >
-      <div className="tile-stagger grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-        <SummaryCard
-          variant="emphasis"
-          title="Total revenue"
-          icon={CircleDollarSign}
-          value={currencyFormatter.format(totalRevenue)}
-          growth={revenueGrowth}
-          growthLabel="vs last period"
-          description={periodLabel}
-        />
-        <SummaryCard
-          title="This month"
-          icon={Wallet}
-          value={currencyFormatter.format(monthlyRevenue)}
-          growth={monthlyRevenueGrowth}
-          description="Membership payments"
-        />
-        <SummaryCard
-          variant="muted"
-          title="Active members"
-          icon={Users}
-          value={totalMembers.toLocaleString("en-US")}
-          growth={memberGrowth}
-          description="With a live plan"
-        />
-        <SummaryCard
-          variant="muted"
-          title="Active plans"
-          icon={BadgePercent}
-          value={totalActiveMemberships.toLocaleString("en-US")}
-          description="Running subscriptions"
-        />
-      </div>
+      <OwnerSummary {...props} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)]">
-        <PerformanceGaugeCard
-          title="Revenue pace"
-          score={pace.score}
-          scoreLabel="of your best month"
-          headline={pace.headline}
-          detail={pace.detail}
-          linkHref="/revenue"
-          linkLabel="See revenue"
-        />
-        <FiveMonthBarChart
-          title="Revenue"
-          metricLabel="Revenue"
-          valueFormat="currency"
-          description="last 5 months"
-          data={revenueByMonth}
-          detailsHref="/revenue"
-        />
+        {unavailable?.revenue ? (
+          <Unavailable title="Revenue pace" />
+        ) : (
+          <PerformanceGaugeCard
+            className="[--card-step:0.5]"
+            title="Revenue pace"
+            score={pace.score}
+            scoreLabel="of your best month"
+            headline={pace.headline}
+            detail={pace.detail}
+            linkHref="/revenue"
+            linkLabel="See revenue"
+          />
+        )}
+        {unavailable?.revenue ? (
+          <Unavailable title="Revenue" />
+        ) : (
+          <FiveMonthBarChart
+            title="Revenue"
+            metricLabel="Revenue"
+            valueFormat="currency"
+            description="last 5 months"
+            data={revenueByMonth}
+            detailsHref="/revenue"
+          />
+        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <FiveMonthBarChart
-          title="New members"
-          metricLabel="New members"
-          description="last 5 months"
-          data={membersByMonth}
-          detailsHref="/members"
-        />
-        <MembershipTypesCard
-          memberships={membershipTypes}
-          totalActive={totalActiveMemberships}
-        />
+        {unavailable?.members ? (
+          <Unavailable title="New members" />
+        ) : (
+          <FiveMonthBarChart
+            title="New members"
+            metricLabel="New members"
+            description="last 5 months"
+            data={membersByMonth}
+            detailsHref="/members"
+          />
+        )}
+        {unavailable?.types ? (
+          <Unavailable title="Membership types" />
+        ) : (
+          <MembershipTypesCard
+            memberships={membershipTypes}
+            totalActive={totalActiveMemberships}
+          />
+        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <FacilityDistributionCard
-          title="Room usage"
-          description="Share of active memberships"
-          items={facilityDistribution}
-          detailsHref="/facility"
-        />
-        <EquipmentOverviewCard
-          rooms={equipmentRooms}
-          statusCounts={equipmentStatusCounts}
-        />
+        {unavailable?.distribution ? (
+          <Unavailable title="Room usage" />
+        ) : (
+          <FacilityDistributionCard
+            title="Room usage"
+            description="Share of active memberships"
+            items={facilityDistribution}
+            detailsHref="/facility"
+          />
+        )}
+        {unavailable?.equipment ? (
+          <Unavailable title="Equipment" />
+        ) : (
+          <EquipmentOverviewCard
+            rooms={equipmentRooms}
+            statusCounts={equipmentStatusCounts}
+          />
+        )}
       </div>
     </PageShell>
   )

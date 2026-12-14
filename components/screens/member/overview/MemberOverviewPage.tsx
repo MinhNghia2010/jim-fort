@@ -2,16 +2,19 @@ import Link from "next/link"
 import {
   Sparkles,
   ArrowUpRight,
-  BadgePercent,
   CalendarDays,
   ChevronRight,
-  CreditCard,
-  MessageCircle,
 } from "lucide-react"
 
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
-import { SummaryCard } from "@/components/SummaryCard"
+import {
+  Bars,
+  Metric,
+  Ring,
+  SummaryGrid,
+  Trend,
+} from "@/components/screens/shared/OverviewSummary"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
@@ -32,6 +35,7 @@ type SubscriptionRow = {
 type SessionRow = {
   id: string
   starts_at: string
+  ends_at: string
   status: string
   users: { full_name: string | null } | null
 }
@@ -157,7 +161,7 @@ export async function MemberOverviewPage() {
         .order("created_at", { ascending: false }),
       supabase
         .from("membership_pt_sessions")
-        .select("id,starts_at,status,users:pt_id(full_name)")
+        .select("id,starts_at,ends_at,status,users:pt_id(full_name)")
         .in("status", ["scheduled", "rescheduled", "missed"])
         .gte("starts_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
@@ -165,11 +169,13 @@ export async function MemberOverviewPage() {
       fetchAllPages(
         supabase
           .from("membership_payments")
-          .select("amount")
+          .select("amount,paid_at,created_at")
           .eq("status", "paid")
           .order("id", { ascending: true })
       ),
-      supabase.from("facility_feedbacks").select("id").limit(100),
+      fetchAllPages(
+        supabase.from("facility_feedbacks").select("created_at").order("id")
+      ),
     ])
 
   const subscriptions = (subscriptionsResult.data ??
@@ -205,6 +211,34 @@ export async function MemberOverviewPage() {
     sessionsResult.error ??
     paymentsResult.error ??
     feedbackResult.error
+  const planShare = subscriptions.length
+    ? Math.round((activeSubscriptions.length * 100) / subscriptions.length)
+    : 0
+  const durations = upcomingSessions.map(
+    (session) =>
+      (Date.parse(session.ends_at) - Date.parse(session.starts_at)) / 60000
+  )
+  const month = new Intl.DateTimeFormat("en-US", {
+    month: "numeric",
+    year: "numeric",
+    timeZone: scheduleTimeZone,
+  })
+  const [m, y] = month.format(new Date()).split("/").map(Number)
+  const months = Array.from({ length: 7 }, (_, i) =>
+    month.format(new Date(Date.UTC(y, m - 7 + i, 1)))
+  )
+  const paymentTotals = months.map(() => 0)
+  const feedbackCounts = months.map(() => 0)
+  for (const payment of paymentsResult.data ?? []) {
+    const index = months.indexOf(
+      month.format(new Date(payment.paid_at ?? payment.created_at))
+    )
+    if (index >= 0) paymentTotals[index] += Number(payment.amount)
+  }
+  for (const feedback of feedbackResult.data ?? []) {
+    const index = months.indexOf(month.format(new Date(feedback.created_at)))
+    if (index >= 0) feedbackCounts[index]++
+  }
   const nextSession = upcomingSessions.at(0)
   const nextSessionDate = nextSession ? new Date(nextSession.starts_at) : null
 
@@ -238,53 +272,68 @@ export async function MemberOverviewPage() {
         </Alert>
       ) : null}
 
-      <div className="tile-stagger grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-        <SummaryCard
-          variant="emphasis"
+      <SummaryGrid label="Member summary">
+        <Metric
           title="Next session"
-          icon={CalendarDays}
           value={
             nextSessionDate ? shortDateFormatter.format(nextSessionDate) : "—"
           }
-          description={
+          caption={
             nextSessionDate
               ? `${timeFormatter.format(nextSessionDate)} · ${nextSession?.users?.full_name ?? "Personal trainer"}`
               : "Nothing booked yet"
           }
-        />
-        <SummaryCard
+          info="Bars compare the length of your next three training sessions, soonest first."
+          href={
+            nextSession ? `/schedule/sessions/${nextSession.id}` : "/schedule"
+          }
+          action={nextSession ? "See session" : "See schedule"}
+        >
+          <Bars values={durations} />
+        </Metric>
+        <Metric
           title="Active plans"
-          icon={BadgePercent}
           value={activeSubscriptions.length}
-          description={
+          caption={
             pendingSubscriptions.length
               ? `${pendingSubscriptions.length} waiting on you`
               : "Nothing pending"
           }
-        />
-        <SummaryCard
-          variant="muted"
+          info={`${planShare}% of all your subscriptions are currently active.`}
+          href="/subscriptions"
+          action="See plans"
+        >
+          <Ring percent={planShare} />
+        </Metric>
+        <Metric
           title="Total paid"
-          icon={CreditCard}
           value={
             paymentsResult.error
               ? "—"
               : currencyFormatter.format(Number(paidTotal) || 0)
           }
-          description="All payments"
-        />
-        <SummaryCard
-          variant="muted"
+          caption="All payments"
+          info="Total paid for memberships. The line shows monthly payments over the last seven months."
+          href="/payments"
+          action="See payments"
+        >
+          {!paymentsResult.error && <Trend values={paymentTotals} />}
+        </Metric>
+        <Metric
           title="Feedback sent"
-          icon={MessageCircle}
           value={
             feedbackResult.error ? "—" : (feedbackResult.data?.length ?? 0)
           }
-          description="To your facilities"
-        />
-      </div>
+          caption="To your facilities"
+          info="Feedback sent to your gyms. Bars show monthly counts over the last seven months."
+          href="/feedback"
+          action="See feedback"
+        >
+          {!feedbackResult.error && <Bars thin values={feedbackCounts} />}
+        </Metric>
+      </SummaryGrid>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="workspace-sections grid items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <section aria-labelledby="member-overview-training">
           <Card className="gap-3">
             <CardHeader className="flex flex-wrap items-center justify-between gap-x-4">

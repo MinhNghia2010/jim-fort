@@ -6,7 +6,13 @@ import {
   MessageSquareText,
 } from "lucide-react"
 
-import { MetricStrip } from "@/components/MetricStrip"
+import {
+  Bars,
+  Metric,
+  Ring,
+  SummaryGrid,
+  Trend,
+} from "@/components/screens/shared/OverviewSummary"
 import { PageShell } from "@/components/PageShell"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -74,6 +80,37 @@ export async function PtOverviewPage() {
     (session) =>
       new Date(session.starts_at) < now && !feedbackSessionIds.has(session.id)
   )
+  const day = 86_400_000
+  const week = Array.from({ length: 7 }, (_, i) =>
+    scheduleShortDate.format(new Date(now.getTime() - (6 - i) * day))
+  )
+  const dailyClients = week.map(() => new Set<string>())
+  const dailyFeedback = week.map(() => 0)
+  for (const session of sessions) {
+    const i = week.indexOf(
+      scheduleShortDate.format(new Date(session.starts_at))
+    )
+    if (i >= 0) dailyClients[i].add(session.member_id)
+  }
+  for (const session of needsFeedback) {
+    const i = week.indexOf(
+      scheduleShortDate.format(new Date(session.starts_at))
+    )
+    if (i >= 0) dailyFeedback[i]++
+  }
+  const nextWeek = upcomingSessions.filter(
+    (session) => Date.parse(session.starts_at) < now.getTime() + 7 * day
+  ).length
+  const weekShare = upcomingSessions.length
+    ? Math.round((nextWeek * 100) / upcomingSessions.length)
+    : 0
+  const timeSlots = [0, 0, 0]
+  for (const session of todaySessions) {
+    const hour = Number(
+      scheduleTime.format(new Date(session.starts_at)).slice(0, 2)
+    )
+    timeSlots[hour < 12 ? 0 : hour < 17 ? 1 : 2]++
+  }
   const error = sessionResult.error ?? feedbackResult.error
 
   return (
@@ -95,15 +132,56 @@ export async function PtOverviewPage() {
         </Alert>
       ) : null}
 
-      <MetricStrip
-        label="Training summary"
-        items={[
-          { label: "Sessions today", value: todaySessions.length },
-          { label: "Clients", value: clients.size },
-          { label: "Upcoming sessions", value: upcomingSessions.length },
-          { label: "Feedback to send", value: needsFeedback.length },
-        ]}
-      />
+      <SummaryGrid label="Training summary">
+        <Metric
+          title="Sessions today"
+          value={todaySessions.length}
+          info="Sessions before noon, from noon to 5 PM, and from 5 PM onward."
+          caption={today}
+          href="/schedule"
+          action="See schedule"
+        >
+          <Bars values={timeSlots} />
+        </Metric>
+        <Metric
+          title="Clients"
+          value={clients.size}
+          info="Distinct clients across all sessions. The line shows daily client counts over the last seven days."
+          caption="Across all sessions"
+          href="/members"
+          action="See clients"
+        >
+          <Trend values={dailyClients.map((clients) => clients.size)} />
+        </Metric>
+        <Metric
+          title="Upcoming sessions"
+          value={upcomingSessions.length}
+          info={`${weekShare}% of your upcoming sessions start in the next seven days.`}
+          caption={`${nextWeek} in the next 7 days`}
+          href={
+            upcomingSessions.length
+              ? `/schedule/sessions/${upcomingSessions[0].id}`
+              : "/schedule"
+          }
+          action={upcomingSessions.length ? "See next session" : "See schedule"}
+        >
+          <Ring percent={weekShare} />
+        </Metric>
+        <Metric
+          title="Feedback to send"
+          value={needsFeedback.length}
+          info="Past sessions without notes. Bars show outstanding sessions by day over the last seven days."
+          caption={needsFeedback.length ? "Awaiting notes" : "All caught up"}
+          href={
+            needsFeedback.length
+              ? `/schedule/sessions/${needsFeedback[0].id}`
+              : "/schedule"
+          }
+          action={needsFeedback.length ? "Add feedback" : "See schedule"}
+        >
+          <Bars thin values={dailyFeedback} />
+        </Metric>
+      </SummaryGrid>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]">
         <Card className="min-w-0 gap-0 py-0">

@@ -7,30 +7,21 @@ import {
   monthFormatter,
   roomColorClasses,
   type AverageMonthlyMetric,
-  type EquipmentRecord,
+  type MembershipPackageRoomRecord,
+  type RoomRecord,
   type EquipmentStatus,
   type EquipmentStatusCount,
   type FacilityDistributionItem,
   type MembershipPackageRecord,
-  type MembershipPackageRoomRecord,
   type MembershipTypeMetric,
   type MonthBucket,
   type MonthlyMetric,
   type OwnerOverviewPageProps,
   type PaymentRecord,
-  type RoomRecord,
   type SubscriptionRecord,
 } from "@/lib/owner-overview"
 import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
 import { createClient } from "@/lib/supabase/server"
-
-function getSingleRelation<T>(relation: T | T[] | null) {
-  if (Array.isArray(relation)) {
-    return relation[0] ?? null
-  }
-
-  return relation
-}
 
 function addUtcMonths(date: Date, amount: number) {
   return new Date(
@@ -171,15 +162,18 @@ function getRevenueByMonth(
   }))
 }
 
-function buildEquipmentOverview(equipmentRows: readonly EquipmentRecord[]) {
+function buildEquipmentOverview(
+  equipmentRows: readonly { status: EquipmentStatus; room_id: string | null }[],
+  rooms: Map<string, string>
+) {
   const roomNames = new Set<string>()
   const equipmentCountByStatus = new Map<EquipmentStatus, number>()
 
   equipmentRows.forEach((equipment) => {
-    const room = getSingleRelation(equipment.room)
+    const room = equipment.room_id && rooms.get(equipment.room_id)
 
     if (room) {
-      roomNames.add(room.name)
+      roomNames.add(room)
     }
 
     equipmentCountByStatus.set(
@@ -199,26 +193,21 @@ function buildEquipmentOverview(equipmentRows: readonly EquipmentRecord[]) {
 
 function buildFacilityDistribution(
   activeSubscriptions: readonly SubscriptionRecord[],
-  packageRooms: readonly MembershipPackageRoomRecord[],
-  rooms: readonly RoomRecord[]
+  access: readonly MembershipPackageRoomRecord[],
+  rooms: Map<string, string>
 ): FacilityDistributionItem[] {
-  const roomNameById = new Map(rooms.map((room) => [room.id, room.name]))
-  const roomIdsByPackageId = new Map<string, string[]>()
-
-  packageRooms.forEach((packageRoom) => {
-    const roomIds = roomIdsByPackageId.get(packageRoom.package_id) ?? []
-    roomIds.push(packageRoom.room_id)
-    roomIdsByPackageId.set(packageRoom.package_id, roomIds)
-  })
-
+  const roomsByPackage = new Map<string, string[]>()
+  for (const { package_id, room_id } of access) {
+    const ids = roomsByPackage.get(package_id) ?? []
+    ids.push(room_id)
+    roomsByPackage.set(package_id, ids)
+  }
   const roomAccessCounts = new Map<string, number>()
 
   activeSubscriptions.forEach((subscription) => {
-    const roomIds = roomIdsByPackageId.get(subscription.package_id) ?? []
-
-    roomIds.forEach((roomId) => {
-      const roomName = roomNameById.get(roomId)
-
+    const roomIds = roomsByPackage.get(subscription.package_id) ?? []
+    roomIds.forEach((id) => {
+      const roomName = rooms.get(id)
       if (roomName) {
         roomAccessCounts.set(
           roomName,
@@ -285,58 +274,87 @@ function buildMembershipTypes(
 
 async function getOverviewData(start: Date, end: Date) {
   const supabase = await createClient()
-  const [
-    equipmentResult,
-    paidPaymentsResult,
-    subscriptionsResult,
-    packagesResult,
-    packageRoomsResult,
-    roomsResult,
-  ] = await Promise.all([
-    supabase.from("gym_equipments").select("status, room:rooms(name)"),
-    fetchAllPages(
-      supabase
-        .from("membership_payments")
-        .select("amount, paid_at")
-        .eq("status", "paid")
-        .gte("paid_at", start.toISOString())
-        .lt("paid_at", end.toISOString())
-        .order("paid_at", { ascending: true })
-        .order("id", { ascending: true })
-    ),
-    supabase
-      .from("membership_subscriptions")
-      .select("id, member_id, package_id, status, activated_at, created_at")
-      .eq("status", "active"),
-    supabase.from("membership_packages").select("id, name").order("name"),
-    supabase.from("membership_package_rooms").select("package_id, room_id"),
-    supabase.from("rooms").select("id, name"),
-  ])
+  // One deadline across all pages. Never report a partial page set as a total.
+  const signal = AbortSignal.timeout(5000)
+  const [payments, subscriptions, packages, equipment, access, rooms] =
+    await Promise.all([
+      fetchAllPages(
+        supabase
+          .from("membership_payments")
+          .select("amount, paid_at")
+          .eq("status", "paid")
+          .gte("paid_at", start.toISOString())
+          .lt("paid_at", end.toISOString())
+          .order("paid_at")
+          .order("id")
+          .abortSignal(signal)
+      ),
+      fetchAllPages(
+        supabase
+          .from("membership_subscriptions")
+          .select("id, member_id, package_id, status, activated_at, created_at")
+          .eq("status", "active")
+          .order("id")
+          .abortSignal(signal)
+      ),
+      fetchAllPages(
+        supabase
+          .from("membership_packages")
+          .select("id, name")
+          .order("name")
+          .order("id")
+          .abortSignal(signal)
+      ),
+      fetchAllPages(
+        supabase
+          .from("gym_equipments")
+          .select("status, room_id")
+          .order("id")
+          .abortSignal(signal)
+      ),
+      fetchAllPages(
+        supabase
+          .from("membership_package_rooms")
+          .select("package_id, room_id")
+          .order("package_id")
+          .order("room_id")
+          .abortSignal(signal)
+      ),
+      fetchAllPages(
+        supabase
+          .from("rooms")
+          .select("id, name")
+          .order("id")
+          .abortSignal(signal)
+      ),
+    ])
 
-  const errorMessages = [
-    equipmentResult.error,
-    paidPaymentsResult.error,
-    subscriptionsResult.error,
-    packagesResult.error,
-    packageRoomsResult.error,
-    roomsResult.error,
-  ].flatMap((error) => (error ? [error.message] : []))
-
-  if (errorMessages.length > 0) {
-    throw new Error(
-      `Unable to load owner overview: ${errorMessages.join("; ")}`
-    )
+  for (const [source, result] of Object.entries({
+    payments,
+    subscriptions,
+    packages,
+    equipment,
+    access,
+    rooms,
+  })) {
+    if (result.error)
+      console.error("[Owner overview]", source, result.error.message)
   }
-
+  const roomRows: RoomRecord[] = rooms.error ? [] : rooms.data
   return {
-    equipmentRows: (equipmentResult.data ?? []) as unknown as EquipmentRecord[],
-    paidPayments: (paidPaymentsResult.data ?? []) as PaymentRecord[],
-    subscriptions: (subscriptionsResult.data ?? []) as SubscriptionRecord[],
-    membershipPackages: (packagesResult.data ??
-      []) as MembershipPackageRecord[],
-    packageRooms: (packageRoomsResult.data ??
-      []) as MembershipPackageRoomRecord[],
-    rooms: (roomsResult.data ?? []) as RoomRecord[],
+    unavailable: {
+      revenue: !!payments.error,
+      members: !!subscriptions.error,
+      types: !!(subscriptions.error || packages.error),
+      distribution: !!(subscriptions.error || access.error || rooms.error),
+      equipment: !!(equipment.error || rooms.error),
+    },
+    rooms: new Map(roomRows.map((room) => [room.id, room.name])),
+    access: access.error ? [] : access.data,
+    equipmentRows: equipment.error ? [] : equipment.data,
+    paidPayments: payments.error ? [] : payments.data,
+    subscriptions: subscriptions.error ? [] : subscriptions.data,
+    membershipPackages: packages.error ? [] : packages.data,
   }
 }
 
@@ -350,12 +368,13 @@ export async function getOwnerOverviewPageProps(): Promise<OwnerOverviewPageProp
     -monthBuckets.length
   )
   const {
+    unavailable,
+    rooms,
+    access,
     equipmentRows,
     paidPayments,
     subscriptions: activeSubscriptions,
     membershipPackages,
-    packageRooms,
-    rooms,
   } = await getOverviewData(previousWindowStart, lastMonth.end)
   const currentRevenue = sumPaymentsInRange(
     paidPayments,
@@ -413,11 +432,14 @@ export async function getOwnerOverviewPageProps(): Promise<OwnerOverviewPageProp
       detail: "monthly average",
     },
   ]
-  const { equipmentRooms, equipmentStatusCounts } =
-    buildEquipmentOverview(equipmentRows)
+  const { equipmentRooms, equipmentStatusCounts } = buildEquipmentOverview(
+    equipmentRows,
+    rooms
+  )
   const totalMembers = countUniqueMembers(activeSubscriptions)
 
   return {
+    unavailable,
     totalRevenue: currentRevenue,
     previousRevenue,
     revenueChange: currentRevenue - previousRevenue,
@@ -435,7 +457,7 @@ export async function getOwnerOverviewPageProps(): Promise<OwnerOverviewPageProp
     averageMonthlyMetrics,
     facilityDistribution: buildFacilityDistribution(
       activeSubscriptions,
-      packageRooms,
+      access,
       rooms
     ),
     membershipTypes: buildMembershipTypes(
