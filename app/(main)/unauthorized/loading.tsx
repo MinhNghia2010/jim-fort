@@ -1,4 +1,4 @@
-import { HistoryBackPlaceholder } from "@/components/HistoryBackButton"
+import { BreadcrumbSkeleton } from "@/components/loading/BreadcrumbSkeleton"
 import { Skeleton, SkeletonLine } from "@/components/loading/Skeleton"
 import { Empty, EmptyContent, EmptyHeader } from "@/components/ui/empty"
 
@@ -19,7 +19,7 @@ export default function Loading() {
           <SkeletonLine className="w-28" />
         </EmptyHeader>
         <EmptyContent>
-          <HistoryBackPlaceholder />
+          <BreadcrumbSkeleton />
         </EmptyContent>
       </Empty>
     </section>

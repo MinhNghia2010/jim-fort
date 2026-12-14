@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { getCurrentProfileData } from "@/app/(main)/profile/[username]/data"
 import { updateCurrentProfile } from "@/app/(main)/profile/actions"
-import { PageShell } from "@/components/PageShell"
+import { EditorPage } from "@/components/EditorPanel"
 import { MemberActionForm } from "@/components/screens/member/MemberActionForm"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
@@ -24,11 +24,10 @@ export async function ProfileEditPageContent({
   ]
 
   return (
-    <PageShell
+    <EditorPage
       title="Edit profile"
       description="Update your name and contact number."
-      backHref={`/profile/${profile.username}`}
-      backLabel="Back to profile"
+      parents={[{ label: "Profile", href: `/profile/${profile.username}` }]}
     >
       <div className="grid max-w-5xl items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
@@ -90,6 +89,6 @@ export async function ProfileEditPageContent({
           </CardContent>
         </Card>
       </div>
-    </PageShell>
+    </EditorPage>
   )
 }

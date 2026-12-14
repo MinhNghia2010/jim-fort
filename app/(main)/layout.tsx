@@ -29,7 +29,9 @@ function getInitials(name: string, email: string) {
 
 export default async function MainLayout({
   children,
+  editor,
 }: {
+  editor: ReactNode
   children: ReactNode
 }) {
   const user = await getAuthenticatedUser()
@@ -93,6 +95,7 @@ export default async function MainLayout({
             facilityId={appUser.facilityId}
           >
             {children}
+            {editor}
           </WorkspaceProvider>
         </main>
       </div>

@@ -1,6 +1,6 @@
 import { SmartPtMatching } from "./SmartPtMatching"
 import { assignSubscriptionPt } from "@/app/(main)/manager-actions"
-import { PageShell } from "@/components/PageShell"
+import { EditorPage } from "@/components/EditorPanel"
 import { ManagerActionForm } from "@/components/screens/manager/ManagerActionForm"
 import { StatusBadge } from "@/components/StatusBadge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -115,15 +115,17 @@ export async function ManagerRequestResponsePage({ requestId }: Props) {
   const planName = request?.membership_packages?.name ?? "Membership"
 
   return (
-    <PageShell
+    <EditorPage
       title="Create PT setup response"
       description={
         request
           ? `${memberName} · ${planName}`
           : "Propose a trainer and schedule for member approval."
       }
-      backHref={`/request/${requestId}`}
-      backLabel="PT setup request"
+      parents={[
+        { label: "Requests", href: "/request" },
+        { label: "PT setup request", href: `/request/${requestId}` },
+      ]}
     >
       {error ? (
         <Alert variant="destructive">
@@ -297,6 +299,6 @@ export async function ManagerRequestResponsePage({ requestId }: Props) {
           </SmartPtMatching>
         </div>
       ) : null}
-    </PageShell>
+    </EditorPage>
   )
 }
