@@ -4,7 +4,7 @@ import { ConversationList } from "./ConversationList"
 
 import Link from "next/link"
 import { TrainingBrief } from "./SenderBrief"
-import { usePathname, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import {
   useEffect,
   useEffectEvent,
@@ -214,9 +214,9 @@ export function MessagesWorkspace({
   initialContacts,
   loadError,
 }: MessagesWorkspaceProps) {
-  const pathname = usePathname()
-  // The open conversation lives in the URL (?with=), so links can open it.
-  const selectedId = useSearchParams().get("with")
+  // Profile links choose the initial thread. Inbox clicks stay inside the workspace.
+  const params = useSearchParams()
+  const [selectedId, selectContact] = useState(() => params.get("with"))
   const [contacts, setContacts] = useState(() =>
     [...initialContacts].sort(byLatest)
   )
@@ -323,14 +323,6 @@ export function MessagesWorkspace({
       before
     )
     applyThreadPage(partnerId, result, before)
-  }
-
-  function selectContact(partnerId: string | null) {
-    window.history.replaceState(
-      null,
-      "",
-      partnerId ? `${pathname}?with=${encodeURIComponent(partnerId)}` : pathname
-    )
   }
 
   function openContact(partnerId: string) {
@@ -623,7 +615,6 @@ export function MessagesWorkspace({
       >
         {selected ? (
           <Conversation
-            key={selected.partner_id}
             contact={selected}
             role={role}
             userId={userId}
@@ -828,10 +819,15 @@ function Conversation({
   onLoadEarlier: (before: string) => void
   onSend: (body: string, retryOf?: string) => void
 }) {
-  const [draft, setDraft] = useState("")
+  const partnerId = contact.partner_id
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const draft = drafts[partnerId] ?? ""
+  function setDraft(value: string) {
+    setDrafts((current) => ({ ...current, [partnerId]: value }))
+  }
   const scrollRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
-  const previous = useRef({ count: 0, firstId: "", height: 0 })
+  const previous = useRef({ partnerId: "", count: 0, firstId: "", height: 0 })
   const name = displayName(contact)
   const messages = thread?.messages ?? NO_MESSAGES
   const groups = groupMessages(messages, userId)
@@ -856,7 +852,10 @@ function Conversation({
     const firstId = messages[0]?.id ?? ""
     const prepended = before.count > 0 && firstId !== before.firstId
 
-    if (added > 0 && prepended && !stickToBottom.current) {
+    if (before.partnerId !== partnerId) {
+      stickToBottom.current = true
+      scroller.scrollTop = scroller.scrollHeight
+    } else if (added > 0 && prepended && !stickToBottom.current) {
       // Earlier messages were added above: keep what the reader sees still.
       scroller.scrollTop += scroller.scrollHeight - before.height
     } else if (
@@ -867,11 +866,12 @@ function Conversation({
     }
 
     previous.current = {
+      partnerId,
       count: messages.length,
       firstId,
       height: scroller.scrollHeight,
     }
-  }, [messages, userId])
+  }, [messages, partnerId, userId])
 
   function submit(event?: FormEvent) {
     event?.preventDefault()
@@ -921,6 +921,7 @@ function Conversation({
       </header>
 
       <div
+        key={partnerId}
         ref={scrollRef}
         onScroll={(event) => {
           const target = event.currentTarget
