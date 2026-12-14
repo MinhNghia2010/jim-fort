@@ -33,6 +33,7 @@ export type NavItemId =
   | "members"
   | "clients"
   | "staff"
+  | "workouts"
   | "schedule"
   | "memberships"
   | "vouchers"
@@ -127,6 +128,13 @@ export const navItemConfigs: NavItemConfig[] = [
     href: "/staffs",
     icon: UserCog,
     roles: ["owner", "manager"],
+  },
+  {
+    id: "workouts",
+    title: "AI Workouts",
+    href: "/workouts",
+    icon: Dumbbell,
+    roles: ["member"],
   },
   {
     id: "schedule",
@@ -240,7 +248,7 @@ const sectionLayouts: Record<Role, SectionLayout[]> = {
   ],
   member: [
     { key: "overview", items: ["overview"] },
-    { key: "schedule", items: ["schedule"] },
+    { key: "schedule", items: ["schedule", "workouts"] },
     {
       key: "membership",
       title: "Membership",

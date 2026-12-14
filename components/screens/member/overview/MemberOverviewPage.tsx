@@ -1,5 +1,6 @@
 import Link from "next/link"
 import {
+  Sparkles,
   ArrowUpRight,
   BadgePercent,
   CalendarDays,
@@ -212,6 +213,12 @@ export async function MemberOverviewPage() {
       title="Overview"
       actions={
         <>
+          <Button variant="outline" asChild>
+            <Link href="/workouts">
+              <Sparkles data-icon="inline-start" />
+              AI Workouts
+            </Link>
+          </Button>
           <Button variant="outline" asChild>
             <Link href="/memberships">Browse plans</Link>
           </Button>
