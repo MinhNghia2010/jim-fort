@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 
@@ -23,11 +25,24 @@ const CY = 128
 
 function polar(radius: number, ratio: number) {
   const angle = Math.PI - ratio * Math.PI
+  // Avoid sub-pixel differences in trigonometry between server and browser.
   return {
-    x: CX + radius * Math.cos(angle),
-    y: CY - radius * Math.sin(angle),
+    x: Number((CX + radius * Math.cos(angle)).toFixed(4)),
+    y: Number((CY - radius * Math.sin(angle)).toFixed(4)),
   }
 }
+
+// Only the highlighted range changes between renders.
+const ticks = Array.from({ length: TICKS }, (_, index) => {
+  const ratio = index / (TICKS - 1)
+  const isMajor = index % 6 === 0
+  return {
+    ratio,
+    isMajor,
+    inner: polar(isMajor ? 100 : 104, ratio),
+    outer: polar(116, ratio),
+  }
+})
 
 export function PerformanceGaugeCard({
   title,
@@ -58,11 +73,7 @@ export function PerformanceGaugeCard({
           role="img"
           aria-label={`${value} ${scoreLabel}`}
         >
-          {Array.from({ length: TICKS }, (_, index) => {
-            const ratio = index / (TICKS - 1)
-            const isMajor = index % 6 === 0
-            const inner = polar(isMajor ? 100 : 104, ratio)
-            const outer = polar(116, ratio)
+          {ticks.map(({ ratio, isMajor, inner, outer }, index) => {
             const isOn = ratio <= value / 100
 
             return (

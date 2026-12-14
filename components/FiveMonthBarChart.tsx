@@ -28,18 +28,26 @@ export interface FiveMonthBarChartProps {
   className?: string
 }
 
-function formatCompactValue(
-  value: number,
-  valueFormat: "number" | "currency",
-  currency: string
-) {
-  return new Intl.NumberFormat("en-US", {
-    compactDisplay: "short",
-    maximumFractionDigits: 1,
-    notation: "compact",
-    ...(valueFormat === "currency" ? { currency, style: "currency" } : {}),
-  }).format(value)
+function createFormatters(currency?: string) {
+  const money =
+    currency !== undefined ? { currency, style: "currency" as const } : {}
+  return {
+    formatValue: new Intl.NumberFormat("en-US", {
+      ...money,
+      ...(currency !== undefined ? { maximumFractionDigits: 0 } : {}),
+    }).format,
+    formatCompactValue: new Intl.NumberFormat("en-US", {
+      ...money,
+      compactDisplay: "short",
+      maximumFractionDigits: 1,
+      notation: "compact",
+    }).format,
+  }
 }
+
+// Reuse the two dashboard formats without a process-wide cache of caller input.
+const numberFormatters = createFormatters()
+const usdFormatters = createFormatters("USD")
 
 export function FiveMonthBarChart({
   title,
@@ -62,14 +70,12 @@ export function FiveMonthBarChart({
   const values = chartData.map((item) => item.value)
   const total = values.reduce((sum, value) => sum + value, 0)
   const average = values.length ? total / values.length : 0
-  const formatValue = (value: number) =>
-    valueFormat === "currency"
-      ? new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency,
-          maximumFractionDigits: 0,
-        }).format(value)
-      : value.toLocaleString("en-US")
+  const { formatValue, formatCompactValue } =
+    valueFormat === "number"
+      ? numberFormatters
+      : currency === "USD"
+        ? usdFormatters
+        : createFormatters(currency)
   const selectedIndex = chartData.findIndex(
     (item) => item.monthKey === selection
   )
@@ -145,9 +151,7 @@ export function FiveMonthBarChart({
                   className="month-grid"
                   style={{ bottom: tick * 25 + "%" }}
                 >
-                  <span>
-                    {formatCompactValue(tick * step, valueFormat, currency)}
-                  </span>
+                  <span>{formatCompactValue(tick * step)}</span>
                 </div>
               ))}
               {chartData.map((item, i) => (
@@ -204,9 +208,7 @@ export function FiveMonthBarChart({
                   data-align={index > lastIndex / 2 ? "left" : "right"}
                   style={{ bottom: position(average) }}
                 >
-                  <span>
-                    Avg {formatCompactValue(average, valueFormat, currency)}
-                  </span>
+                  <span>Avg {formatCompactValue(average)}</span>
                 </div>
               )}
               <div

@@ -14,7 +14,7 @@ import {
   Ring,
   SummaryGrid,
   Trend,
-} from "@/components/screens/shared/OverviewSummary"
+} from "@/components/screens/shared/DashboardSummary"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
@@ -56,6 +56,12 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
+  timeZone: scheduleTimeZone,
+})
+
+const monthFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "numeric",
+  year: "numeric",
   timeZone: scheduleTimeZone,
 })
 
@@ -151,7 +157,30 @@ function TrainingSession({
   )
 }
 
-export async function MemberOverviewPage() {
+type MemberDashboard = {
+  subscriptions: SubscriptionRow[]
+  sessions: SessionRow[]
+  payments: { amount: number | string; paid_at: string }[]
+  feedback: { created_at: string; count: number }[]
+}
+
+async function loadMemberOverview() {
+  const db = await createClient()
+  const { data, error } = await db.rpc("member_dashboard_data")
+  if (error?.code === "PGRST202" || error?.code === "42883")
+    return loadLegacyOverview()
+  const dashboard = data as MemberDashboard | null
+  const failure =
+    error ?? (dashboard ? null : { message: "Member dashboard unavailable" })
+  return {
+    subscriptionsResult: { data: dashboard?.subscriptions, error: failure },
+    sessionsResult: { data: dashboard?.sessions, error: failure },
+    paymentsResult: { data: dashboard?.payments, error: failure },
+    feedbackResult: { data: dashboard?.feedback, error: failure },
+  }
+}
+
+async function loadLegacyOverview() {
   const supabase = await createClient()
   const [subscriptionsResult, sessionsResult, paymentsResult, feedbackResult] =
     await Promise.all([
@@ -178,6 +207,33 @@ export async function MemberOverviewPage() {
       ),
     ])
 
+  return {
+    subscriptionsResult,
+    sessionsResult,
+    paymentsResult: {
+      ...paymentsResult,
+      data: paymentsResult.data.map((row) => ({
+        amount: row.amount,
+        paid_at: row.paid_at ?? row.created_at,
+      })),
+    },
+    feedbackResult: {
+      ...feedbackResult,
+      data: feedbackResult.data.map((row) => ({
+        created_at: row.created_at,
+        count: 1,
+      })),
+    },
+  }
+}
+
+export async function MemberOverviewPage() {
+  const {
+    subscriptionsResult,
+    sessionsResult,
+    paymentsResult,
+    feedbackResult,
+  } = await loadMemberOverview()
   const subscriptions = (subscriptionsResult.data ??
     []) as unknown as SubscriptionRow[]
   const sessions = (sessionsResult.data ?? []) as unknown as SessionRow[]
@@ -218,26 +274,23 @@ export async function MemberOverviewPage() {
     (session) =>
       (Date.parse(session.ends_at) - Date.parse(session.starts_at)) / 60000
   )
-  const month = new Intl.DateTimeFormat("en-US", {
-    month: "numeric",
-    year: "numeric",
-    timeZone: scheduleTimeZone,
-  })
-  const [m, y] = month.format(new Date()).split("/").map(Number)
+  const [m, y] = monthFormatter.format(new Date()).split("/").map(Number)
   const months = Array.from({ length: 7 }, (_, i) =>
-    month.format(new Date(Date.UTC(y, m - 7 + i, 1)))
+    monthFormatter.format(new Date(Date.UTC(y, m - 7 + i, 1)))
   )
   const paymentTotals = months.map(() => 0)
   const feedbackCounts = months.map(() => 0)
   for (const payment of paymentsResult.data ?? []) {
     const index = months.indexOf(
-      month.format(new Date(payment.paid_at ?? payment.created_at))
+      monthFormatter.format(new Date(payment.paid_at))
     )
     if (index >= 0) paymentTotals[index] += Number(payment.amount)
   }
   for (const feedback of feedbackResult.data ?? []) {
-    const index = months.indexOf(month.format(new Date(feedback.created_at)))
-    if (index >= 0) feedbackCounts[index]++
+    const index = months.indexOf(
+      monthFormatter.format(new Date(feedback.created_at))
+    )
+    if (index >= 0) feedbackCounts[index] += feedback.count
   }
   const nextSession = upcomingSessions.at(0)
   const nextSessionDate = nextSession ? new Date(nextSession.starts_at) : null
@@ -322,7 +375,12 @@ export async function MemberOverviewPage() {
         <Metric
           title="Feedback sent"
           value={
-            feedbackResult.error ? "—" : (feedbackResult.data?.length ?? 0)
+            feedbackResult.error
+              ? "—"
+              : (feedbackResult.data?.reduce(
+                  (sum, row) => sum + row.count,
+                  0
+                ) ?? 0)
           }
           caption="To your facilities"
           info="Feedback sent to your gyms. Bars show monthly counts over the last seven months."

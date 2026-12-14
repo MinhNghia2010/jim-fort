@@ -7,7 +7,7 @@ import {
   Ring,
   SummaryGrid,
   Trend,
-} from "@/components/screens/shared/OverviewSummary"
+} from "@/components/screens/shared/DashboardSummary"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { currencyFormatter } from "@/lib/owner-overview"

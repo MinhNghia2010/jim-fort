@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react"
 import { ChevronRight, CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react"
+import Link from "next/link"
 import { toast } from "sonner"
 
 import { AuthPanel } from "@/components/auth/AuthPanel"
@@ -102,7 +103,15 @@ export function LoginForm({ action }: LoginFormProps) {
             </Field>
 
             <Field data-invalid={isInvalid || undefined}>
-              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <Link
+                  href="/auth/reset-password"
+                  className="text-sm font-medium underline-offset-4 hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <InputGroup className="h-11 rounded-2xl bg-[var(--glass-2)] dark:bg-[var(--glass-2)]">
                 <InputGroupInput
                   id="password"

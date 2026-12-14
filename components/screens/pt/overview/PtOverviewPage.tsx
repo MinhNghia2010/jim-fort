@@ -12,7 +12,7 @@ import {
   Ring,
   SummaryGrid,
   Trend,
-} from "@/components/screens/shared/OverviewSummary"
+} from "@/components/screens/shared/DashboardSummary"
 import { PageShell } from "@/components/PageShell"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -35,9 +35,11 @@ import {
   scheduleShortDate,
   scheduleTime,
 } from "@/lib/features/shared/schedule/utils"
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages"
 import { createClient } from "@/lib/supabase/server"
 
 type SessionRow = {
+  feedback: { session_id: string } | { session_id: string }[] | null
   id: string
   member_id: string
   session_number: number
@@ -46,27 +48,21 @@ type SessionRow = {
   users: { full_name: string | null } | null
 }
 
-type FeedbackRow = {
-  session_id: string
-}
-
 export async function PtOverviewPage() {
   const supabase = await createClient()
-  const [sessionResult, feedbackResult] = await Promise.all([
+  const sessionResult = await fetchAllPages(
     supabase
       .from("membership_pt_sessions")
       .select(
-        "id,member_id,session_number,starts_at,status,users:member_id(full_name)"
+        "id,member_id,session_number,starts_at,status,users:member_id(full_name),feedback:pt_session_feedbacks(session_id)"
       )
-      .order("starts_at", { ascending: true }),
-    supabase.from("pt_session_feedbacks").select("session_id"),
-  ])
-
-  const sessions = (sessionResult.data ?? []) as unknown as SessionRow[]
-  const feedbacks = (feedbackResult.data ?? []) as unknown as FeedbackRow[]
-  const feedbackSessionIds = new Set(
-    feedbacks.map((feedback) => feedback.session_id)
+      .order("starts_at")
+      .order("id")
   )
+
+  const sessions = (sessionResult.error
+    ? []
+    : sessionResult.data) as unknown as SessionRow[]
   const now = new Date()
   const today = scheduleShortDate.format(now)
   const clients = new Set(sessions.map((session) => session.member_id))
@@ -78,7 +74,10 @@ export async function PtOverviewPage() {
   )
   const needsFeedback = sessions.filter(
     (session) =>
-      new Date(session.starts_at) < now && !feedbackSessionIds.has(session.id)
+      new Date(session.starts_at) < now &&
+      !(Array.isArray(session.feedback)
+        ? session.feedback.length
+        : session.feedback)
   )
   const day = 86_400_000
   const week = Array.from({ length: 7 }, (_, i) =>
@@ -111,7 +110,7 @@ export async function PtOverviewPage() {
     )
     timeSlots[hour < 12 ? 0 : hour < 17 ? 1 : 2]++
   }
-  const error = sessionResult.error ?? feedbackResult.error
+  const error = sessionResult.error
 
   return (
     <PageShell

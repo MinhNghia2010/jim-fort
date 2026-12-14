@@ -7,6 +7,7 @@ import { MemberPaymentSummaryCard } from "./MemberPaymentSummaryCard"
 import { MemberPtAssignmentDecisionCard } from "./MemberPtAssignmentDecisionCard"
 import { MemberPtPreferenceCard } from "./MemberPtPreferenceCard"
 import { MemberSubscriptionCheckoutSection } from "./MemberSubscriptionCheckoutSection"
+import { VnpaySandboxCheckout } from "./VnpaySandboxCheckout"
 import { MemberSubscriptionStatusCard } from "./MemberSubscriptionStatusCard"
 import { getMemberSubscriptionDetailData } from "@/lib/features/member/subscriptions/detail-data"
 
@@ -59,10 +60,13 @@ export async function MemberSubscriptionDetailPage({ subscriptionId }: Props) {
       {subscription ? (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           {showCheckout ? (
-            <MemberSubscriptionCheckoutSection
-              replacementSubscriptions={replacementSubscriptions}
-              subscription={subscription}
-            />
+            <>
+              <MemberSubscriptionCheckoutSection
+                replacementSubscriptions={replacementSubscriptions}
+                subscription={subscription}
+              />
+              <VnpaySandboxCheckout subscription={subscription} />
+            </>
           ) : (
             <>
               <div className="grid min-w-0 gap-4">

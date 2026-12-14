@@ -59,6 +59,32 @@ export type FeedbackRecord = {
 type FacilityRecord = { rooms: { count: number }[] }
 
 export async function getManagerOverviewData(start: Date, end: Date) {
+  const db = await createClient()
+  const { data, error } = await db.rpc("manager_dashboard_data", {
+    window_start: start.toISOString(),
+    window_end: end.toISOString(),
+  })
+  if (error?.code === "PGRST202" || error?.code === "42883")
+    return getLegacyManagerOverview(start, end)
+  if (error || !data) {
+    return {
+      errorMessages: [error?.message ?? "Manager dashboard unavailable"],
+      subscriptions: [],
+      payments: [],
+      equipments: [],
+      staffs: [],
+      pts: [],
+      facilityCount: 0,
+      roomCount: 0,
+      unansweredFeedbacks: [],
+    }
+  }
+  return { ...data, errorMessages: [] } as Awaited<
+    ReturnType<typeof getLegacyManagerOverview>
+  >
+}
+
+async function getLegacyManagerOverview(start: Date, end: Date) {
   const from = start.toISOString()
   const to = end.toISOString()
   const supabase = await createClient()

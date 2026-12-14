@@ -3,7 +3,6 @@ import { CalendarSlide } from "./CalendarSlide"
 import { ScheduleMonthControls } from "./ScheduleMonthControls"
 
 import { StatusBadge } from "@/components/StatusBadge"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -24,7 +23,6 @@ import {
 import {
   formatScheduleSessionRange,
   getScheduleSessionStatus,
-  scheduleDayNumber,
   scheduleMonthParam,
   scheduleMonthTitle,
   scheduleSessionClass,
@@ -85,29 +83,25 @@ export function ScheduleCalendarCard({
             role="table"
           >
             <ScheduleCalendarHeader />
-            <CalendarSlide month={scheduleMonthParam(selectedMonth)}>
-              {calendarWeeks.map((week) => (
-                <div
-                  key={week[0]?.key}
-                  className="grid border-b last:border-b-0"
-                  role="row"
-                  style={{
-                    gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
-                  }}
-                >
-                  {week.map((day, dayIndex) => (
-                    <ScheduleCalendarDayCell
-                      day={day}
-                      dayIndex={dayIndex}
-                      feedbackBySession={feedbackBySession}
-                      key={day.key}
-                      participantFallback={participantFallback}
-                      sessions={sessionsByDay.get(day.key) ?? []}
-                    />
-                  ))}
-                </div>
-              ))}
-            </CalendarSlide>
+            <CalendarSlide
+              month={scheduleMonthParam(selectedMonth)}
+              weeks={calendarWeeks.map((week) =>
+                week.map(({ key, inMonth }) => ({
+                  key,
+                  inMonth,
+                  sessions: sessionsByDay
+                    .get(key)
+                    ?.map((session) => (
+                      <ScheduleSessionPopover
+                        feedback={feedbackBySession.get(session.id)}
+                        key={session.id}
+                        participantFallback={participantFallback}
+                        session={session}
+                      />
+                    )),
+                }))
+              )}
+            />
           </div>
         </div>
       </CardContent>
@@ -133,59 +127,6 @@ function ScheduleCalendarHeader() {
           {weekday}
         </div>
       ))}
-    </div>
-  )
-}
-
-type ScheduleCalendarDayCellProps = {
-  day: CalendarWeek[number]
-  dayIndex: number
-  feedbackBySession: Map<string, ScheduleFeedbackRow>
-  participantFallback: string
-  sessions: ScheduleSessionRow[]
-}
-
-function ScheduleCalendarDayCell({
-  day,
-  dayIndex,
-  feedbackBySession,
-  participantFallback,
-  sessions,
-}: ScheduleCalendarDayCellProps) {
-  return (
-    <div
-      className={`min-h-20 min-w-0 p-0.5 @min-[40rem]/calendar:min-h-36 @min-[40rem]/calendar:p-2 ${
-        dayIndex < scheduleWeekdays.length - 1 ? "border-r" : ""
-      } ${day.inMonth ? "bg-background" : "bg-muted/20"}`}
-      role="cell"
-    >
-      <div className="mb-1 flex items-center justify-center py-1 @min-[40rem]/calendar:mb-2 @min-[40rem]/calendar:justify-between @min-[40rem]/calendar:py-0">
-        <span
-          className={`text-sm ${
-            day.inMonth ? "font-medium" : "text-muted-foreground"
-          }`}
-        >
-          {scheduleDayNumber.format(day.date)}
-        </span>
-        {sessions.length ? (
-          <Badge
-            className="hidden @min-[40rem]/calendar:inline-flex"
-            variant="secondary"
-          >
-            {sessions.length}
-          </Badge>
-        ) : null}
-      </div>
-      <div className="grid grid-cols-1 gap-1.5">
-        {sessions.map((session) => (
-          <ScheduleSessionPopover
-            feedback={feedbackBySession.get(session.id)}
-            key={session.id}
-            participantFallback={participantFallback}
-            session={session}
-          />
-        ))}
-      </div>
     </div>
   )
 }

@@ -274,6 +274,58 @@ function buildMembershipTypes(
 
 async function getOverviewData(start: Date, end: Date) {
   const supabase = await createClient()
+  const { data, error } = await supabase
+    .rpc("owner_dashboard_data", {
+      window_start: start.toISOString(),
+      window_end: end.toISOString(),
+    })
+    .abortSignal(AbortSignal.timeout(5000))
+
+  // Older deployments may not have the new RPC yet.
+  if (error?.code === "PGRST202" || error?.code === "42883")
+    return getLegacyOverviewData(start, end)
+
+  if (error || !data) {
+    console.error("[Owner overview]", error?.message ?? "Missing dashboard")
+    return {
+      unavailable: {
+        revenue: true,
+        members: true,
+        types: true,
+        distribution: true,
+        equipment: true,
+      },
+      rooms: new Map<string, string>(),
+      access: [],
+      equipmentRows: [],
+      paidPayments: [],
+      subscriptions: [],
+      membershipPackages: [],
+    }
+  }
+  const result = data as {
+    rooms: RoomRecord[]
+    access: MembershipPackageRoomRecord[]
+    equipmentRows: { status: EquipmentStatus; room_id: string | null }[]
+    paidPayments: PaymentRecord[]
+    subscriptions: SubscriptionRecord[]
+    membershipPackages: MembershipPackageRecord[]
+  }
+  return {
+    ...result,
+    rooms: new Map(result.rooms.map((room) => [room.id, room.name])),
+    unavailable: {
+      revenue: false,
+      members: false,
+      types: false,
+      distribution: false,
+      equipment: false,
+    },
+  }
+}
+
+async function getLegacyOverviewData(start: Date, end: Date) {
+  const supabase = await createClient()
   // One deadline across all pages. Never report a partial page set as a total.
   const signal = AbortSignal.timeout(5000)
   const [payments, subscriptions, packages, equipment, access, rooms] =
