@@ -21,6 +21,7 @@ async function build() {
       {
         name: "sample-only",
         setup(b) {
+          require("./member-preview.cjs")(b);
           b.onResolve(
             { filter: /^(next\/|@\/app\/|.*useUnreadMessageCount$)/ },
             (a) => ({ path: a.path, namespace: "demo" }),
@@ -29,10 +30,22 @@ async function build() {
             loader: "tsx",
             resolveDir: app,
             contents: `
- const params=new URLSearchParams(); export const useSearchParams=()=>params; export const usePathname=()=>window.demoPath, useRouter=()=>({push:window.navigate}),useUnreadMessageCount=()=>0
+ export const useLinkStatus=()=>({pending:false})
+ const params=new URLSearchParams(); export const useSearchParams=()=>window.demoParams || params; export const usePathname=()=>window.demoPath, useRouter=()=>({push:window.navigate,back:window.demoBack}),useUnreadMessageCount=()=>0
+ const ignore=async()=>({})
+ export const cancelPendingSubscriptionFromTable=ignore, createMemberSubscription=ignore, cancelPendingSubscription=ignore, cancelPtSession=ignore, markSessionFeedbackRead=ignore, applyVoucher=ignore, savePtPreference=ignore, checkoutSubscription=ignore, decidePtAssignment=ignore
  export const cancelMemberPlan=window.locked,archiveMembershipPackage=window.locked,deleteMembershipPackage=window.locked
  export const getCommandIndex=async()=>[]; export const getFacilityHref=id=>'/facility/'+id
- export default function Link({href,onClick,prefetch,scroll,...props}){return <a {...props} href={'#'+href} onClick={e=>{e.preventDefault();onClick?.(e);window.navigate(href)}}/>}
+ export default function Link({href,onClick,prefetch,scroll,...props}){
+   // Demo routes switch locally. Skip the tabs' optimistic Next.js pending
+   // state so autoplay and unsupported links cannot override the active route.
+   const tab = props["data-tab"] != null || props["data-href"] != null
+   return <a {...props} href={'#'+href} onClick={event=>{
+     event.preventDefault()
+     if (!tab) onClick?.(event)
+     window.navigate(href)
+   }}/>
+ }
  `,
           }));
           b.onLoad({ filter: /OwnerFacilityPage\.tsx$/ }, ({ path }) => ({
@@ -59,7 +72,7 @@ async function build() {
       '@import "tailwindcss";',
       '@import "tailwindcss" source(none);\n@source "../components";\n@source "../lib/nav-items.tsx";@source "../lib/owner-overview.ts";\n@source "' +
         __dirname +
-        '/demo.tsx";',
+        '/*.tsx";',
     ),
     { from },
   );
