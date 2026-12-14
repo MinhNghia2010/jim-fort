@@ -1,14 +1,15 @@
 "use client"
 
 import type { ComponentProps } from "react"
-import { useCallback, useEffect, useState } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import { useSyncExternalStore } from "react"
+import Link from "@/components/WorkspaceLink"
 import { ArrowLeft } from "lucide-react"
 
 import {
   getPreviousAppPath,
   NAVIGATION_HISTORY_CHANGE_EVENT,
 } from "@/components/NavigationHistoryTracker"
+import { Skeleton } from "@/components/loading/Skeleton"
 import { Button } from "@/components/ui/button"
 
 interface HistoryBackButtonProps extends Pick<
@@ -19,6 +20,21 @@ interface HistoryBackButtonProps extends Pick<
   label?: string
 }
 
+function subscribeToHistory(onChange: () => void) {
+  window.addEventListener(NAVIGATION_HISTORY_CHANGE_EVENT, onChange)
+  return () =>
+    window.removeEventListener(NAVIGATION_HISTORY_CHANGE_EVENT, onChange)
+}
+
+export function HistoryBackPlaceholder({ label = "Back" }: { label?: string }) {
+  return (
+    <Skeleton className="flex h-8 w-fit items-center gap-1 px-3 text-[12.5px] font-semibold">
+      <span className="size-3.5" />
+      <span className="invisible">{label}</span>
+    </Skeleton>
+  )
+}
+
 export function HistoryBackButton({
   fallbackHref,
   label = "Back",
@@ -26,86 +42,22 @@ export function HistoryBackButton({
   variant,
   size,
 }: HistoryBackButtonProps) {
-  const router = useRouter()
-  const pathname = usePathname()
-
-  const resolvePreviousPath = useCallback(() => {
-    if (typeof window === "undefined") {
-      return null
-    }
-
-    const currentPath = `${window.location.pathname}${window.location.search}`
-    const trackedPreviousPath = getPreviousAppPath(currentPath)
-
-    if (trackedPreviousPath) {
-      return trackedPreviousPath
-    }
-
-    if (!document.referrer) {
-      return null
-    }
-
-    try {
-      const referrer = new URL(document.referrer)
-      const referrerPath = `${referrer.pathname}${referrer.search}`
-
-      if (
-        referrer.origin === window.location.origin &&
-        referrerPath !== currentPath
-      ) {
-        return referrerPath
-      }
-    } catch {
-      return null
-    }
-
-    return null
-  }, [])
-  const [previousPath, setPreviousPath] = useState<string | null>(null)
-
-  useEffect(() => {
-    function handleHistoryChange() {
-      setPreviousPath(resolvePreviousPath())
-    }
-
-    handleHistoryChange()
-
-    window.addEventListener(
-      NAVIGATION_HISTORY_CHANGE_EVENT,
-      handleHistoryChange
-    )
-
-    return () => {
-      window.removeEventListener(
-        NAVIGATION_HISTORY_CHANGE_EVENT,
-        handleHistoryChange
-      )
-    }
-  }, [pathname, resolvePreviousPath])
-
-  function handleBack() {
-    if (window.history.length > 1) {
-      router.back()
-      return
-    }
-
-    router.push(previousPath ?? fallbackHref)
-  }
-
-  if (!previousPath) {
-    return null
-  }
+  // Keep the parent list’s filters when available, but never let unrelated
+  // browser history override the destination advertised by this button.
+  const previous = useSyncExternalStore(
+    subscribeToHistory,
+    getPreviousAppPath,
+    () => null
+  )
+  const href =
+    previous?.split("?")[0] === fallbackHref ? previous : fallbackHref
 
   return (
-    <Button
-      type="button"
-      variant={variant}
-      size={size}
-      className={className}
-      onClick={handleBack}
-    >
-      <ArrowLeft data-icon="inline-start" />
-      <span>{label}</span>
+    <Button asChild variant={variant} size={size} className={className}>
+      <Link href={href} replace>
+        <ArrowLeft data-icon="inline-start" />
+        <span>{label}</span>
+      </Link>
     </Button>
   )
 }

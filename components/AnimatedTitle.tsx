@@ -1,8 +1,8 @@
 import { Fragment } from "react"
 
 const MAX_ANIMATED_LENGTH = 48
-const CHAR_STAGGER_MS = 18
-const MAX_STAGGER_STEPS = 24
+const CHAR_STAGGER_MS = 20
+const MAX_STAGGER_STEPS = 15
 
 /**
  * Page title whose letters slide up out of a mask, one after another.

@@ -188,7 +188,7 @@ export async function OwnerMemberDetailPage({
   return (
     <PageShell
       backHref="/members"
-      backLabel="Back to members"
+      backLabel={showSessionsLink ? "Back to clients" : "Back to members"}
       eyebrow={viewerLabel}
       title={member?.name ?? "Member detail"}
       description="Review contact details, subscription history, payments, and PT sessions."

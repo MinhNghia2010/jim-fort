@@ -27,7 +27,7 @@ export function AppBrand({
     >
       <div
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-[0.8rem] bg-primary text-primary-foreground shadow-lift",
+          "flex size-10 shrink-0 items-center justify-center rounded-[0.8rem] bg-[var(--pill)] text-[var(--on-pill)] shadow-lift",
           size === "lg" && "size-12 rounded-[0.95rem]"
         )}
       >
