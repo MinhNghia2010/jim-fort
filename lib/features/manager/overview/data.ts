@@ -64,7 +64,9 @@ export type RoomRecord = {
   id: string
 }
 
-export async function getManagerOverviewData() {
+export async function getManagerOverviewData(start: Date, end: Date) {
+  const from = start.toISOString()
+  const to = end.toISOString()
   const supabase = await createClient()
   const [
     subscriptionsResult,
@@ -87,6 +89,10 @@ export async function getManagerOverviewData() {
         .from("membership_payments")
         .select("amount, status, paid_at, created_at")
         .eq("status", "paid")
+        // Match the revenue chart's fallback for legacy payments without paid_at.
+        .or(
+          `and(paid_at.gte.${from},paid_at.lt.${to}),and(paid_at.is.null,created_at.gte.${from},created_at.lt.${to})`
+        )
         .order("paid_at", { ascending: true })
         .order("id", { ascending: true })
     ),

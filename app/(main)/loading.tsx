@@ -1,5 +1,10 @@
-import { TablePageSkeleton } from "@/components/loading/PageSkeletons"
+import { SkeletonPage } from "@/components/loading/PageSkeletons"
+import { Skeleton } from "@/components/loading/Skeleton"
 
 export default function Loading() {
-  return <TablePageSkeleton label="Loading page" />
+  return (
+    <SkeletonPage label="Loading page">
+      <Skeleton className="h-32 w-full rounded-card" />
+    </SkeletonPage>
+  )
 }

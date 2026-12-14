@@ -1,3 +1,4 @@
+import { MatchingProfiles } from "@/components/screens/manager/staffs/MatchingProfiles"
 import Link from "next/link"
 import { Pencil, SearchX, UserCog } from "lucide-react"
 
@@ -274,6 +275,9 @@ export async function OwnerStaffDetailPage({
               </CardContent>
             </Card>
           </div>
+          {!canDelete && staff.kind === "login_user" && staff.role === "PT" && (
+            <MatchingProfiles pt={staff.id} facilities={staff.facilities} />
+          )}
         </>
       ) : null}
     </PageShell>

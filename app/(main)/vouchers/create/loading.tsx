@@ -1,5 +1,11 @@
-import { FormSkeleton } from "@/components/loading/PageSkeletons"
+import { FormSkeleton } from "@/components/loading/FormSkeleton"
 
 export default function Loading() {
-  return <FormSkeleton label="Loading form" aside />
+  return (
+    <FormSkeleton
+      title="Create voucher"
+      variant="voucher"
+      description="Create a real discount code with launch dates, end dates, and a redemption quantity."
+    />
+  )
 }

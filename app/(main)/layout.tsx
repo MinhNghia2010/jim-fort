@@ -50,6 +50,12 @@ export default async function MainLayout({
       >
         Skip to content
       </a>
+      <div className="workspace-mesh" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="route-progress" aria-hidden="true" />
       <AppDock
         role={appUser.role}
         username={appUser.username}

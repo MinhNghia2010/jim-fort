@@ -283,7 +283,7 @@ function buildMembershipTypes(
     .filter((membership) => membership.percentage > 0)
 }
 
-async function getOverviewData() {
+async function getOverviewData(start: Date, end: Date) {
   const supabase = await createClient()
   const [
     equipmentResult,
@@ -299,13 +299,15 @@ async function getOverviewData() {
         .from("membership_payments")
         .select("amount, paid_at")
         .eq("status", "paid")
-        .not("paid_at", "is", null)
+        .gte("paid_at", start.toISOString())
+        .lt("paid_at", end.toISOString())
         .order("paid_at", { ascending: true })
         .order("id", { ascending: true })
     ),
     supabase
       .from("membership_subscriptions")
-      .select("id, member_id, package_id, status, activated_at, created_at"),
+      .select("id, member_id, package_id, status, activated_at, created_at")
+      .eq("status", "active"),
     supabase.from("membership_packages").select("id, name").order("name"),
     supabase.from("membership_package_rooms").select("package_id, room_id"),
     supabase.from("rooms").select("id, name"),
@@ -339,14 +341,6 @@ async function getOverviewData() {
 }
 
 export async function getOwnerOverviewPageProps(): Promise<OwnerOverviewPageProps> {
-  const {
-    equipmentRows,
-    paidPayments,
-    subscriptions,
-    membershipPackages,
-    packageRooms,
-    rooms,
-  } = await getOverviewData()
   const monthBuckets = getMonthBuckets(5)
   const firstMonth = monthBuckets[0]
   const lastMonth = monthBuckets[monthBuckets.length - 1]
@@ -355,9 +349,14 @@ export async function getOwnerOverviewPageProps(): Promise<OwnerOverviewPageProp
     firstMonth.start,
     -monthBuckets.length
   )
-  const activeSubscriptions = subscriptions.filter(
-    (subscription) => subscription.status === "active"
-  )
+  const {
+    equipmentRows,
+    paidPayments,
+    subscriptions: activeSubscriptions,
+    membershipPackages,
+    packageRooms,
+    rooms,
+  } = await getOverviewData(previousWindowStart, lastMonth.end)
   const currentRevenue = sumPaymentsInRange(
     paidPayments,
     firstMonth.start,

@@ -1,5 +1,9 @@
-import { OverviewSkeleton } from "@/components/loading/PageSkeletons"
+"use client"
+
+import { OverviewSkeleton } from "@/components/loading/OverviewSkeleton"
+import { useWorkspace } from "@/components/WorkspaceContext"
 
 export default function Loading() {
-  return <OverviewSkeleton />
+  const workspace = useWorkspace()
+  return <OverviewSkeleton role={workspace?.role ?? "member"} />
 }

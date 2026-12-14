@@ -1,18 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useId } from "react"
+import { useState } from "react"
 import { ArrowUpRight } from "lucide-react"
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ReferenceLine,
-  XAxis,
-  YAxis,
-} from "recharts"
-
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -22,13 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart"
-import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion"
 import type { MonthlyMetric } from "@/lib/owner-overview"
 import { cn } from "@/lib/utils"
 
@@ -43,9 +26,6 @@ export interface FiveMonthBarChartProps {
   showAverage?: boolean
   className?: string
 }
-
-const CHART_MARGIN = { top: 12, right: 8, left: 0, bottom: 0 } as const
-const CHART_MARGIN_WITH_AVERAGE = { ...CHART_MARGIN, right: 66 } as const
 
 function formatCompactValue(
   value: number,
@@ -71,15 +51,12 @@ export function FiveMonthBarChart({
   showAverage = true,
   className,
 }: FiveMonthBarChartProps) {
-  const reducedMotion = usePrefersReducedMotion()
-  const hatchId = `hatch-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
-  const chartConfig = {
-    value: { label: metricLabel, color: "var(--chart-1)" },
-  } satisfies ChartConfig
-
+  const [range, setRange] = useState(5)
+  const [selection, select] = useState<string>()
+  const [visible, show] = useState(true)
   const chartData = [...data]
     .sort((first, second) => first.monthKey.localeCompare(second.monthKey))
-    .slice(-5)
+    .slice(-range)
   const lastIndex = chartData.length - 1
   const values = chartData.map((item) => item.value)
   const total = values.reduce((sum, value) => sum + value, 0)
@@ -92,6 +69,22 @@ export function FiveMonthBarChart({
           maximumFractionDigits: 0,
         }).format(value)
       : value.toLocaleString("en-US")
+  const selectedIndex = chartData.findIndex(
+    (item) => item.monthKey === selection
+  )
+  const index = selectedIndex < 0 ? lastIndex : selectedIndex
+  const active = chartData[index]
+  const peak = Math.max(1, ...values)
+  const unit = Math.max(1, 10 ** Math.floor(Math.log10(peak / 4)) / 2)
+  const step = Math.ceil(peak / 4 / unit) * unit
+  const ceiling = step * 4
+  const position = (value: number) => `${(100 * value) / ceiling}%`
+  const monthLabel = (item: MonthlyMetric) =>
+    `${item.month} ${item.monthKey.slice(0, 4)}`
+  function activate(key: string) {
+    select(key)
+    show(true)
+  }
   const summary = chartData.length
     ? `${metricLabel}: ${chartData
         .map((item) => `${item.month} ${formatValue(item.value)}`)
@@ -106,130 +99,136 @@ export function FiveMonthBarChart({
           <span className="font-semibold text-foreground tabular-nums">
             {formatValue(total)}
           </span>{" "}
-          · {description}
+          · {range === 5 ? description : "last 3 months"}
         </CardDescription>
-        {detailsHref && (
-          <CardAction>
+        <CardAction className="flex items-center gap-1">
+          {data.length >= 5 && (
+            <div
+              role="group"
+              aria-label={title + " period"}
+              className="month-range"
+            >
+              {[3, 5].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  aria-label={`Last ${n} months`}
+                  aria-pressed={range === n}
+                  onClick={() => {
+                    setRange(n)
+                    select(undefined)
+                    show(true)
+                  }}
+                >
+                  {n}M
+                </button>
+              ))}
+            </div>
+          )}
+          {detailsHref && (
             <Button variant="secondary" size="sm" asChild>
               <Link href={detailsHref} aria-label={`${title} details`}>
-                Details
-                <ArrowUpRight data-icon="inline-end" />
+                <span className="hidden @[380px]/card-header:inline">
+                  Details
+                </span>
+                <ArrowUpRight />
               </Link>
             </Button>
-          </CardAction>
-        )}
+          )}
+        </CardAction>
       </CardHeader>
       <CardContent className="mt-auto">
         <figure className="m-0">
           <figcaption className="sr-only">{summary}</figcaption>
-          {chartData.length ? (
-            <ChartContainer
-              config={chartConfig}
-              className="aspect-auto h-[230px] w-full"
+          {active ? (
+            <div
+              className="month-chart"
+              role="group"
+              aria-label={title + " by month"}
             >
-              <BarChart
-                accessibilityLayer
-                data={chartData}
-                margin={
-                  showAverage && average > 0
-                    ? CHART_MARGIN_WITH_AVERAGE
-                    : CHART_MARGIN
-                }
-                barCategoryGap="30%"
-              >
-                <defs>
-                  <pattern
-                    id={hatchId}
-                    width="7"
-                    height="7"
-                    patternUnits="userSpaceOnUse"
-                    patternTransform="rotate(45)"
-                  >
-                    <rect width="7" height="7" fill="var(--hatch-bg)" />
-                    <line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="7"
-                      stroke="var(--hatch)"
-                      strokeWidth="3.5"
-                    />
-                  </pattern>
-                </defs>
-                <CartesianGrid vertical={false} strokeDasharray="0" />
-                <YAxis
-                  width={48}
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={6}
-                  tickFormatter={(value) =>
-                    formatCompactValue(Number(value), valueFormat, currency)
-                  }
-                />
-                <XAxis
-                  dataKey="month"
-                  tickLine={false}
-                  tickMargin={10}
-                  axisLine={false}
-                  tickFormatter={(month) => String(month).slice(0, 3)}
-                />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      hideIndicator
-                      className="rounded-xl border-0 bg-primary px-3 py-2 text-primary-foreground shadow-pop"
-                      labelClassName="text-primary-foreground"
-                      formatter={(value) => (
-                        <div className="flex w-full min-w-32 items-center justify-between gap-4">
-                          <span className="text-primary-foreground/70">
-                            {metricLabel}
-                          </span>
-                          <span className="font-semibold tabular-nums">
-                            {formatValue(Number(value))}
-                          </span>
-                        </div>
-                      )}
-                    />
-                  }
-                />
-                {showAverage && average > 0 ? (
-                  <ReferenceLine
-                    y={average}
-                    stroke="var(--muted-foreground)"
-                    strokeOpacity={0.6}
-                    strokeDasharray="4 4"
-                    ifOverflow="extendDomain"
-                    label={{
-                      value: `avg ${formatCompactValue(average, valueFormat, currency)}`,
-                      position: "right",
-                      fill: "var(--muted-foreground)",
-                      fontSize: 11,
-                      fontWeight: 600,
+              {[0, 1, 2, 3, 4].map((tick) => (
+                <div
+                  aria-hidden="true"
+                  key={tick}
+                  className="month-grid"
+                  style={{ bottom: tick * 25 + "%" }}
+                >
+                  <span>
+                    {formatCompactValue(tick * step, valueFormat, currency)}
+                  </span>
+                </div>
+              ))}
+              {chartData.map((item, i) => (
+                <button
+                  type="button"
+                  key={item.monthKey}
+                  aria-label={monthLabel(item) + ", " + formatValue(item.value)}
+                  aria-pressed={index === i}
+                  tabIndex={index === i ? 0 : -1}
+                  onMouseEnter={() => activate(item.monthKey)}
+                  onFocus={() => activate(item.monthKey)}
+                  onClick={() => activate(item.monthKey)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") show(false)
+                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+                      return
+                    event.preventDefault()
+                    const next =
+                      (i +
+                        (event.key === "ArrowLeft" ? -1 : 1) +
+                        chartData.length) %
+                      chartData.length
+                    const buttons =
+                      event.currentTarget.parentElement?.querySelectorAll(
+                        "button"
+                      )
+                    buttons?.[next]?.focus({ preventScroll: true })
+                    activate(chartData[next].monthKey)
+                  }}
+                >
+                  <span
+                    className="month-bar"
+                    style={{
+                      height: position(item.value),
+                      animationDelay: i * 45 + "ms",
                     }}
                   />
-                ) : null}
-                <Bar
-                  dataKey="value"
-                  radius={999}
-                  maxBarSize={44}
-                  isAnimationActive={!reducedMotion}
-                  animationDuration={800}
-                  animationEasing="ease-out"
+                  <span className="month-label">{item.month.slice(0, 3)}</span>
+                </button>
+              ))}
+              <div
+                className="month-highlight"
+                hidden={!active.value}
+                style={{
+                  left: ((index + 0.5) * 100) / chartData.length + "%",
+                  height: position(active.value),
+                  width: `min(30px, ${66 / chartData.length}%)`,
+                }}
+              />
+              {showAverage && average > 0 && (
+                <div
+                  className="month-average"
+                  data-align={index > lastIndex / 2 ? "left" : "right"}
+                  style={{ bottom: position(average) }}
                 >
-                  {chartData.map((item, index) => (
-                    <Cell
-                      key={item.monthKey}
-                      fill={
-                        index === lastIndex
-                          ? "var(--chart-1)"
-                          : `url(#${hatchId})`
-                      }
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ChartContainer>
+                  <span>
+                    Avg {formatCompactValue(average, valueFormat, currency)}
+                  </span>
+                </div>
+              )}
+              <div
+                aria-hidden="true"
+                className="month-tip"
+                style={{
+                  opacity: visible ? 1 : 0,
+                  left: `clamp(64px, ${((index + 0.5) * 100) / chartData.length}%, 100% - 64px)`,
+                  bottom: position(active.value),
+                }}
+              >
+                <span>{monthLabel(active)}</span>
+                <strong>{formatValue(active.value)}</strong>
+              </div>
+            </div>
           ) : (
             <div className="flex h-[230px] items-center justify-center rounded-2xl bg-foreground/[0.03] text-sm text-muted-foreground">
               No data yet

@@ -1,3 +1,4 @@
+import { SmartPtMatching } from "./SmartPtMatching"
 import { assignSubscriptionPt } from "@/app/(main)/manager-actions"
 import { PageShell } from "@/components/PageShell"
 import { ManagerActionForm } from "@/components/screens/manager/ManagerActionForm"
@@ -132,156 +133,168 @@ export async function ManagerRequestResponsePage({ requestId }: Props) {
       ) : null}
 
       {request ? (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.55fr)]">
-          <Card className="min-w-0 xl:col-start-2 xl:row-start-1">
-            <CardHeader className="border-b">
-              <CardTitle role="heading" aria-level={2}>
-                Training preferences
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="@container">
-              <ManagerRequestPreferences
-                preference={preference}
-                slots={preferenceSlots}
-              />
-            </CardContent>
-          </Card>
+        <div className="grid min-w-0 gap-4">
+          <SmartPtMatching
+            id={
+              preference &&
+              !pendingAssignment &&
+              request.status === "pending_pt_setup"
+                ? request.id
+                : ""
+            }
+          >
+            <Card className="min-w-0 xl:col-start-2 xl:row-start-1">
+              <CardHeader className="border-b">
+                <CardTitle role="heading" aria-level={2}>
+                  Training preferences
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="@container">
+                <ManagerRequestPreferences
+                  preference={preference}
+                  slots={preferenceSlots}
+                />
+              </CardContent>
+            </Card>
 
-          <Card className="min-w-0 xl:col-start-1 xl:row-start-1">
-            <CardHeader className="border-b">
-              <CardTitle role="heading" aria-level={2}>
-                Proposed assignment
-              </CardTitle>
-              <CardDescription>
-                The member can accept or decline this proposal.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="@container">
-              {pendingAssignment ? (
-                <div className="grid gap-3">
-                  <StatusBadge status="pending_member_decision" showDot>
-                    Waiting for member decision
-                  </StatusBadge>
-                  <p className="text-sm wrap-anywhere text-muted-foreground">
-                    The member is reviewing a proposal for{" "}
-                    {pendingAssignment.users?.full_name ?? "the trainer"}.
-                  </p>
-                </div>
-              ) : !preference ? (
-                <div className="grid gap-3">
-                  <StatusBadge status="pending" showDot>
-                    Waiting for member preferences
-                  </StatusBadge>
-                  <p className="text-sm text-muted-foreground">
-                    The member needs to share their training preferences before
-                    you can propose a trainer and schedule.
-                  </p>
-                </div>
-              ) : request.status !== "pending_pt_setup" ? (
-                <div className="grid gap-3">
-                  <StatusBadge status={request.status} showDot />
-                  <p className="text-sm text-muted-foreground">
-                    Trainer assignment has closed for this subscription.
-                  </p>
-                </div>
-              ) : (
-                <ManagerActionForm
-                  action={assignSubscriptionPt}
-                  submitLabel="Send response"
-                  actionsClassName="items-start border-t pt-4"
-                >
-                  <input
-                    type="hidden"
-                    name="subscriptionId"
-                    value={request.id}
-                  />
+            <Card className="min-w-0 xl:col-start-1 xl:row-start-1">
+              <CardHeader className="border-b">
+                <CardTitle role="heading" aria-level={2}>
+                  Proposed assignment
+                </CardTitle>
+                <CardDescription>
+                  The member can accept or decline this proposal.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="@container">
+                {pendingAssignment ? (
+                  <div className="grid gap-3">
+                    <StatusBadge status="pending_member_decision" showDot>
+                      Waiting for member decision
+                    </StatusBadge>
+                    <p className="text-sm wrap-anywhere text-muted-foreground">
+                      The member is reviewing a proposal for{" "}
+                      {pendingAssignment.users?.full_name ?? "the trainer"}.
+                    </p>
+                  </div>
+                ) : !preference ? (
+                  <div className="grid gap-3">
+                    <StatusBadge status="pending" showDot>
+                      Waiting for member preferences
+                    </StatusBadge>
+                    <p className="text-sm text-muted-foreground">
+                      The member needs to share their training preferences
+                      before you can propose a trainer and schedule.
+                    </p>
+                  </div>
+                ) : request.status !== "pending_pt_setup" ? (
+                  <div className="grid gap-3">
+                    <StatusBadge status={request.status} showDot />
+                    <p className="text-sm text-muted-foreground">
+                      Trainer assignment has closed for this subscription.
+                    </p>
+                  </div>
+                ) : (
+                  <ManagerActionForm
+                    action={assignSubscriptionPt}
+                    submitLabel="Send response"
+                    actionsClassName="items-start border-t pt-4"
+                  >
+                    <input
+                      type="hidden"
+                      name="subscriptionId"
+                      value={request.id}
+                    />
 
-                  <FieldGroup>
-                    <FieldGroup className="grid @md:grid-cols-2">
+                    <FieldGroup>
+                      <FieldGroup className="grid @md:grid-cols-2">
+                        <Field>
+                          <FieldLabel htmlFor="ptId">Trainer</FieldLabel>
+                          <ManagerTrainerSelect
+                            name="ptId"
+                            trainers={pts.map((pt) => ({
+                              value: pt.pt_id,
+                              label: pt.users?.full_name ?? "Trainer",
+                            }))}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor="startsOn">Start date</FieldLabel>
+                          <ManagerScheduleDatePicker name="startsOn" />
+                        </Field>
+                      </FieldGroup>
+
+                      <FieldSet className="gap-2 border-t pt-4">
+                        <FieldLegend>Weekly schedule</FieldLegend>
+                        <FieldDescription>
+                          Member availability is prefilled where possible. Leave
+                          unused days blank.
+                        </FieldDescription>
+                        <div className="divide-y">
+                          {subscriptionWeeklySlotIndexes.map((index) => {
+                            const slot = preferenceSlots.find(
+                              (item) => item.day_of_week === index
+                            )
+
+                            return (
+                              <div
+                                key={index}
+                                role="group"
+                                aria-labelledby={`slot-day-${index}`}
+                                className="grid gap-2 py-3 @lg:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)] @lg:items-center @lg:gap-3"
+                              >
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3
+                                    id={`slot-day-${index}`}
+                                    className="text-sm font-medium"
+                                  >
+                                    {subscriptionWeekdays[index]}
+                                  </h3>
+                                  {slot ? (
+                                    <Badge variant="secondary">Preferred</Badge>
+                                  ) : null}
+                                </div>
+                                <input
+                                  type="hidden"
+                                  name={`slotDay${index}`}
+                                  value={index}
+                                />
+                                <div className="grid min-w-0 gap-2 @2xs:grid-cols-2">
+                                  <ManagerTimeSelect
+                                    name={`slotStart${index}`}
+                                    defaultValue={slot?.start_time.slice(0, 5)}
+                                    placeholder="Start"
+                                  />
+                                  <ManagerTimeSelect
+                                    name={`slotEnd${index}`}
+                                    defaultValue={slot?.end_time.slice(0, 5)}
+                                    placeholder="End"
+                                  />
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </FieldSet>
+
                       <Field>
-                        <FieldLabel htmlFor="ptId">Trainer</FieldLabel>
-                        <ManagerTrainerSelect
-                          name="ptId"
-                          trainers={pts.map((pt) => ({
-                            value: pt.pt_id,
-                            label: pt.users?.full_name ?? "Trainer",
-                          }))}
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="startsOn">Start date</FieldLabel>
-                        <ManagerScheduleDatePicker name="startsOn" />
+                        <FieldLabel htmlFor="note">
+                          Message to member
+                        </FieldLabel>
+                        <InputGroup>
+                          <InputGroupTextarea
+                            id="note"
+                            name="note"
+                            placeholder="Add context about the trainer or schedule"
+                          />
+                        </InputGroup>
                       </Field>
                     </FieldGroup>
-
-                    <FieldSet className="gap-2 border-t pt-4">
-                      <FieldLegend>Weekly schedule</FieldLegend>
-                      <FieldDescription>
-                        Member availability is prefilled where possible. Leave
-                        unused days blank.
-                      </FieldDescription>
-                      <div className="divide-y">
-                        {subscriptionWeeklySlotIndexes.map((index) => {
-                          const slot = preferenceSlots.find(
-                            (item) => item.day_of_week === index
-                          )
-
-                          return (
-                            <div
-                              key={index}
-                              role="group"
-                              aria-labelledby={`slot-day-${index}`}
-                              className="grid gap-2 py-3 @lg:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)] @lg:items-center @lg:gap-3"
-                            >
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h3
-                                  id={`slot-day-${index}`}
-                                  className="text-sm font-medium"
-                                >
-                                  {subscriptionWeekdays[index]}
-                                </h3>
-                                {slot ? (
-                                  <Badge variant="secondary">Preferred</Badge>
-                                ) : null}
-                              </div>
-                              <input
-                                type="hidden"
-                                name={`slotDay${index}`}
-                                value={index}
-                              />
-                              <div className="grid min-w-0 gap-2 @2xs:grid-cols-2">
-                                <ManagerTimeSelect
-                                  name={`slotStart${index}`}
-                                  defaultValue={slot?.start_time.slice(0, 5)}
-                                  placeholder="Start"
-                                />
-                                <ManagerTimeSelect
-                                  name={`slotEnd${index}`}
-                                  defaultValue={slot?.end_time.slice(0, 5)}
-                                  placeholder="End"
-                                />
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </FieldSet>
-
-                    <Field>
-                      <FieldLabel htmlFor="note">Message to member</FieldLabel>
-                      <InputGroup>
-                        <InputGroupTextarea
-                          id="note"
-                          name="note"
-                          placeholder="Add context about the trainer or schedule"
-                        />
-                      </InputGroup>
-                    </Field>
-                  </FieldGroup>
-                </ManagerActionForm>
-              )}
-            </CardContent>
-          </Card>
+                  </ManagerActionForm>
+                )}
+              </CardContent>
+            </Card>
+          </SmartPtMatching>
         </div>
       ) : null}
     </PageShell>

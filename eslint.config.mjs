@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "landing-page/**",
+    ".agents/skills/**",
     "next-env.d.ts",
   ]),
 ]);

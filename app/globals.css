@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./profile-settings.css";
+@import "./charts.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -62,8 +64,8 @@
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --animate-rise: rise 0.9s var(--ease-out-expo) backwards;
-  --animate-rise-sm: rise-sm 0.55s var(--ease-out-quart) backwards;
+  --animate-rise: rise 0.46s var(--ease-out-expo) backwards;
+  --animate-rise-sm: rise-sm 0.32s var(--ease-out-quart) backwards;
   --animate-grow-x: grow-x 1s var(--ease-out-expo) backwards;
   --animate-pop: pop 0.6s var(--ease-spring) backwards;
 }
@@ -77,11 +79,11 @@
   --popover: #fcfcfb;
   --popover-foreground: var(--foreground);
   --primary: #121212;
-  --primary-foreground: #f6f6f4;
+  --primary-foreground: #fff;
   --secondary: #e4e4e1;
   --secondary-foreground: var(--foreground);
   --muted: #ebebe8;
-  --muted-foreground: #5f5f5b;
+  --muted-foreground: #4f4f4c;
   --accent: #ebebe8;
   --accent-foreground: var(--foreground);
   --destructive: #b1412a;
@@ -92,19 +94,17 @@
   --warning-soft: #f5ead2;
   --info: #35577a;
   --info-soft: #dde7f0;
-  --border: rgb(17 17 17 / 0.09);
-  --input: rgb(17 17 17 / 0.17);
-  --ring: #121212;
-  --hatch: rgb(17 17 17 / 0.2);
-  --hatch-bg: rgb(17 17 17 / 0.04);
+  --border: #11111117;
+  --input: #1111112b;
+  --ring: var(--primary);
+  --hatch: #00000029;
+  --hatch-bg: #00000009;
   --chart-1: #121212;
-  --chart-2: #6a6a66;
-  --chart-3: #8e8e89;
-  --chart-4: #b4b4af;
-  --chart-5: #d2d2cd;
-  --card-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.9), inset 0 1px 0 rgb(255 255 255),
-    0 22px 44px -30px rgb(0 0 0 / 0.22);
+  --chart-2: #b4b4af;
+  --chart-3: #6a6a66;
+  --chart-4: #8e8e89;
+  --chart-5: #c8c8c3;
+  --card-shadow: inset 0 0 0 1px var(--rim), 0 1px 0 #fffc inset, 0 22px 44px -30px #00000038;
   --lift-shadow:
     0 1px 2px rgb(20 32 42 / 0.05), 0 14px 30px -16px rgb(28 60 82 / 0.3);
   --pop-shadow:
@@ -130,18 +130,31 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgb(255 255 255 / 0.14);
   --sidebar-ring: #f6f6f4;
+  --mesh-a: #e1e1de;
+  --mesh-b: #f9f9f7;
+  --mesh-c: #e6e6e3;
+  --glass: #ffffffa3;
+  --glass-2: #ffffffc7;
+  --glass-3: #fffffff0;
+  --rim: #ffffffeb;
+  --well: #1111110f;
+  --faint: #636360;
+  --pill: #121212;
+  --on-pill: #f6f6f4;
+  --avatar-saturation: 0;
+  --surface-2: #ffffff8c;
 }
 
 .dark {
-  --background: #0e0e0d;
+  --background: #0b0b0b;
   --foreground: #ededeb;
-  --card: #1a1a19;
+  --card: #161616;
   --card-foreground: var(--foreground);
   --skeleton-sheen: oklch(1 0 0 / 0.05);
-  --popover: #1f1f1e;
+  --popover: #1a1a1a;
   --popover-foreground: var(--foreground);
   --primary: #ededeb;
-  --primary-foreground: #121212;
+  --primary-foreground: #111;
   --secondary: #2b2b29;
   --secondary-foreground: var(--foreground);
   --muted: #242423;
@@ -156,23 +169,22 @@
   --warning-soft: rgb(232 189 98 / 0.14);
   --info: #9cc2e6;
   --info-soft: rgb(156 194 230 / 0.14);
-  --border: rgb(255 255 255 / 0.09);
-  --input: rgb(255 255 255 / 0.18);
-  --ring: #ededeb;
-  --hatch: rgb(255 255 255 / 0.22);
-  --hatch-bg: rgb(255 255 255 / 0.04);
+  --border: #ffffff16;
+  --input: #ffffff29;
+  --ring: var(--primary);
+  --hatch: #fff3;
+  --hatch-bg: #ffffff0a;
   --chart-1: #ededeb;
-  --chart-2: #a9a9a5;
-  --chart-3: #7c7c78;
-  --chart-4: #5a5a57;
-  --chart-5: #3d3d3b;
-  --card-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 22px 44px -30px rgb(0 0 0 / 0.8);
+  --chart-2: #6c6c68;
+  --chart-3: #a9a9a5;
+  --chart-4: #8e8e8a;
+  --chart-5: #c4c4bf;
+  --card-shadow: inset 0 0 0 1px var(--rim), 0 1px 0 #ffffff0d inset, 0 24px 48px -30px #000c;
   --lift-shadow:
     0 1px 2px rgb(0 0 0 / 0.3), 0 14px 32px -16px rgb(0 0 0 / 0.75);
   --pop-shadow:
     0 24px 60px -18px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
-  --sidebar: #232322;
+  --sidebar: #ffffff14;
   --sidebar-foreground: #ededeb;
   --sidebar-primary: #ededeb;
   --sidebar-primary-foreground: #121212;
@@ -180,97 +192,213 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgb(255 255 255 / 0.12);
   --sidebar-ring: #ededeb;
+  --mesh-a: #ffffff0d;
+  --mesh-b: #ffffff06;
+  --mesh-c: #ffffff09;
+  --glass: #ffffff0b;
+  --glass-2: #ffffff14;
+  --glass-3: #202020;
+  --rim: #ffffff13;
+  --well: #fff1;
+  --faint: #8e8e8a;
+  --pill: #ededeb;
+  --on-pill: #111;
+  --surface-2: #ffffff0f;
 }
 
-/* Accent palettes, chosen on the profile page (lib/palettes.ts). "mono"
-   is the default above and has no block. */
+/* Pastel, Ocean and Sage share glass, type and navigation colours.
+   Mono uses the neutral tokens above. Status colours remain semantic. */
+html:is([data-palette="pastel"], [data-palette="ocean"], [data-palette="sage"]) {
+  --background: #e6ecef;
+  --mesh-a: #bcd9f2;
+  --mesh-b: #bfe6d6;
+  --mesh-c: #f6cfc7;
+  --glass: #ffffff80;
+  --glass-2: #ffffffa8;
+  --glass-3: #ffffffdb;
+  --rim: #ffffffd1;
+  --card: #fbfcfd;
+  --surface-2: #ffffff8c;
+  --popover: #fbfcfd;
+  --well: #14202a0f;
+  --border: #14202a17;
+  --input: #14202a29;
+  --card-shadow: inset 0 0 0 1px var(--rim), 0 1px 0 #ffffffb3 inset, 0 24px 48px -30px #1c3c524d;
+  --foreground: #14202a;
+  --muted-foreground: #4c5a65;
+  --faint: #5f6d78;
+  --primary: #2a6f9a;
+  --primary-foreground: #fff;
+  --pill: #14202a;
+  --on-pill: #f3f7f8;
+  --sidebar: #14202a;
+  --sidebar-foreground: #f3f7f8;
+  --avatar-saturation: 1;
+  --hatch: #2a6f9a38;
+  --hatch-bg: #2a6f9a0d;
+  --chart-1: #2a6f9a;
+  --chart-2: #8ec3ea;
+  --chart-3: #2f9a7e;
+  --chart-4: #df7659;
+  --chart-5: #cf9426;
+  --secondary: #dce5eb;
+  --muted: #e6edf2;
+  --accent: #dce7ef;
+}
+
+html.dark:is([data-palette="pastel"], [data-palette="ocean"], [data-palette="sage"]) {
+  --background: #0c1216;
+  --mesh-a: #468cc852;
+  --mesh-b: #2ea0803d;
+  --mesh-c: #e6785f26;
+  --glass: #ffffff0d;
+  --glass-2: #ffffff16;
+  --glass-3: #1d272e;
+  --rim: #ffffff13;
+  --card: #172129;
+  --surface-2: #ffffff0f;
+  --popover: #1a242b;
+  --well: #fff1;
+  --border: #ffffff16;
+  --input: #ffffff29;
+  --card-shadow: inset 0 0 0 1px var(--rim), 0 1px 0 #ffffff0d inset, 0 24px 48px -30px #000000b3;
+  --foreground: #e8eef1;
+  --muted-foreground: #a7b3bb;
+  --faint: #8d9aa3;
+  --primary: #79b6e3;
+  --primary-foreground: #0c1216;
+  --pill: #e8eef1;
+  --on-pill: #0f171c;
+  --sidebar: #ffffff14;
+  --sidebar-foreground: #e8eef1;
+  --hatch: #8cc3eb42;
+  --hatch-bg: #8cc3eb0f;
+  --chart-1: #79b6e3;
+  --chart-2: #b8daf3;
+  --chart-3: #5fcaa8;
+  --chart-4: #f09a82;
+  --chart-5: #e7b552;
+  --secondary: #27353f;
+  --muted: #202d36;
+  --accent: #2a3a46;
+}
 
 html[data-palette="ocean"] {
-  --primary: #1f5fd1;
-  --primary-foreground: #ffffff;
-  --ring: #1f5fd1;
-  --chart-1: #1f5fd1;
-  --chart-2: #4a82e0;
-  --chart-3: #7ea6ea;
-  --chart-4: #b0c9f3;
-  --chart-5: #d8e5f9;
+  --background: #e4ebf0;
+  --mesh-a: #b4d3ef;
+  --mesh-b: #b6e2e6;
+  --mesh-c: #cfe0f3;
 }
 
 html.dark[data-palette="ocean"] {
-  --primary: #7fb0ff;
-  --primary-foreground: #0a1a33;
-  --ring: #7fb0ff;
-  --chart-1: #7fb0ff;
-  --chart-2: #5a8fe6;
-  --chart-3: #4472c0;
-  --chart-4: #31548f;
-  --chart-5: #223a61;
+  --background: #0a1118;
+  --mesh-a: #3c82c857;
+  --mesh-b: #28a0aa3d;
+  --mesh-c: #5a8cd229;
 }
 
-html[data-palette="forest"] {
-  --primary: #1f6f50;
-  --primary-foreground: #ffffff;
-  --ring: #1f6f50;
-  --chart-1: #1f6f50;
-  --chart-2: #3f8f6e;
-  --chart-3: #6eb193;
-  --chart-4: #a3d0ba;
-  --chart-5: #d2e9dd;
+html[data-palette="sage"] {
+  --background: #e9ebe4;
+  --mesh-a: #cfe3c8;
+  --mesh-b: #e6e2c6;
+  --mesh-c: #c9e2d6;
+  --primary: #2f6b4f;
+  --hatch: #2f6b4f38;
+  --hatch-bg: #2f6b4f0d;
+  --chart-1: #2f6b4f;
+  --chart-2: #9ccdb2;
+  --chart-3: #5c9a3e;
+  --chart-4: #d0864f;
+  --chart-5: #c79a2a;
 }
 
-html.dark[data-palette="forest"] {
-  --primary: #6fd3a5;
-  --primary-foreground: #062118;
-  --ring: #6fd3a5;
-  --chart-1: #6fd3a5;
-  --chart-2: #4fb488;
-  --chart-3: #3b906b;
-  --chart-4: #2b6c50;
-  --chart-5: #1e4a37;
+html.dark[data-palette="sage"] {
+  --background: #0c120f;
+  --mesh-a: #50a06e47;
+  --mesh-b: #c8b45a24;
+  --mesh-c: #3c968233;
+  --primary: #8fd1ad;
+  --hatch: #96d7af42;
+  --hatch-bg: #96d7af0f;
+  --chart-1: #8fd1ad;
+  --chart-2: #c9e8d3;
+  --chart-3: #a6d36f;
+  --chart-4: #f0a576;
+  --chart-5: #e7c159;
 }
 
-html[data-palette="ember"] {
-  --primary: #c2410c;
-  --primary-foreground: #ffffff;
-  --ring: #c2410c;
-  --chart-1: #c2410c;
-  --chart-2: #e0622a;
-  --chart-3: #ef8f5c;
-  --chart-4: #f6bd98;
-  --chart-5: #fbe0cf;
+/* Keep the colour layers mounted across workspace navigation. */
+body:has(.workspace-mesh)::before {
+  display: none;
 }
-
-html.dark[data-palette="ember"] {
-  --primary: #ff8a4c;
-  --primary-foreground: #2a1003;
-  --ring: #ff8a4c;
-  --chart-1: #ff8a4c;
-  --chart-2: #e66e32;
-  --chart-3: #c05424;
-  --chart-4: #8f3d1a;
-  --chart-5: #5f2912;
+.workspace-mesh {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
 }
-
-html[data-palette="violet"] {
-  --primary: #6d3fd6;
-  --primary-foreground: #ffffff;
-  --ring: #6d3fd6;
-  --chart-1: #6d3fd6;
-  --chart-2: #8a63e3;
-  --chart-3: #a98bec;
-  --chart-4: #cbb8f4;
-  --chart-5: #e6dcfa;
+.workspace-mesh i {
+  position: absolute;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  opacity: 0.95;
+  filter: blur(60px);
+  background: radial-gradient(closest-side, var(--glow), transparent);
 }
-
-html.dark[data-palette="violet"] {
-  --primary: #b49cff;
-  --primary-foreground: #170c33;
-  --ring: #b49cff;
-  --chart-1: #b49cff;
-  --chart-2: #9479ec;
-  --chart-3: #7659cc;
-  --chart-4: #573f9c;
-  --chart-5: #3a2a69;
+.workspace-mesh i:first-child {
+  --glow: var(--mesh-a);
+  --drift: translate(60px, 40px) scale(1.08);
+  --period: 13s;
+  top: -24vmax;
+  left: -18vmax;
+  width: 62vmax;
+}
+.workspace-mesh i:nth-child(2) {
+  --glow: var(--mesh-b);
+  --drift: translate(-50px, -60px) scale(0.94);
+  --period: 17s;
+  bottom: -30vmax;
+  right: -24vmax;
+  width: 70vmax;
+}
+.workspace-mesh i:last-child {
+  --glow: var(--mesh-c);
+  --drift: translate(40px, 50px) scale(1.1);
+  --period: 21s;
+  top: -16vmax;
+  right: 8vmax;
+  width: 46vmax;
+}
+@keyframes mesh-drift {
+  to { transform: var(--drift); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-mesh i {
+    animation: mesh-drift var(--period) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  }
+}
+.workspace-avatar {
+  background: hsl(206 calc(62% * var(--avatar-saturation)) 88%);
+  color: hsl(206 calc(45% * var(--avatar-saturation)) 24%);
+  font-weight: 700;
+}
+.workspace-nav .workspace-avatar {
+  box-shadow: 0 0 0 3px var(--glass-2);
+}
+.workspace-nav .workspace-avatar[aria-current] {
+  box-shadow: 0 0 0 3px var(--card);
+}
+.workspace-nav nav > div {
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.workspace-nav .nav-pill {
+  background: var(--pill);
+  color: var(--on-pill);
+}
+.dark .workspace-dock {
+  backdrop-filter: blur(18px);
 }
 
 /* Motion. Only transform and opacity animate, so the work stays on the
@@ -278,8 +406,8 @@ html.dark[data-palette="violet"] {
    expo-out entrances, short ease-in exits, a little spring on pop-ups. */
 @keyframes rise {
   from {
-    opacity: 0;
-    transform: translateY(22px) scale(0.985);
+    opacity: 0.45;
+    transform: translateY(10px);
   }
 }
 @keyframes rise-sm {
@@ -309,9 +437,9 @@ html.dark[data-palette="violet"] {
     transform: translateY(0);
   }
 }
-@keyframes fade-in-late {
+@keyframes skeleton-reveal {
   from {
-    opacity: 0;
+    opacity: 0.5;
   }
 }
 
@@ -328,40 +456,6 @@ html.dark[data-palette="violet"] {
 }
 
 @layer utilities {
-  .rise-stagger > * {
-    animation: var(--animate-rise);
-  }
-  .rise-stagger > *:nth-child(2) {
-    animation-delay: 70ms;
-  }
-  .rise-stagger > *:nth-child(3) {
-    animation-delay: 140ms;
-  }
-  .rise-stagger > *:nth-child(4) {
-    animation-delay: 210ms;
-  }
-  .rise-stagger > *:nth-child(5) {
-    animation-delay: 280ms;
-  }
-  .rise-stagger > *:nth-child(n + 6) {
-    animation-delay: 350ms;
-  }
-  /* KPI grids: tiles arrive one after another inside their section. */
-  .rise-stagger > .tile-stagger {
-    animation: none;
-  }
-  .tile-stagger > * {
-    animation: var(--animate-rise);
-  }
-  .tile-stagger > *:nth-child(2) {
-    animation-delay: 60ms;
-  }
-  .tile-stagger > *:nth-child(3) {
-    animation-delay: 120ms;
-  }
-  .tile-stagger > *:nth-child(n + 4) {
-    animation-delay: 180ms;
-  }
   .no-scrollbar {
     scrollbar-width: none;
   }
@@ -370,10 +464,147 @@ html.dark[data-palette="violet"] {
   }
 }
 
-/* Loading skeleton: stays invisible for fast navigations, so quick page
-   changes don't flash a placeholder. */
-.delayed-reveal {
-  animation: fade-in-late 0.3s ease-out 180ms backwards;
+/* The shell mounts once. Animate the dock surface, leaving the fixed
+   wrapper's centering transform and the active navigation pills alone. */
+@keyframes nav-arrive {
+  from { opacity: 0; transform: translateY(-14px); }
+}
+@keyframes dock-arrive {
+  from { opacity: 0; transform: translate(var(--dock-x), var(--dock-y)); }
+}
+@keyframes panel-arrive {
+  from { opacity: 0; transform: translateY(30px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-nav > * {
+    animation: nav-arrive 700ms var(--ease-out-quart) backwards;
+  }
+  .workspace-nav > :nth-child(2) { animation-delay: 55ms; }
+  .workspace-nav > :nth-child(3) { animation-delay: 110ms; }
+
+  .workspace-dock {
+    --dock-x: 0px;
+    --dock-y: 80px;
+    animation: dock-arrive 850ms var(--ease-out-quart) 100ms backwards;
+  }
+  @media (min-width: 48rem) {
+    .workspace-dock {
+      --dock-x: -90px;
+      --dock-y: 0px;
+    }
+  }
+  .workspace-dock :is(a, button) {
+    animation: rise-sm 500ms var(--ease-out-quart) 300ms backwards;
+  }
+  .workspace-dock > a:nth-of-type(2) { animation-delay: 345ms; }
+  .workspace-dock > a:nth-of-type(3) { animation-delay: 390ms; }
+  .workspace-dock > button { animation-delay: 435ms; }
+  .workspace-dock form button { animation-delay: 480ms; }
+
+  /* Run the exit concurrently with navigation. Only dim the current
+     frame so a slow response never leaves a blank viewport. */
+  .workspace-page {
+    transition: opacity 170ms ease-out, translate 170ms var(--ease-out-quart);
+  }
+  body:has([data-route-pending="link"]) .workspace-page {
+    opacity: 0.22;
+    translate: 0 -10px;
+    transition-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+
+  /* Quick-view fields use the shorter entrance inside the moving sheet. */
+  [data-slot="sheet-content"] .rise-stagger > * {
+    animation: rise-sm 460ms var(--ease-out-quart) backwards;
+  }
+
+  /* Give grid cards their own stagger instead of moving their parent too. */
+  .workspace-page > .rise-stagger > :nth-child(2) { --panel-delay: 65ms; }
+  .workspace-page > .rise-stagger > :nth-child(3) { --panel-delay: 130ms; }
+  .workspace-page > .rise-stagger > :nth-child(n + 4) { --panel-delay: 195ms; }
+  .workspace-page > .rise-stagger > :not(.tile-stagger),
+  .workspace-page > .rise-stagger > .grid:not(.tile-stagger) > [data-slot="card"] {
+    animation: panel-arrive 860ms cubic-bezier(0.23, 1, 0.32, 1) var(--panel-delay, 0ms) backwards;
+  }
+  .workspace-page > .rise-stagger > .grid:not(.tile-stagger):has(> [data-slot="card"]) {
+    animation: none;
+  }
+  .workspace-page > .rise-stagger > .grid:not(.tile-stagger) > [data-slot="card"] {
+    &:nth-child(2) { animation-delay: calc(var(--panel-delay, 0ms) + 65ms); }
+    &:nth-child(n + 3) { animation-delay: calc(var(--panel-delay, 0ms) + 130ms); }
+  }
+  .workspace-page .tile-stagger > * {
+    animation: rise-sm 600ms var(--ease-out-quart) backwards;
+  }
+  .workspace-page .tile-stagger > :nth-child(2) { animation-delay: 60ms; }
+  .workspace-page .tile-stagger > :nth-child(3) { animation-delay: 120ms; }
+  .workspace-page .tile-stagger > :nth-child(n + 4) { animation-delay: 180ms; }
+  .workspace-page > header .animate-rise-sm { animation-duration: 600ms; }
+
+  [data-slot="sheet-content"][data-state="open"] {
+    animation-duration: 680ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-slot="sheet-content"][data-state="closed"] {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(0.64, 0, 0.78, 0);
+  }
+  [data-slot="sheet-overlay"][data-state="open"] { animation-duration: 300ms; }
+  [data-slot="sheet-overlay"][data-state="closed"] { animation-duration: 380ms; }
+  [data-slot="dialog-content"][data-state="open"] {
+    animation-duration: 440ms;
+    animation-timing-function: cubic-bezier(0.23, 1.24, 0.4, 1);
+  }
+}
+
+/* Keep structure visible throughout a fallback-to-page handoff. */
+.delayed-reveal,
+.loading-sections {
+  animation: skeleton-reveal 160ms ease-out backwards;
+}
+
+/* One continuous signal from link pending through the route fallback. */
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+.route-progress::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--foreground);
+}
+body:has([data-route-pending]) .route-progress {
+  opacity: 1;
+  transition-delay: 120ms;
+}
+@keyframes route-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(265%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Freeze the sweep while fading out so it never snaps back to the left. */
+  .route-progress::after {
+    width: 38%;
+    animation: route-sweep 1.25s var(--ease-in-out-cubic) infinite paused;
+  }
+  body:has([data-route-pending]) .route-progress::after {
+    animation-play-state: running;
+  }
+  [data-slot="tabs-content"][data-state="active"],
+  .calendar-days,
+  form [data-slot="alert"],
+  [data-slot="empty"] > [data-slot="empty-header"] {
+    animation: rise-sm 280ms var(--ease-out-quart) backwards;
+  }
 }
 
 /* Placeholder block. Tinted from the text colour, so the same block suits
@@ -469,8 +700,8 @@ html.dark[data-palette="violet"] {
 }
 /* Before the pill has measured itself (no JS yet), mark the tab directly. */
 .nav-track:not([data-pill-ready]) > [data-active="true"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--pill);
+  color: var(--on-pill);
 }
 
 /* Sub-tab pill: slides under the label it marks. */
@@ -488,8 +719,7 @@ html.dark[data-palette="violet"] {
 
 /* Table rows settle in after the card that holds them. */
 [data-slot="table-body"] > tr:nth-child(-n + 16) {
-  animation: var(--animate-rise-sm);
-  animation-delay: calc(120ms + var(--row-delay, 0ms));
+  animation: rise-sm 460ms var(--ease-out-quart) var(--row-delay, 0ms) backwards;
 }
 [data-slot="table-body"] > tr:nth-child(2) {
   --row-delay: 25ms;

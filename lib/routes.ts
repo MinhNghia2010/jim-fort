@@ -160,6 +160,7 @@ export const appRoutes = [
     path: "/facility/[facilityId]/rooms/[roomId]/equipments/[equipmentId]",
     roles: ["owner", "manager"],
   },
+  { label: "AI Workouts", path: "/workouts", roles: ["member"] },
   {
     label: "Schedule",
     path: "/schedule",

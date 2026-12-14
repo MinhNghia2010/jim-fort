@@ -1,3 +1,4 @@
+import { cache } from "react"
 import type {
   OwnerRoomEquipmentRow,
   RoomEquipmentStatus,
@@ -190,10 +191,7 @@ export function getRoomEquipmentHref(facilityId: string, roomId: string) {
   return `${getRoomHref(facilityId, roomId)}/equipments`
 }
 
-export function getCreateEquipmentHref(
-  facilityId: string,
-  roomId: string
-) {
+export function getCreateEquipmentHref(facilityId: string, roomId: string) {
   return `${getRoomEquipmentHref(facilityId, roomId)}/create`
 }
 
@@ -405,46 +403,50 @@ async function getFacilityById(facilityId: string) {
   }
 }
 
-export async function getFacilityPageData(): Promise<FacilityPageData> {
+// Share one access lookup across redirects, loading states and the page in this request.
+export const getAccessibleFacilityIds = cache(async (): Promise<string[]> => {
   const user = await getAuthenticatedUser()
   const supabase = await createClient()
-
-  let allowedFacilityIds: string[] | null = null
-
   if (user.role === "manager") {
-    const { data: managerData } = await supabase
+    const { data, error } = await supabase
       .from("facility_managers")
       .select("facility_id")
       .eq("manager_id", user.id)
-    if (managerData && managerData.length > 0) {
-      allowedFacilityIds = managerData.map((m) => m.facility_id)
-    } else {
-      allowedFacilityIds = []
-    }
-  } else if (user.role === "owner") {
-    const { data: ownedFacilities } = await supabase
+    if (error)
+      throw new Error(`Unable to load manager facilities: ${error.message}`)
+    return [...new Set((data ?? []).map((row) => String(row.facility_id)))]
+  }
+  if (user.role === "owner") {
+    const { data, error } = await supabase
       .from("gym_facilities")
       .select("id")
       .eq("owner_id", user.id)
-    if (ownedFacilities && ownedFacilities.length > 0) {
-      allowedFacilityIds = ownedFacilities.map((f) => f.id)
-    } else {
-      allowedFacilityIds = []
+    if (error)
+      throw new Error(`Unable to load owned facilities: ${error.message}`)
+    return (data ?? []).map((row) => row.id)
+  }
+  return []
+})
+
+export async function getFacilityPageData(): Promise<FacilityPageData> {
+  const allowedFacilityIds = await getAccessibleFacilityIds()
+  if (!allowedFacilityIds.length) {
+    return {
+      facilities: [],
+      totalRooms: 0,
+      totalEquipment: 0,
+      activeEquipment: 0,
+      activeMembers: 0,
     }
   }
+  const supabase = await createClient()
 
   const facilitiesQuery = supabase
     .from("gym_facilities")
     .select("id, name, address, phone, description, created_at, updated_at")
     .order("created_at", { ascending: true })
 
-  if (allowedFacilityIds) {
-    if (allowedFacilityIds.length > 0) {
-      facilitiesQuery.in("id", allowedFacilityIds)
-    } else {
-      facilitiesQuery.eq("id", "none")
-    }
-  }
+  facilitiesQuery.in("id", allowedFacilityIds)
 
   const roomsQuery = supabase
     .from("rooms")
@@ -452,13 +454,7 @@ export async function getFacilityPageData(): Promise<FacilityPageData> {
       "id, facility_id, name, description, status, created_at, updated_at"
     )
 
-  if (allowedFacilityIds) {
-    if (allowedFacilityIds.length > 0) {
-      roomsQuery.in("facility_id", allowedFacilityIds)
-    } else {
-      roomsQuery.eq("facility_id", "none")
-    }
-  }
+  roomsQuery.in("facility_id", allowedFacilityIds)
 
   const equipmentQuery = supabase
     .from("gym_equipments")
@@ -466,35 +462,17 @@ export async function getFacilityPageData(): Promise<FacilityPageData> {
       "id, facility_id, room_id, name, category, equipment_code, serial_number, brand, model, description, purchase_date, purchase_price, status, note, created_at, updated_at"
     )
 
-  if (allowedFacilityIds) {
-    if (allowedFacilityIds.length > 0) {
-      equipmentQuery.in("facility_id", allowedFacilityIds)
-    } else {
-      equipmentQuery.eq("facility_id", "none")
-    }
-  }
+  equipmentQuery.in("facility_id", allowedFacilityIds)
 
   const staffsQuery = supabase.from("staffs").select("id, facility_id, status")
 
-  if (allowedFacilityIds) {
-    if (allowedFacilityIds.length > 0) {
-      staffsQuery.in("facility_id", allowedFacilityIds)
-    } else {
-      staffsQuery.eq("facility_id", "none")
-    }
-  }
+  staffsQuery.in("facility_id", allowedFacilityIds)
 
   const subscriptionsQuery = supabase
     .from("membership_subscriptions")
     .select("id, facility_id, member_id, status")
 
-  if (allowedFacilityIds) {
-    if (allowedFacilityIds.length > 0) {
-      subscriptionsQuery.in("facility_id", allowedFacilityIds)
-    } else {
-      subscriptionsQuery.eq("facility_id", "none")
-    }
-  }
+  subscriptionsQuery.in("facility_id", allowedFacilityIds)
 
   const [
     facilitiesResult,
@@ -748,8 +726,9 @@ export async function getEquipmentDetailPageData(
 ): Promise<EquipmentDetailPageData> {
   const roomData = await getFacilityRoomContext(facilityId, roomId)
   const equipmentRecord =
-    roomData.equipmentRecords.find((equipment) => equipment.id === equipmentId) ??
-    null
+    roomData.equipmentRecords.find(
+      (equipment) => equipment.id === equipmentId
+    ) ?? null
   const supabase = await createClient()
   const issueReportsResult = equipmentRecord
     ? await supabase

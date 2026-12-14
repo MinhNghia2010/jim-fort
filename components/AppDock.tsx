@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/WorkspaceLink"
 import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
 import { House, LogOut, MessageCircle, UserRound } from "lucide-react"
@@ -25,7 +25,7 @@ interface AppDockProps {
 }
 
 const dockButtonClass =
-  "flex size-10 items-center justify-center rounded-full text-sidebar-foreground/70 transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground [&_svg]:size-[18px]"
+  "flex size-10 items-center justify-center rounded-full text-sidebar-foreground/70 transition-[color,background-color,scale] motion-safe:active:scale-90 outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground [&_svg]:size-[18px]"
 
 function DockTip({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -51,7 +51,7 @@ export function AppDock({ role, username, signOutAction }: AppDockProps) {
       aria-label="Quick actions"
       className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 md:top-1/2 md:bottom-auto md:left-5 md:-translate-x-0 md:-translate-y-1/2"
     >
-      <div className="flex items-center gap-1 rounded-full bg-sidebar p-2 text-sidebar-foreground shadow-pop md:flex-col">
+      <div className="workspace-dock flex items-center gap-1 rounded-full bg-sidebar p-2 text-sidebar-foreground shadow-pop md:flex-col">
         <DockTip label="Overview">
           <Link
             href="/overview"

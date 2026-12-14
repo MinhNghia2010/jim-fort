@@ -1,28 +1,5 @@
-import { createClient } from "@/lib/supabase/server"
+import { getScheduleData } from "@/lib/features/shared/schedule/data"
 
-import type {
-  ScheduleFeedbackRow,
-  ScheduleSessionRow,
-} from "@/lib/features/shared/schedule/utils"
-
-export async function getMemberScheduleData() {
-  const supabase = await createClient()
-  const [sessionResult, feedbackResult] = await Promise.all([
-    supabase
-      .from("membership_pt_sessions")
-      .select(
-        "id,session_number,starts_at,ends_at,status,users:pt_id(full_name)"
-      )
-      .order("starts_at", { ascending: true }),
-    supabase
-      .from("pt_session_feedbacks")
-      .select("session_id,status")
-      .order("sent_at", { ascending: false }),
-  ])
-
-  return {
-    error: sessionResult.error ?? feedbackResult.error,
-    feedbacks: (feedbackResult.data ?? []) as unknown as ScheduleFeedbackRow[],
-    sessions: (sessionResult.data ?? []) as unknown as ScheduleSessionRow[],
-  }
+export function getMemberScheduleData(selectedMonth: Date, nextMonth: Date) {
+  return getScheduleData("pt_id", selectedMonth, nextMonth)
 }

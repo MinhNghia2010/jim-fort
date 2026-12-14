@@ -1,8 +1,8 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/WorkspaceLink"
 import { usePathname } from "next/navigation"
-import { useLayoutEffect, useRef, useState, type MouseEvent } from "react"
+import { startTransition, useLayoutEffect, useOptimistic, useRef } from "react"
 
 import { useWorkspace } from "@/components/WorkspaceContext"
 import {
@@ -10,16 +10,6 @@ import {
   getSubTabTitle,
   type NavSection,
 } from "@/lib/nav-items"
-
-function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
-  return (
-    event.button === 0 &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey
-  )
-}
 
 /**
  * Second row of tabs for pages that share a top-bar tab, e.g. Members and
@@ -55,8 +45,7 @@ function SectionTabsBar({
   const pillRef = useRef<HTMLSpanElement>(null)
   const placed = useRef(false)
   // The tab just clicked lights up at once, while the next page loads.
-  const [pending, setPending] = useState<{ from: string; href: string }>()
-  const activeHref = pending?.from === pathname ? pending.href : pathname
+  const [activeHref, setActiveHref] = useOptimistic(pathname)
 
   useLayoutEffect(() => {
     const track = trackRef.current
@@ -101,10 +90,8 @@ function SectionTabsBar({
               data-href={item.href}
               data-active={item.href === activeHref}
               aria-current={isCurrent ? "page" : undefined}
-              onClick={(event) => {
-                if (isPlainClick(event) && !isCurrent) {
-                  setPending({ from: pathname, href: item.href })
-                }
+              onNavigate={() => {
+                startTransition(() => setActiveHref(item.href))
               }}
               className="relative rounded-full px-[15px] py-2 text-[13.5px] leading-none font-semibold whitespace-nowrap text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 data-[active=true]:text-foreground"
             >

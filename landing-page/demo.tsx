@@ -1,3 +1,4 @@
+import { member, memberScreens, details } from "./landing-page/member";
 import { createRoot } from "react-dom/client";
 import React, { useState } from "react";
 import { ThemeProvider } from "next-themes";
@@ -18,7 +19,7 @@ import { FacilityDistributionCard } from "@/components/screens/owner/overview/Fa
 import { FiveMonthBarChart } from "@/components/FiveMonthBarChart";
 import { membershipColorClasses, roomColorClasses } from "@/lib/owner-overview";
 
-const user = {
+const owner = {
   id: "sample",
   username: "alex",
   name: "Alex Morgan",
@@ -116,7 +117,7 @@ const facilities = ["Central", "Riverside", "West End"].map((name, i) => ({
   activeStaffCount: 8 - i,
   activeMemberCount: [350, 210, 140][i],
 }));
-const screens = {
+const ownerScreens = {
   "/overview": (
     <OwnerOverviewPage
       {...{
@@ -213,8 +214,34 @@ function send(data) {
   if (parent !== window) parent.postMessage(data, location.origin);
 }
 function Demo() {
-  const [path, setPath] = useState("/overview");
-  const [note, setNote] = useState("");
+  const [{ role, href }, setRoute] = useState({
+    role: "owner",
+    href: "/overview",
+  });
+  const previous = React.useRef([]);
+  const [path, query] = href.split("?");
+  const screens = role === "member" ? memberScreens : ownerScreens;
+  const user = role === "member" ? member : owner;
+  window.demoParams = React.useMemo(() => new URLSearchParams(query), [query]);
+  React.useEffect(() => {
+    const receive = (e) => {
+      if (e.source !== parent || e.origin !== location.origin) return;
+      const { step, workspace } = e.data || {};
+      if (!Number.isInteger(step) || !["member", "owner"].includes(workspace))
+        return;
+      const next = Object.keys(
+        workspace === "member" ? memberScreens : ownerScreens,
+      )[step];
+      if (next) {
+        previous.current = [];
+        setRoute({ role: workspace, href: next });
+        window.scrollTo(0, 0);
+      }
+    };
+    window.addEventListener("message", receive);
+    send({ ready: true });
+    return () => window.removeEventListener("message", receive);
+  }, []);
   window.demoPath = path;
   React.useEffect(() => {
     const tab = document.querySelector(".nav-track [data-active=true]");
@@ -222,20 +249,29 @@ function Demo() {
     if (rail)
       rail.scrollLeft =
         tab.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2;
-  }, [path]);
-  window.navigate = (href) => {
-    if (!Object.hasOwn(screens, href)) {
-      setNote(
-        href === "/profile/alex"
-          ? "Alex Morgan · Owner"
-          : "Open Jim Fort to explore this page with your own account.",
-      );
+  }, [path, role]);
+  window.demoBack = () =>
+    window.navigate(previous.current.pop() ?? "/" + path.split("/")[1], true);
+  window.navigate = (target, back = false) => {
+    if (typeof target !== "string") return;
+    if (target === "/" && path.split("/").length > 2) return window.demoBack();
+    const next = target.split("?")[0];
+
+    if (
+      !Object.hasOwn(screens, next) &&
+      !(role === "member" && Object.hasOwn(details, next))
+    )
       return;
+    if (!back && next !== path) {
+      if (Object.hasOwn(details, next)) previous.current.push(href);
+      else previous.current = [];
     }
-    setPath(href);
-    setNote("");
+    setRoute({ role, href: target });
     window.scrollTo(0, 0);
-    send({ page: Object.keys(screens).indexOf(href) });
+    send({
+      page: Object.keys(screens).indexOf("/" + next.split("/")[1]),
+      workspace: role,
+    });
   };
   return (
     <ThemeProvider
@@ -246,23 +282,19 @@ function Demo() {
     >
       <TooltipProvider>
         <AppDock
-          role="owner"
-          username="alex"
-          signOutAction={async () =>
-            setNote(
-              "You’re viewing a sample workspace. There’s no account to sign out of.",
-            )
-          }
+          role={role}
+          username={user.username}
+          signOutAction={async () => {}}
         />
         <div className="mx-auto flex min-h-svh w-full max-w-[1680px] min-w-0 flex-col px-4 pb-28 sm:px-6 md:pr-7 md:pb-10 md:pl-[6.5rem]">
           <AppTopNav
+            key={role}
             user={user}
             actions={
               <>
-                <CommandPalette role="owner" username="alex" />
+                <CommandPalette role={role} username={user.username} />
                 <button
                   aria-label="Notifications"
-                  onClick={() => setNote("You have no new notifications.")}
                   className="flex size-10 items-center justify-center rounded-full bg-card shadow-card"
                 >
                   <Bell className="size-4" />
@@ -272,29 +304,14 @@ function Demo() {
           />
           <main
             id="workspace-content"
-            key={path}
+            key={role + href}
             className="min-w-0 flex-1 focus:outline-none"
           >
-            <WorkspaceProvider role="owner">{screens[path]}</WorkspaceProvider>
+            <WorkspaceProvider role={role}>
+              {screens[path] ?? details[path]}
+            </WorkspaceProvider>
           </main>
         </div>
-        {note && (
-          <dialog
-            ref={(el) => {
-              if (el && !el.open) el.showModal();
-            }}
-            onClose={() => setNote("")}
-            className="m-auto max-w-xs rounded-3xl bg-card p-6 text-foreground shadow-pop backdrop:bg-black/30"
-          >
-            <p>{note}</p>
-            <button
-              className="mt-4 rounded-full bg-primary px-4 py-2 text-primary-foreground"
-              onClick={() => setNote("")}
-            >
-              Close
-            </button>
-          </dialog>
-        )}
       </TooltipProvider>
     </ThemeProvider>
   );
@@ -303,14 +320,6 @@ if (spot) {
   document.documentElement.className = "dark spot";
   window.navigate = () => send({ jump: 4 });
 } else {
-  window.addEventListener("message", (e) => {
-    if (
-      e.source === parent &&
-      e.origin === location.origin &&
-      Number.isInteger(e.data?.step)
-    )
-      window.navigate(Object.keys(screens)[e.data.step]);
-  });
   for (const event of ["pointerdown", "keydown", "wheel"])
     document.addEventListener(event, () => send({ pause: true }), {
       passive: true,

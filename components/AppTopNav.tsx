@@ -1,13 +1,13 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/WorkspaceLink"
 import { usePathname } from "next/navigation"
 import {
+  startTransition,
   useEffect,
   useLayoutEffect,
+  useOptimistic,
   useRef,
-  useState,
-  type MouseEvent,
   type ReactNode,
 } from "react"
 
@@ -53,25 +53,12 @@ function sectionCount(section: NavSection, unreadMessages: number) {
   return section.key === "messages" && unreadMessages > 0 ? unreadMessages : 0
 }
 
-function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
-  return (
-    event.button === 0 &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey
-  )
-}
-
 export function AppTopNav({ user, actions }: AppTopNavProps) {
   const pathname = usePathname()
   const trackRef = useRef<HTMLDivElement>(null)
   const pillRef = useRef<HTMLDivElement>(null)
   const pillEdges = useRef<{ left: number; right: number } | null>(null)
   const activeKeyRef = useRef<string | undefined>(undefined)
-  // The tab the user just clicked. It lights up at once, before the server
-  // has answered, and stops counting as soon as the route changes.
-  const [pending, setPending] = useState<{ from: string; key: string }>()
   const sections = getNavSectionsForRole(user.role, {
     facilityId: user.facilityId,
   })
@@ -79,10 +66,10 @@ export function AppTopNav({ user, actions }: AppTopNavProps) {
   const profileHref = `/profile/${user.username}`
   const profileActive =
     pathname === profileHref || pathname.startsWith(`${profileHref}/`)
-  const pendingKey = pending?.from === pathname ? pending.key : undefined
-  const activeKey = pendingKey
-    ? pendingKey
-    : sections.find((section) => isNavSectionActive(pathname, section))?.key
+  // Highlight clicks immediately, then let the current route drive the pill.
+  const [activeKey, setActiveKey] = useOptimistic(
+    sections.find((section) => isNavSectionActive(pathname, section))?.key
+  )
 
   // Move the pill to the active tab. Edges are written straight to CSS
   // variables, so the slide costs no React render.
@@ -173,7 +160,7 @@ export function AppTopNav({ user, actions }: AppTopNavProps) {
   }, [activeKey])
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-4 pb-2 md:pt-6 xl:flex-nowrap">
+    <header className="workspace-nav flex flex-wrap items-center gap-x-4 gap-y-3 pt-4 pb-2 md:pt-6 xl:flex-nowrap">
       <Link
         href="/overview"
         className="min-w-0 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
@@ -207,10 +194,8 @@ export function AppTopNav({ user, actions }: AppTopNavProps) {
                         ? "location"
                         : undefined
                   }
-                  onClick={(event) => {
-                    if (isPlainClick(event) && pathname !== section.href) {
-                      setPending({ from: pathname, key: section.key })
-                    }
+                  onNavigate={() => {
+                    startTransition(() => setActiveKey(section.key))
                   }}
                   className={cn(
                     tabClassName,
@@ -268,7 +253,7 @@ export function AppTopNav({ user, actions }: AppTopNavProps) {
           aria-label="Your profile"
           aria-current={profileActive ? "page" : undefined}
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-xs font-semibold shadow-card transition-shadow outline-none hover:shadow-lift focus-visible:ring-3 focus-visible:ring-ring/40",
+            "workspace-avatar flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-xs font-semibold shadow-card transition-shadow outline-none hover:shadow-lift focus-visible:ring-3 focus-visible:ring-ring/40",
             profileActive && "bg-primary text-primary-foreground"
           )}
         >

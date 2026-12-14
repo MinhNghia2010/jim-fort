@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { Applied } from "./SmartPtMatching"
+import { useState, useContext } from "react"
 
 import { DatePickerInput } from "@/components/DatePickerInput"
 import { TimeSelectInput } from "@/components/TimeSelectInput"
@@ -47,11 +48,17 @@ function getTodayInputValue() {
   return `${values.year}-${values.month}-${values.day}`
 }
 
-export function ManagerTrainerSelect({
+export function ManagerTrainerSelect(props: ManagerTrainerSelectProps) {
+  const draft = useContext(Applied)
+  return <ManagerTrainerSelectField key={draft?.revision} {...props} />
+}
+function ManagerTrainerSelectField({
   name,
   trainers,
 }: ManagerTrainerSelectProps) {
-  const [value, setValue] = useState(trainers[0]?.value ?? "")
+  const [value, setValue] = useState(
+    useContext(Applied)?.row.id ?? trainers[0]?.value ?? ""
+  )
 
   return (
     <>
@@ -78,10 +85,16 @@ export function ManagerTrainerSelect({
   )
 }
 
-export function ManagerScheduleDatePicker({
+export function ManagerScheduleDatePicker(
+  props: ManagerScheduleDatePickerProps
+) {
+  const draft = useContext(Applied)
+  return <ManagerScheduleDatePickerField key={draft?.revision} {...props} />
+}
+function ManagerScheduleDatePickerField({
   name,
 }: ManagerScheduleDatePickerProps) {
-  const [date, setDate] = useState("")
+  const [date, setDate] = useState(useContext(Applied)?.row.start ?? "")
   const today = getTodayInputValue()
 
   return (
@@ -97,15 +110,27 @@ export function ManagerScheduleDatePicker({
   )
 }
 
-export function ManagerTimeSelect({
+export function ManagerTimeSelect(props: ManagerTimeSelectProps) {
+  const draft = useContext(Applied)
+  return <ManagerTimeSelectField key={draft?.revision} {...props} />
+}
+function ManagerTimeSelectField({
   name,
   defaultValue = "",
   placeholder,
 }: ManagerTimeSelectProps) {
+  const draft = useContext(Applied)
+  const slot = draft?.row.slots.find((s) => s.day === Number(name.slice(-1)))
   return (
     <TimeSelectInput
       name={name}
-      defaultValue={defaultValue}
+      defaultValue={
+        draft
+          ? name.startsWith("slotStart")
+            ? slot?.start_time
+            : slot?.end_time
+          : defaultValue
+      }
       placeholder={placeholder}
     />
   )

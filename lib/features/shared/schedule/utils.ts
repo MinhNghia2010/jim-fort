@@ -111,13 +111,15 @@ export function scheduleMonthParam(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`
 }
 
+const dayKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: scheduleTimeZone,
+})
+
 export function scheduleDayKey(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: scheduleTimeZone,
-  }).formatToParts(date)
+  const parts = dayKeyFormatter.formatToParts(date)
   const values = Object.fromEntries(
     parts.map((part) => [part.type, part.value])
   )
