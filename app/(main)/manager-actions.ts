@@ -393,42 +393,14 @@ export async function assignSubscriptionPt(
     }
   }
 
-  const { data: assignment, error } = await context.supabase
-    .from("membership_pt_assignments")
-    .insert({
-      subscription_id: subscriptionId,
-      pt_id: ptId,
-      assigned_by_manager_id: context.managerId,
-      schedule_starts_on: startsOn,
-      schedule_timezone: "Asia/Ho_Chi_Minh",
-      schedule_note: note || null,
-    })
-    .select("id")
-    .single()
-
-  if (error) {
-    return { error: `Unable to assign PT: ${error.message}` }
-  }
-
-  const { error: slotError } = await context.supabase
-    .from("membership_pt_assignment_schedule_slots")
-    .insert(slots.map((slot) => ({ ...slot, assignment_id: assignment.id })))
-
-  if (slotError) {
-    const admin = createAdminClient()
-    const { error: cleanupError } = await admin
-      .from("membership_pt_assignments")
-      .delete()
-      .eq("id", assignment.id)
-
-    if (cleanupError) {
-      return {
-        error: `Unable to save PT schedule: ${slotError.message}. The incomplete assignment could not be removed: ${cleanupError.message}`,
-      }
-    }
-
-    return { error: `Unable to save PT schedule: ${slotError.message}` }
-  }
+  const { error } = await context.supabase.rpc("propose_pt", {
+    request_id: subscriptionId,
+    trainer: ptId,
+    first_day: startsOn,
+    slots,
+    message: note || null,
+  })
+  if (error) return { error: `Unable to assign PT: ${error.message}` }
 
   revalidatePath("/request")
   revalidatePath(`/request/${subscriptionId}`)
