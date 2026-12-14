@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/WorkspaceLink"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
@@ -81,19 +81,19 @@ export function ScheduleCalendarCard({
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="@container/calendar">
-        <p className="mb-2 text-sm text-muted-foreground @min-[40rem]/calendar:hidden">
-          Scroll horizontally to see the full week.
-        </p>
-        <div
-          aria-label="Monthly training calendar"
-          className="overflow-x-auto rounded-2xl border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          role="region"
-          tabIndex={0}
-        >
-          <div className="w-full min-w-[40rem]" role="table">
+      <CardContent className="@container/calendar px-1.5 sm:px-5">
+        <div className="overflow-hidden rounded-2xl border">
+          <div
+            aria-label="Monthly training calendar"
+            className="w-full"
+            role="table"
+          >
             <ScheduleCalendarHeader />
-            <div role="rowgroup">
+            <div
+              key={scheduleMonthParam(selectedMonth)}
+              className="calendar-days"
+              role="rowgroup"
+            >
               {calendarWeeks.map((week) => (
                 <div
                   key={week[0]?.key}
@@ -135,7 +135,7 @@ function ScheduleCalendarHeader() {
       {scheduleWeekdays.map((weekday) => (
         <div
           key={weekday}
-          className="px-3 py-3 text-sm font-medium"
+          className="py-2 text-center text-xs font-medium @min-[40rem]/calendar:p-3 @min-[40rem]/calendar:text-left @min-[40rem]/calendar:text-sm"
           role="columnheader"
         >
           {weekday}
@@ -162,12 +162,12 @@ function ScheduleCalendarDayCell({
 }: ScheduleCalendarDayCellProps) {
   return (
     <div
-      className={`min-h-36 p-2 ${
+      className={`min-h-20 min-w-0 p-0.5 @min-[40rem]/calendar:min-h-36 @min-[40rem]/calendar:p-2 ${
         dayIndex < scheduleWeekdays.length - 1 ? "border-r" : ""
       } ${day.inMonth ? "bg-background" : "bg-muted/20"}`}
       role="cell"
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-1 flex items-center justify-center py-1 @min-[40rem]/calendar:mb-2 @min-[40rem]/calendar:justify-between @min-[40rem]/calendar:py-0">
         <span
           className={`text-sm ${
             day.inMonth ? "font-medium" : "text-muted-foreground"
@@ -176,10 +176,15 @@ function ScheduleCalendarDayCell({
           {scheduleDayNumber.format(day.date)}
         </span>
         {sessions.length ? (
-          <Badge variant="secondary">{sessions.length}</Badge>
+          <Badge
+            className="hidden @min-[40rem]/calendar:inline-flex"
+            variant="secondary"
+          >
+            {sessions.length}
+          </Badge>
         ) : null}
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid grid-cols-1 gap-1.5">
         {sessions.map((session) => (
           <ScheduleSessionPopover
             feedback={feedbackBySession.get(session.id)}
@@ -206,20 +211,24 @@ function ScheduleSessionPopover({
 }: ScheduleSessionPopoverProps) {
   const participantName = session.users?.full_name ?? participantFallback
   const status = getScheduleSessionStatus(session)
+  const time = scheduleTime.format(new Date(session.starts_at))
 
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={`flex min-h-8 w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-left text-xs shadow-sm transition-colors ${scheduleSessionClass(
+          aria-label={`${time} · ${participantName}`}
+          className={`flex min-h-8 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-lg border py-1 text-left text-[10px] shadow-sm transition-colors @min-[19rem]/calendar:text-xs @min-[40rem]/calendar:justify-start @min-[40rem]/calendar:px-1 @min-[60rem]/calendar:flex-row @min-[60rem]/calendar:gap-1.5 @min-[60rem]/calendar:px-2 ${scheduleSessionClass(
             status
           )}`}
         >
-          <span className="rounded bg-background/70 px-1.5 py-0.5 font-medium tabular-nums">
-            {scheduleTime.format(new Date(session.starts_at))}
+          <span className="rounded font-medium tabular-nums @min-[40rem]/calendar:bg-background/70 @min-[40rem]/calendar:px-1.5 @min-[40rem]/calendar:py-0.5">
+            {time}
           </span>
-          <span className="min-w-0 truncate">{participantName}</span>
+          <span className="hidden max-w-full min-w-0 truncate @min-[40rem]/calendar:block">
+            {participantName}
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-4">

@@ -6,7 +6,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { getPtScheduleData } from "@/lib/features/pt/schedule/data"
 import {
   buildScheduleCalendarWeeks,
-  getScheduleMonthSessions,
   getScheduleSessionStatus,
   groupScheduleSessionsByDay,
   isUpcomingScheduleSession,
@@ -24,11 +23,11 @@ export async function PtSchedulePage({ month }: PtSchedulePageProps) {
   const previousMonth = new Date(year, monthIndex - 1, 1)
   const nextMonth = new Date(year, monthIndex + 1, 1)
   const calendarWeeks = buildScheduleCalendarWeeks(year, monthIndex)
-  const { error, feedbacks, sessions } = await getPtScheduleData()
+  const { error, feedbacks, monthSessions, hasSessions } =
+    await getPtScheduleData(selectedMonth, nextMonth)
   const feedbackBySession = new Map(
     feedbacks.map((feedback) => [feedback.session_id, feedback])
   )
-  const monthSessions = getScheduleMonthSessions(sessions, year, monthIndex)
   const sessionsByDay = groupScheduleSessionsByDay(monthSessions)
   const now = new Date()
   const upcomingCount = monthSessions.filter((session) =>
@@ -54,7 +53,7 @@ export async function PtSchedulePage({ month }: PtSchedulePageProps) {
         </Alert>
       ) : null}
 
-      {sessions.length ? (
+      {hasSessions ? (
         <>
           <ScheduleCalendarCard
             calendarWeeks={calendarWeeks}
