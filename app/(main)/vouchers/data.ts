@@ -274,6 +274,7 @@ export async function getVouchersPageData(): Promise<OwnerVouchersPageProps> {
 
     return {
       code: voucher.code,
+      discountType: voucher.discount_type,
       discountLabel: formatDiscount(voucher),
       usage,
       quantity,
@@ -471,6 +472,7 @@ export async function getVoucherDetailData(
     facilityLabel: facilityName,
     voucher: {
       code: voucher.code,
+      discountType: voucher.discount_type,
       discountLabel: formatDiscount(voucher),
       usage,
       quantity,

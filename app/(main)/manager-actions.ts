@@ -161,8 +161,6 @@ export async function reportEquipmentIssue(
   formData: FormData
 ): Promise<ActionState> {
   const equipmentId = text(formData, "equipmentId")
-  const roomId = text(formData, "roomId")
-  const facilityId = text(formData, "facilityId")
   const status = text(formData, "status")
   const issue = text(formData, "issue")
 
@@ -202,23 +200,7 @@ export async function reportEquipmentIssue(
     return { error: "This equipment is not available for your facility." }
   }
 
-  revalidatePath("/facility")
-
-  if (facilityId) {
-    revalidatePath(`/facility/${encodeURIComponent(facilityId)}`)
-  }
-
-  if (facilityId && roomId) {
-    revalidatePath(
-      `/facility/${encodeURIComponent(facilityId)}/rooms/${roomId}`
-    )
-    revalidatePath(
-      `/facility/${encodeURIComponent(facilityId)}/rooms/${roomId}/equipments`
-    )
-    revalidatePath(
-      `/facility/${encodeURIComponent(facilityId)}/rooms/${roomId}/equipments/${equipmentId}`
-    )
-  }
+  revalidatePath("/facility", "layout")
 
   return {}
 }

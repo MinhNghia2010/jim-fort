@@ -1,14 +1,13 @@
 import Link from "next/link"
-import {
-  ArrowUpRight,
-  CircleDollarSign,
-  ClipboardList,
-  UserPlus,
-  Users,
-} from "lucide-react"
-
+import { ArrowUpRight } from "lucide-react"
 import { PageShell } from "@/components/PageShell"
-import { SummaryCard } from "@/components/SummaryCard"
+import {
+  Bars,
+  Metric,
+  Ring,
+  SummaryGrid,
+  Trend,
+} from "@/components/screens/shared/OverviewSummary"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { currencyFormatter } from "@/lib/owner-overview"
@@ -27,10 +26,8 @@ import {
   getNewMembersByMonth,
   getRevenueByMonth,
   getStaffRoleCount,
-  getSubscriptionStartDate,
   getTopPackages,
-  isInRange,
-  sumPaymentsInRange,
+  formatPercent,
 } from "@/lib/features/manager/overview/utils"
 
 export async function ManagerOverviewPage() {
@@ -43,9 +40,9 @@ export async function ManagerOverviewPage() {
     equipments,
     staffs,
     pts,
-    facilities,
-    rooms,
-    feedbacks,
+    facilityCount,
+    roomCount,
+    unansweredFeedbacks,
   } = await getManagerOverviewData(monthBuckets[0].start, currentMonth.end)
   const paidPayments = payments.filter((payment) => payment.status === "paid")
   const activeSubscriptions = subscriptions.filter(
@@ -57,32 +54,24 @@ export async function ManagerOverviewPage() {
       subscription.status === "pending_pt_setup"
   )
   const activeMembers = countUniqueMembers(activeSubscriptions)
-  const newMembersThisMonth = countUniqueMembers(
-    subscriptions.filter((subscription) =>
-      isInRange(
-        getSubscriptionStartDate(subscription),
-        currentMonth.start,
-        currentMonth.end
-      )
-    )
+  const memberData = getNewMembersByMonth(subscriptions, monthBuckets)
+  const revenueData = getRevenueByMonth(paidPayments, monthBuckets)
+  const activeStarts = getNewMembersByMonth(activeSubscriptions, monthBuckets)
+  const newMembersThisMonth = memberData.at(-1)?.value ?? 0
+  const activeShare = formatPercent(
+    activeStarts.at(-1)?.value ?? 0,
+    newMembersThisMonth
   )
-  const monthlyRevenue = sumPaymentsInRange(
-    paidPayments,
-    currentMonth.start,
-    currentMonth.end
-  )
+  const monthlyRevenue = revenueData.at(-1)?.value ?? 0
+  const lastRevenue = revenueData.at(-2)?.value ?? 0
+  const paymentQueue = pendingRequests.filter(
+    (request) => request.status === "pending_payment"
+  ).length
   const equipmentIssueCount = equipments.filter(
     (equipment) =>
       equipment.status === "maintenance" || equipment.status === "broken"
   ).length
   const uniquePtCount = new Set(pts.map((pt) => pt.pt_id)).size
-  const unansweredFeedbacks = feedbacks.filter(
-    (feedback) =>
-      feedback.manager_response === null ||
-      feedback.status === "open" ||
-      feedback.status === "in_review"
-  )
-
   return (
     <PageShell
       title="Overview"
@@ -107,37 +96,57 @@ export async function ManagerOverviewPage() {
         </Alert>
       ) : null}
 
-      <div className="tile-stagger grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-        <SummaryCard
-          variant="emphasis"
+      <SummaryGrid label="Manager summary">
+        <Metric
           title="Pending requests"
-          icon={ClipboardList}
           value={pendingRequests.length.toLocaleString("en-US")}
-          description={
-            pendingRequests.length ? "Waiting for your review" : "All caught up"
-          }
-        />
-        <SummaryCard
+          info="Requests waiting for payment (left) or trainer setup (right)."
+          caption={pendingRequests.length ? "Awaiting review" : "All caught up"}
+          href="/request"
+          action="See requests"
+        >
+          <Bars
+            values={[paymentQueue, pendingRequests.length - paymentQueue]}
+          />
+        </Metric>
+        <Metric
           title="Active members"
-          icon={Users}
           value={activeMembers.toLocaleString("en-US")}
-          description="With a live plan"
-        />
-        <SummaryCard
-          variant="muted"
+          info="Members with a live plan. The line shows how many started a currently active plan each month."
+          caption="With a live plan"
+          href="/members"
+          action="See members"
+        >
+          <Trend values={activeStarts.map((m) => m.value)} />
+        </Metric>
+        <Metric
           title="New this month"
-          icon={UserPlus}
           value={newMembersThisMonth.toLocaleString("en-US")}
-          description="Started a plan"
-        />
-        <SummaryCard
-          variant="muted"
+          info={`${activeShare}% of members who started a plan this month have one of those plans active.`}
+          caption="Started a plan"
+          href="/subscriptions"
+          action="See subscriptions"
+        >
+          <Ring percent={activeShare} />
+        </Metric>
+        <Metric
           title="Revenue this month"
-          icon={CircleDollarSign}
           value={currencyFormatter.format(monthlyRevenue)}
-          description="Paid memberships"
-        />
-      </div>
+          info="Paid memberships by month, with the current month on the right."
+          growth={
+            lastRevenue
+              ? Math.round(
+                  ((monthlyRevenue - lastRevenue) * 1000) / lastRevenue
+                ) / 10
+              : undefined
+          }
+          caption={lastRevenue ? "vs last month" : "Paid memberships"}
+          href="/subscriptions"
+          action="See sales"
+        >
+          <Bars thin values={revenueData.map((m) => m.value)} />
+        </Metric>
+      </SummaryGrid>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <ManagerRequestQueueCard requests={pendingRequests} />
@@ -146,14 +155,14 @@ export async function ManagerOverviewPage() {
           equipmentCounts={getEquipmentCounts(equipments)}
           equipmentIssueCount={equipmentIssueCount}
           equipmentTotal={equipments.length}
-          facilityCount={facilities.length}
-          roomCount={rooms.length}
+          facilityCount={facilityCount}
+          roomCount={roomCount}
         />
       </div>
 
       <ManagerOverviewCharts
-        memberData={getNewMembersByMonth(subscriptions, monthBuckets)}
-        revenueData={getRevenueByMonth(paidPayments, monthBuckets)}
+        memberData={memberData}
+        revenueData={revenueData}
       />
 
       <ManagerOverviewInsightCards

@@ -119,8 +119,7 @@ header::before {
   opacity: 0;
   transition: opacity 0.4s ease-out;
 }
-header.scrolled::before,
-header.menu-open::before {
+header.scrolled::before {
   opacity: 1;
 }
 .nav-bar {
@@ -462,9 +461,6 @@ details p a {
     color: white;
     font-size: 21px;
   }
-  #menu[aria-expanded="true"] {
-    background: rgb(255 255 255 / 14%);
-  }
   #menu path {
     transform-origin: 12px 12px;
     transition:
@@ -484,21 +480,15 @@ details p a {
     position: fixed;
     inset: var(--nav-height) 0 0;
     z-index: 49;
-    background: rgb(4 9 18 / 44%);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    opacity: 0;
     pointer-events: none;
-    transition: opacity 300ms ease-in-out;
   }
   header.menu-open + .menu-shade {
-    opacity: 1;
     pointer-events: auto;
   }
   nav {
     display: grid;
     position: absolute;
-    top: calc(100% + 4px);
+    top: calc(100% - 6px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -511,10 +501,11 @@ details p a {
     overflow-y: auto;
     gap: 0;
     padding: 8px;
-    background: rgb(14 14 18 / 90%);
+    background: rgb(8 15 28 / 82%);
     -webkit-backdrop-filter: blur(24px);
     backdrop-filter: blur(24px);
-    font-size: 16px;
+    font-size: 17px;
+    line-height: 1.4;
     width: 90%;
     border-radius: 20px;
     box-shadow:
@@ -529,6 +520,9 @@ details p a {
     transition-delay: 0s;
   }
   nav a {
+    display: flex;
+    align-items: center;
+    min-height: 50px;
     padding: 12px 14px;
     border-radius: 14px;
   }

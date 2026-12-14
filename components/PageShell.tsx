@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
-import { AnimatedTitle } from "@/components/AnimatedTitle"
-import { HistoryBackButton } from "@/components/HistoryBackButton"
+import { PageHeading, PendingHeader } from "@/components/WorkspaceTitle"
+import { PageBreadcrumbs, type ParentPage } from "@/components/PageBreadcrumbs"
 import { SectionTabs } from "@/components/SectionTabs"
 import { cn } from "@/lib/utils"
 
@@ -12,8 +12,8 @@ interface PageShellProps {
   description?: string
   eyebrow?: string
   back?: ReactNode
-  backHref?: string
-  backLabel?: string
+  parents?: ParentPage[]
+  breadcrumbTitle?: string
   actions?: ReactNode
   children: ReactNode
 }
@@ -36,11 +36,43 @@ export function PageFrame({
   loadingLabel,
   children,
 }: PageFrameProps) {
+  const header = (
+    <header
+      className={cn(
+        "grid min-w-0 grid-cols-1 gap-x-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end",
+        back ? "gap-y-3" : "gap-y-4"
+      )}
+    >
+      <div className="flex max-w-full min-w-0 flex-col gap-1.5 justify-self-start">
+        {eyebrow}
+        <PageHeading breadcrumbs={loadingLabel ? undefined : back}>
+          {title}
+        </PageHeading>
+      </div>
+      {back && (
+        <div className="min-w-0 sm:col-span-2 sm:row-start-2">{back}</div>
+      )}
+      <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 empty:hidden sm:col-start-2 sm:row-start-1 sm:justify-end">
+        <SectionTabs />
+        {actions && (
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-2",
+              !loadingLabel && "workspace-actions"
+            )}
+          >
+            {actions}
+          </div>
+        )}
+      </div>
+    </header>
+  )
+
   return (
     <div
       className={cn(
         "flex w-full min-w-0 flex-col gap-4 pt-4 pb-6 md:gap-5 md:pt-6",
-        !loadingLabel && "workspace-page"
+        loadingLabel ? "workspace-loading" : "workspace-page"
       )}
     >
       {loadingLabel && (
@@ -48,35 +80,7 @@ export function PageFrame({
           {loadingLabel}
         </span>
       )}
-      <header className="flex flex-col gap-3">
-        {back}
-        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div
-            className={cn(
-              "flex min-w-0 flex-col gap-1.5",
-              loadingLabel && "delayed-reveal"
-            )}
-          >
-            {eyebrow}
-            <h1 className="font-heading text-[2rem] leading-[1.05] font-semibold tracking-[-0.025em] wrap-anywhere sm:text-[2.35rem]">
-              {title}
-            </h1>
-          </div>
-          <div className="flex max-w-full min-w-0 shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end">
-            <SectionTabs />
-            {actions && (
-              <div
-                className={cn(
-                  "flex flex-wrap items-center gap-2",
-                  loadingLabel ? "delayed-reveal" : "animate-rise-sm"
-                )}
-              >
-                {actions}
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      {loadingLabel ? <PendingHeader>{header}</PendingHeader> : header}
       <div
         data-route-pending={loadingLabel ? "" : undefined}
         aria-busy={loadingLabel ? true : undefined}
@@ -95,14 +99,14 @@ export function PageShell({
   title,
   eyebrow,
   back,
-  backHref,
-  backLabel,
+  parents,
+  breadcrumbTitle,
   actions,
   children,
 }: PageShellProps) {
   return (
     <PageFrame
-      title={<AnimatedTitle key={title} text={title} />}
+      title={title}
       eyebrow={
         eyebrow && !workspaceLabels.has(eyebrow.toLowerCase()) ? (
           <p className="animate-rise-sm text-[13px] font-semibold wrap-anywhere text-muted-foreground">
@@ -112,15 +116,12 @@ export function PageShell({
       }
       back={
         back ??
-        (backHref ? (
-          <HistoryBackButton
-            fallbackHref={backHref}
-            label={backLabel}
-            variant="secondary"
-            size="sm"
-            className="w-fit"
+        (parents && (
+          <PageBreadcrumbs
+            parents={parents}
+            current={breadcrumbTitle ?? title}
           />
-        ) : null)
+        ))
       }
       actions={actions}
     >

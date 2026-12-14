@@ -1,8 +1,17 @@
 "use client"
+import { TableToolbar } from "@/components/table/TableToolbar"
 
 import { useState } from "react"
+import {
+  Bars,
+  Metric,
+  Ring,
+  shareOf,
+  SummaryGrid,
+} from "@/components/screens/shared/OverviewSummary"
+import { monthlyCounts } from "@/components/screens/shared/summary-data"
 import Link from "next/link"
-import { CirclePlus, Search, UserCog } from "lucide-react"
+import { CirclePlus, UserCog } from "lucide-react"
 
 import { deleteStaff } from "@/app/(main)/staffs/actions"
 import { StatusBadge } from "@/components/StatusBadge"
@@ -16,17 +25,10 @@ import {
 } from "@/components/TableMonthFilter"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
-  TablePagination,
+  TablePageFooter,
   TABLE_ROWS_PER_PAGE,
 } from "@/components/TablePagination"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { PeopleDirectory } from "@/components/table/PeopleDirectory"
 import {
   Empty,
   EmptyDescription,
@@ -34,11 +36,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
+
 import {
   Table,
   TableBody,
@@ -74,8 +72,6 @@ interface StaffTableProps {
   staffs: StaffTableRow[]
   canAddStaff?: boolean
   canDeleteStaff?: boolean
-  monthFilter?: string
-  onMonthFilterChange?: (value: string) => void
 }
 
 const statusFilters = [
@@ -201,13 +197,10 @@ export function StaffTable({
   staffs,
   canAddStaff = false,
   canDeleteStaff = false,
-  monthFilter: controlledMonthFilter,
-  onMonthFilterChange,
 }: StaffTableProps) {
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<StaffStatusFilter>("all")
-  const [internalMonthFilter, setInternalMonthFilter] =
-    useState(ALL_MONTHS_VALUE)
+  const [monthFilter, setMonthFilter] = useState(ALL_MONTHS_VALUE)
   const [sort, setSort] = useState<StaffSort>("staff_asc")
   const [currentPage, setCurrentPage] = useState(1)
   const {
@@ -216,22 +209,31 @@ export function StaffTable({
     optimisticDeletedIds: optimisticDeletedStaffIds,
   } = useOptimisticDeletion()
 
-  const monthFilter = controlledMonthFilter ?? internalMonthFilter
+  const cohort = staffs.filter((staff) =>
+    matchesTableMonthFilter(staff.hiredAt, monthFilter)
+  )
+  const active = cohort.filter((staff) => staff.status === "active").length
+  const leave = cohort.filter((staff) => staff.status === "on_leave").length
+  const roles = new Map<string, number>()
+  for (const staff of cohort)
+    if (staff.role) roles.set(staff.role, (roles.get(staff.role) ?? 0) + 1)
+  const hires = monthlyCounts(staffs, (staff) => staff.hiredAt, monthFilter)
+  function showStaff(status: StaffStatusFilter) {
+    setSearch("")
+    handleStatusFilterChange(status)
+  }
   const normalizedSearch = search.trim().toLowerCase()
   const monthFilterOptions = getTableMonthFilterOptions(
     staffs,
     (staff) => staff.hiredAt
   )
-  const searchedStaffs = staffs.filter((staff) => {
+  const searchedStaffs = cohort.filter((staff) => {
     const searchableText = [staff.name, staff.phone, staff.role, staff.note]
       .filter(Boolean)
       .join(" ")
       .toLowerCase()
 
-    return (
-      (!normalizedSearch || searchableText.includes(normalizedSearch)) &&
-      matchesTableMonthFilter(staff.hiredAt, monthFilter)
-    )
+    return !normalizedSearch || searchableText.includes(normalizedSearch)
   })
   const statusTabs = countByStatus(
     searchedStaffs,
@@ -254,11 +256,6 @@ export function StaffTable({
     startIndex,
     startIndex + TABLE_ROWS_PER_PAGE
   )
-  const visibleStart = paginatedStaffs.length ? startIndex + 1 : 0
-  const visibleEnd = Math.min(
-    startIndex + TABLE_ROWS_PER_PAGE,
-    sortedStaffs.length
-  )
 
   function handleSearchChange(value: string) {
     setSearch(value)
@@ -276,245 +273,287 @@ export function StaffTable({
   }
 
   function handleMonthFilterChange(value: string) {
-    if (onMonthFilterChange) {
-      onMonthFilterChange(value)
-    } else {
-      setInternalMonthFilter(value)
-    }
-
+    setMonthFilter(value)
     setCurrentPage(1)
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="gap-0 overflow-hidden py-0">
-        <CardHeader className="border-b py-4">
-          <CardTitle>Staff directory</CardTitle>
-          <CardDescription>
-            Showing {paginatedStaffs.length} of {sortedStaffs.length} staffs
-          </CardDescription>
-          {canAddStaff ? (
-            <CardAction>
-              <TableActionButton asChild tone="create">
-                <Link href="/staffs/add">
-                  <CirclePlus data-icon="inline-start" />
-                  Add Staff
-                </Link>
-              </TableActionButton>
-            </CardAction>
-          ) : null}
-        </CardHeader>
-        <CardContent className="px-0">
-          <div className="border-b px-4 py-2.5">
-            <StatusTabs
-              label="Filter staff by status"
-              value={statusFilter}
-              options={statusTabs}
-              onValueChange={handleStatusFilterChange}
-            />
-          </div>
-          <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-            <InputGroup className="w-full lg:w-96">
-              <InputGroupAddon>
-                <Search aria-hidden="true" />
-              </InputGroupAddon>
-              <InputGroupInput
-                value={search}
-                onChange={(event) => handleSearchChange(event.target.value)}
-                placeholder="Search by staff, role, phone, note..."
-                aria-label="Search staffs"
+    <>
+      <PeopleDirectory
+        filters={
+          <StatusTabs
+            label="Filter staff by status"
+            value={statusFilter}
+            options={statusTabs}
+            onValueChange={handleStatusFilterChange}
+          />
+        }
+        actions={
+          canAddStaff && (
+            <TableActionButton asChild tone="create">
+              <Link href="/staffs/add">
+                <CirclePlus data-icon="inline-start" />
+                Add staff
+              </Link>
+            </TableActionButton>
+          )
+        }
+        summary={
+          <SummaryGrid label="Staff summary">
+            <Metric
+              title="Total staff"
+              value={cohort.length}
+              caption={
+                monthFilter === ALL_MONTHS_VALUE ? "All records" : hires.label
+              }
+              info="Staff in the selected hiring period. Bars show hires in the last three months, excluding unknown hire dates."
+              href="#directory-results"
+              action="See all staff"
+              onAction={() => {
+                showStaff("all")
+                setMonthFilter(ALL_MONTHS_VALUE)
+              }}
+            >
+              <Bars values={hires.values.slice(-3)} />
+            </Metric>
+            <Metric
+              title="Active staff"
+              value={active}
+              caption={`Of ${cohort.length} staff`}
+              info="Share of staff in this hiring period who are active."
+              href="#directory-results"
+              action="See active"
+              onAction={() => showStaff("active")}
+            >
+              <Ring percent={shareOf(active, cohort.length)} />
+            </Metric>
+            <Metric
+              title="On leave"
+              value={leave}
+              caption="Temporarily away"
+              info="Share of staff in this hiring period currently on leave."
+              href="#directory-results"
+              action="View leave list"
+              onAction={() => showStaff("on_leave")}
+            >
+              <Ring percent={shareOf(leave, cohort.length)} />
+            </Metric>
+            <Metric
+              title="Staff roles"
+              value={roles.size}
+              caption="Distinct roles"
+              info="Number of assigned roles. Bars compare staff counts for the ten most common roles."
+              href="#directory-results"
+              action="Sort by role"
+              onAction={() => {
+                showStaff("all")
+                setSort("role_asc")
+              }}
+            >
+              <Bars
+                thin
+                values={[...roles.values()].sort((a, b) => a - b).slice(-10)}
               />
-            </InputGroup>
-            <TableMonthFilter
-              value={monthFilter}
-              options={monthFilterOptions}
-              onValueChange={handleMonthFilterChange}
-              label="Filter staffs by hired month"
-            />
-          </div>
-
-          <Table
-            scrollLabel="Staff directory"
-            aria-label="Staff directory"
-            className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
-          >
-            <TableHeader className="bg-muted/40">
-              <TableRow>
-                <SortableTableHead
-                  className="h-12 pl-6"
-                  label="Staff"
-                  value={sort}
-                  options={staffSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <SortableTableHead
-                  className="h-12"
-                  label="Role"
-                  value={sort}
-                  options={roleSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <SortableTableHead
-                  className="h-12"
-                  label="Phone"
-                  value={sort}
-                  options={phoneSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <SortableTableHead
-                  className="h-12"
-                  label="Hired"
-                  value={sort}
-                  options={hiredSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <TableHead className="h-12">Status</TableHead>
-                <SortableTableHead
-                  className="h-12"
-                  label="Notes"
-                  value={sort}
-                  options={notesSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <TableHead className="h-12 w-[10%] text-center">
-                  Action
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedStaffs.length ? (
-                paginatedStaffs.map((staff) => (
-                  <TableRow
-                    key={staff.id}
-                    aria-hidden={optimisticDeletedStaffIds.includes(staff.id)}
-                    className={cn(
-                      "h-[4.5rem] cursor-pointer",
-                      optimisticDeletedStaffIds.includes(staff.id) && "hidden"
-                    )}
-                    data-state={
-                      quickView.isOpen && viewed?.id === staff.id
-                        ? "selected"
-                        : undefined
-                    }
-                    onClick={rowClickHandler(() => quickView.open(staff.id))}
-                  >
-                    <TableCell className="pl-6">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="size-10">
-                          {staff.avatarUrl ? (
-                            <AvatarImage
-                              src={staff.avatarUrl}
-                              alt={staff.name}
-                            />
-                          ) : null}
-                          <AvatarFallback>
-                            {getInitials(staff.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => quickView.open(staff.id)}
-                            className="rounded-sm text-left leading-5 font-semibold break-words outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
-                          >
-                            {staff.name}
-                          </button>
-                          <p className="text-xs break-words text-muted-foreground">
-                            {staff.role ?? "Staff member"}
-                          </p>
-                        </div>
+            </Metric>
+          </SummaryGrid>
+        }
+      >
+        <TableToolbar
+          title="Staff directory"
+          noun="staff"
+          count={sortedStaffs.length}
+          search={search}
+          onSearchChange={handleSearchChange}
+          sort={sort}
+          onSortChange={handleSortChange}
+          groups={[
+            ["Staff", staffSortOptions],
+            ["Role", roleSortOptions],
+            ["Phone", phoneSortOptions],
+            ["Hired", hiredSortOptions],
+            ["Notes", notesSortOptions],
+          ]}
+        >
+          <TableMonthFilter
+            value={monthFilter}
+            options={monthFilterOptions}
+            onValueChange={handleMonthFilterChange}
+            label="Filter staffs by hired month"
+          />
+        </TableToolbar>
+        <Table
+          key={activePage}
+          data-records="staff"
+          scrollLabel="Staff directory"
+          aria-label="Staff directory"
+          className="table-fixed [&_td]:whitespace-normal [&_th]:whitespace-normal"
+        >
+          <TableHeader className="bg-muted/40">
+            <TableRow>
+              <SortableTableHead
+                label="Staff"
+                value={sort}
+                options={staffSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <SortableTableHead
+                className="w-[max(130px,14cqw)]"
+                label="Role"
+                value={sort}
+                options={roleSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <SortableTableHead
+                className="w-[max(136px,15cqw)]"
+                label="Phone"
+                value={sort}
+                options={phoneSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <SortableTableHead
+                className="w-[max(124px,13cqw)]"
+                label="Hired"
+                value={sort}
+                options={hiredSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <TableHead className="w-[max(120px,12cqw)]">Status</TableHead>
+              <SortableTableHead
+                label="Notes"
+                value={sort}
+                options={notesSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <TableHead className="w-16 text-center">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sortedStaffs.length ? (
+              paginatedStaffs.map((staff) => (
+                <TableRow
+                  key={staff.id}
+                  aria-hidden={optimisticDeletedStaffIds.includes(staff.id)}
+                  className={cn(
+                    "cursor-pointer",
+                    optimisticDeletedStaffIds.includes(staff.id) && "hidden"
+                  )}
+                  data-state={
+                    quickView.isOpen && viewed?.id === staff.id
+                      ? "selected"
+                      : undefined
+                  }
+                  onClick={rowClickHandler(() => quickView.open(staff.id))}
+                >
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="size-8">
+                        {staff.avatarUrl ? (
+                          <AvatarImage src={staff.avatarUrl} alt={staff.name} />
+                        ) : null}
+                        <AvatarFallback>
+                          {getInitials(staff.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => quickView.open(staff.id)}
+                          className="rounded-sm text-left leading-5 font-semibold break-words outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+                        >
+                          {staff.name}
+                        </button>
+                        <p className="staff-role text-xs break-words text-muted-foreground">
+                          {staff.role ?? "Staff member"}
+                        </p>
                       </div>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {staff.role ? (
-                        <span className="font-medium">{staff.role}</span>
-                      ) : (
-                        <span className="text-muted-foreground">No role</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {staff.phone ?? "No phone number"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {staff.hiredAt
-                        ? dateFormatter.format(new Date(staff.hiredAt))
-                        : "Not recorded"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <StatusBadge status={staff.status} showDot>
-                        {statusLabels[staff.status]}
-                      </StatusBadge>
-                    </TableCell>
-                    <TableCell className="overflow-hidden">
-                      <p className="truncate text-muted-foreground">
-                        {staff.note ?? "No notes"}
-                      </p>
-                    </TableCell>
-                    <TableCell className="w-[10%] text-center">
-                      <TableRowActions
-                        label={`Open actions for ${staff.name}`}
-                        actions={[
-                          {
-                            href: `/staffs/${staff.id}`,
-                            label: "View staff",
-                          },
-                          {
-                            href: `/staffs/${staff.id}/edit`,
-                            label: "Edit staff",
-                          },
-                        ]}
-                        deleteAction={
-                          canDeleteStaff
-                            ? {
-                                action: deleteStaff,
-                                description: `Delete ${staff.name}? Directory records are removed permanently. Login accounts are deleted only when they have no protected operational history.`,
-                                inputName: "staffId",
-                                inputValue: staff.id,
-                                onDeleteSuccess: () =>
-                                  commitStaffDeletion(staff.id),
-                                onOptimisticDelete: () =>
-                                  markStaffDeleted(staff.id),
-                                successMessage: "Staff deleted",
-                                title: "Delete staff record?",
-                              }
-                            : undefined
-                        }
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-64">
-                    <Empty>
-                      <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <UserCog />
-                        </EmptyMedia>
-                        <EmptyTitle>No staffs found</EmptyTitle>
-                        <EmptyDescription>
-                          Try a different search term or status filter.
-                        </EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {staff.role ? (
+                      <span className="font-medium">{staff.role}</span>
+                    ) : (
+                      <span className="text-muted-foreground">No role</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {staff.phone ?? "No phone number"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {staff.hiredAt
+                      ? dateFormatter.format(new Date(staff.hiredAt))
+                      : "Not recorded"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <StatusBadge status={staff.status} showDot>
+                      {statusLabels[staff.status]}
+                    </StatusBadge>
+                  </TableCell>
+                  <TableCell className="overflow-hidden">
+                    <p className="truncate text-muted-foreground">
+                      {staff.note ?? "No notes"}
+                    </p>
+                  </TableCell>
+                  <TableCell className="w-16 text-center">
+                    <TableRowActions
+                      label={`Open actions for ${staff.name}`}
+                      actions={[
+                        {
+                          href: `/staffs/${staff.id}`,
+                          label: "View staff",
+                        },
+                        {
+                          href: `/staffs/${staff.id}/edit`,
+                          label: "Edit staff",
+                        },
+                      ]}
+                      deleteAction={
+                        canDeleteStaff
+                          ? {
+                              action: deleteStaff,
+                              description: `Delete ${staff.name}? Directory records are removed permanently. Login accounts are deleted only when they have no protected operational history.`,
+                              inputName: "staffId",
+                              inputValue: staff.id,
+                              onDeleteSuccess: () =>
+                                commitStaffDeletion(staff.id),
+                              onOptimisticDelete: () =>
+                                markStaffDeleted(staff.id),
+                              successMessage: "Staff deleted",
+                              title: "Delete staff record?",
+                            }
+                          : undefined
+                      }
+                    />
                   </TableCell>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-          <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <span>
-              Showing {visibleStart}-{visibleEnd} of {sortedStaffs.length}{" "}
-              staffs
-            </span>
-            <TablePagination
-              activePage={activePage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-            />
-          </div>
-        </CardContent>
-      </Card>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={7} className="h-64">
+                  <Empty>
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <UserCog />
+                      </EmptyMedia>
+                      <EmptyTitle>No staffs found</EmptyTitle>
+                      <EmptyDescription>
+                        Try a different search term or status filter.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+        <TablePageFooter
+          count={sortedStaffs.length}
+          activePage={activePage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+        />
+      </PeopleDirectory>
 
       <RowQuickView
         open={quickView.isOpen}
@@ -563,6 +602,6 @@ export function StaffTable({
             : undefined
         }
       />
-    </div>
+    </>
   )
 }

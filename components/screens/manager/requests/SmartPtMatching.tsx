@@ -269,7 +269,7 @@ export function SmartPtMatching({
           </CardContent>
         </Card>
       )}
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.55fr)]">
+      <div className="editor-columns grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.55fr)]">
         {children}
       </div>
     </Applied.Provider>

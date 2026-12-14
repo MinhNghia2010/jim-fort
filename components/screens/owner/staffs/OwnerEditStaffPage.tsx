@@ -5,7 +5,7 @@ import { updateStaff } from "@/app/(main)/staffs/actions"
 import { getStaffDetailData } from "@/app/(main)/staffs/data"
 import { DatePickerField } from "@/components/DatePickerField"
 import { FormSelect } from "@/components/FormSelect"
-import { PageShell } from "@/components/PageShell"
+import { EditorCancel, EditorPage } from "@/components/EditorPanel"
 import { ManagerActionForm } from "@/components/screens/manager/ManagerActionForm"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -52,8 +52,11 @@ export async function OwnerEditStaffPage({
   }
 
   return (
-    <PageShell
-      backHref={`/staffs/${staffId}`}
+    <EditorPage
+      parents={[
+        { label: "Staff", href: "/staffs" },
+        { label: staff?.name ?? "Staff profile", href: `/staffs/${staffId}` },
+      ]}
       eyebrow="Staff directory"
       title="Edit Staff"
       description="Review the selected staff profile in an edit-ready layout."
@@ -283,11 +286,13 @@ export async function OwnerEditStaffPage({
             <CardFooter className="flex-wrap justify-between gap-3 border-t">
               {canEditLoginUsers ? null : (
                 <>
-                  <Button asChild variant="outline">
-                    <Link href={staff ? `/staffs/${staff.id}` : "/staffs"}>
-                      Cancel
-                    </Link>
-                  </Button>
+                  <EditorCancel>
+                    <Button asChild variant="outline">
+                      <Link href={staff ? `/staffs/${staff.id}` : "/staffs"}>
+                        Cancel
+                      </Link>
+                    </Button>
+                  </EditorCancel>
                   <Button disabled>
                     <Save data-icon="inline-start" />
                     Save staff
@@ -316,6 +321,6 @@ export async function OwnerEditStaffPage({
           </AlertDescription>
         </Alert>
       </div>
-    </PageShell>
+    </EditorPage>
   )
 }

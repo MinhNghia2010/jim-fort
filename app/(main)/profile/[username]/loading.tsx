@@ -46,6 +46,7 @@ export default function Loading() {
               ))}
             </div>
           </div>
+          <Skeleton className="h-8 w-28 rounded-full" />
         </div>
         <div className="settings-card">
           <Heading />

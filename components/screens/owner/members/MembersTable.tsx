@@ -1,9 +1,22 @@
 "use client"
+import { TableToolbar } from "@/components/table/TableToolbar"
 
 import { useState } from "react"
 import Link from "next/link"
-import { CirclePlus, Search, Users } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Eye, Pencil, Plus, Users } from "lucide-react"
 
+import {
+  Bars,
+  Metric,
+  Ring,
+  shareOf,
+  SummaryGrid,
+  Trend,
+} from "@/components/screens/shared/OverviewSummary"
+import { monthlyCounts } from "@/components/screens/shared/summary-data"
+import { Button } from "@/components/ui/button"
 import { cancelMemberPlan } from "@/app/(main)/members/actions"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { StatusBadge } from "@/components/StatusBadge"
@@ -11,22 +24,16 @@ import { TableActionButton } from "@/components/TableActionButton"
 import { TableRowActions } from "@/components/TableRowActions"
 import {
   ALL_MONTHS_VALUE,
+  getTableMonthFilterLabel,
   getTableMonthFilterOptions,
   matchesTableMonthFilter,
   TableMonthFilter,
 } from "@/components/TableMonthFilter"
 import {
-  TablePagination,
+  TablePageFooter,
   TABLE_ROWS_PER_PAGE,
 } from "@/components/TablePagination"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { PeopleDirectory } from "@/components/table/PeopleDirectory"
 import {
   Empty,
   EmptyDescription,
@@ -34,11 +41,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
+
 import {
   Table,
   TableBody,
@@ -76,13 +79,11 @@ export interface MemberTableRow {
   revenue: number
 }
 
-interface MembersTableProps {
+export interface MembersTableProps {
   members: MemberTableRow[]
   canAddMember?: boolean
   canEditMember?: boolean
   canDeleteMember?: boolean
-  monthFilter?: string
-  onMonthFilterChange?: (value: string) => void
 }
 
 const statusFilters = [
@@ -244,41 +245,56 @@ export function MembersTable({
   canAddMember = false,
   canEditMember = false,
   canDeleteMember = false,
-  monthFilter: controlledMonthFilter,
-  onMonthFilterChange,
 }: MembersTableProps) {
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<MemberStatusFilter>("all")
-  const [internalMonthFilter, setInternalMonthFilter] =
-    useState(ALL_MONTHS_VALUE)
-  const [sort, setSort] = useState<MemberSort>("joined_desc")
+  const [monthFilter, setMonthFilter] = useState(ALL_MONTHS_VALUE)
+  const [sort, setSort] = useState<MemberSort>("revenue_desc")
   const [currentPage, setCurrentPage] = useState(1)
 
-  const monthFilter = controlledMonthFilter ?? internalMonthFilter
   const normalizedSearch = search.trim().toLowerCase()
   const monthFilterOptions = getTableMonthFilterOptions(
     members,
     (member) => member.joinedAt
   )
-  const searchedMembers = members.filter((member) => {
-    const searchableText = [member.name, member.phone, member.plan]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase()
-
-    return (
-      (!normalizedSearch || searchableText.includes(normalizedSearch)) &&
-      matchesTableMonthFilter(member.joinedAt, monthFilter)
-    )
-  })
-  const statusTabs = countByStatus(
-    searchedMembers,
-    statusFilters,
-    (member, value) => matchesStatus(member.status, value)
+  const cohort = members.filter((member) =>
+    matchesTableMonthFilter(member.joinedAt, monthFilter)
   )
-  const filteredMembers = searchedMembers.filter((member) =>
+  const statusTabs = countByStatus(cohort, statusFilters, (member, value) =>
+    matchesStatus(member.status, value)
+  )
+  const segment = cohort.filter((member) =>
     matchesStatus(member.status, statusFilter)
   )
+  const segmentName = statusTabs.find(
+    (tab) => tab.value === statusFilter
+  )?.label
+  const filteredMembers = normalizedSearch
+    ? segment.filter((member) =>
+        [member.name, member.phone, member.plan]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedSearch)
+      )
+    : segment
+  const scope = getTableMonthFilterLabel(monthFilter)
+  const active = segment.filter((member) => member.status === "active").length
+  const churned = segment.filter(
+    (member) => member.status === "cancelled" || member.status === "expired"
+  ).length
+  const joins = monthlyCounts(
+    members.filter((member) => matchesStatus(member.status, statusFilter)),
+    (member) => member.joinedAt,
+    monthFilter
+  )
+  const expired = segment.filter((member) => member.status === "expired").length
+  const showCancelled = !expired && churned > 0
+  function showMembers(status: MemberStatusFilter, month = monthFilter) {
+    setSearch("")
+    setMonthFilter(month)
+    handleStatusFilterChange(status)
+  }
+  const router = useRouter()
   const quickView = useQuickView(members, (member) => member.id)
   const viewed = quickView.selected
   const sortedMembers = sortMembers(filteredMembers, sort)
@@ -291,11 +307,6 @@ export function MembersTable({
   const paginatedMembers = sortedMembers.slice(
     startIndex,
     startIndex + TABLE_ROWS_PER_PAGE
-  )
-  const visibleStart = paginatedMembers.length ? startIndex + 1 : 0
-  const visibleEnd = Math.min(
-    startIndex + TABLE_ROWS_PER_PAGE,
-    sortedMembers.length
   )
 
   function handleSearchChange(value: string) {
@@ -314,239 +325,328 @@ export function MembersTable({
   }
 
   function handleMonthFilterChange(value: string) {
-    if (onMonthFilterChange) {
-      onMonthFilterChange(value)
-    } else {
-      setInternalMonthFilter(value)
-    }
-
+    setMonthFilter(value)
     setCurrentPage(1)
   }
-
+  function clearFilters() {
+    setSearch("")
+    setStatusFilter("all")
+    handleMonthFilterChange(ALL_MONTHS_VALUE)
+  }
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="gap-0 overflow-hidden py-0">
-        <CardHeader className="border-b py-4">
-          <CardTitle>Member directory</CardTitle>
-          <CardDescription>
-            Showing {paginatedMembers.length} of {sortedMembers.length} members
-          </CardDescription>
-          <CardAction className="flex items-center gap-2">
+    <>
+      <PeopleDirectory
+        filters={
+          <StatusTabs
+            label="Filter members by status"
+            value={statusFilter}
+            options={statusTabs}
+            onValueChange={handleStatusFilterChange}
+          />
+        }
+        actions={
+          <>
             <ExportCsvButton
               name="members"
               noun="members"
               rows={sortedMembers}
               columns={csvColumns}
             />
-            {canAddMember ? (
+            {canAddMember && (
               <TableActionButton asChild tone="create">
-                <Link href="/members/create">
-                  <CirclePlus data-icon="inline-start" />
-                  Add Member
+                <Link href="/members/create" scroll={false}>
+                  <Plus />
+                  Add member
                 </Link>
               </TableActionButton>
-            ) : null}
-          </CardAction>
-        </CardHeader>
-        <CardContent className="px-0">
-          <div className="border-b px-4 py-2.5">
-            <StatusTabs
-              label="Filter members by status"
-              value={statusFilter}
-              options={statusTabs}
-              onValueChange={handleStatusFilterChange}
-            />
-          </div>
-          <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-            <InputGroup className="w-full lg:w-96">
-              <InputGroupAddon>
-                <Search aria-hidden="true" />
-              </InputGroupAddon>
-              <InputGroupInput
-                value={search}
-                onChange={(event) => handleSearchChange(event.target.value)}
-                placeholder="Search members..."
-                aria-label="Search members"
+            )}
+          </>
+        }
+        summary={
+          <SummaryGrid label="Member summary">
+            <Metric
+              title="Members"
+              value={segment.length}
+              caption={statusFilter === "all" ? scope : (segmentName ?? scope)}
+              info="Members matching the month and status filters. Bars show ended, pending and active plans."
+              href="#directory-results"
+              action="See all members"
+              onAction={clearFilters}
+            >
+              <Bars
+                values={[churned, segment.length - active - churned, active]}
               />
-            </InputGroup>
-            <TableMonthFilter
-              value={monthFilter}
-              options={monthFilterOptions}
-              onValueChange={handleMonthFilterChange}
-              label="Filter members by joined month"
-            />
-          </div>
+            </Metric>
+            <Metric
+              title="Active members"
+              value={active}
+              caption="Current plans"
+              info="Share of the selected members with an active plan."
+              href="#directory-results"
+              action="See active"
+              onAction={() => showMembers("active")}
+            >
+              <Ring percent={shareOf(active, segment.length)} />
+            </Metric>
+            <Metric
+              title={
+                monthFilter === ALL_MONTHS_VALUE ? "New this month" : "Joined"
+              }
+              value={joins.current}
+              info={`Members who joined in ${joins.label}. The line shows the last five months for this status.`}
+              growth={joins.growth}
+              caption={
+                joins.growth === undefined ? joins.label : "vs last month"
+              }
+              href="#directory-results"
+              action={joins.current ? "See new members" : "See latest joins"}
+              onAction={() => {
+                showMembers(
+                  statusFilter,
+                  joins.current ? joins.month : ALL_MONTHS_VALUE
+                )
+                setSort("joined_desc")
+              }}
+            >
+              <Trend key={joins.values.join(",")} values={joins.values} />
+            </Metric>
+            <Metric
+              title="Churned"
+              value={churned}
+              caption="Expired or cancelled"
+              info="Members whose plans ended. Bars compare expired and cancelled plans."
+              href="#directory-results"
+              action={showCancelled ? "See cancelled" : "See expired"}
+              onAction={() =>
+                showMembers(showCancelled ? "cancelled" : "expired")
+              }
+            >
+              <Bars values={[expired, churned - expired]} />
+            </Metric>
+          </SummaryGrid>
+        }
+      >
+        <TableToolbar
+          title={`${segmentName} members`}
+          noun="members"
+          count={sortedMembers.length}
+          search={search}
+          onSearchChange={handleSearchChange}
+          sort={sort}
+          onSortChange={handleSortChange}
+          groups={[
+            ["Member", memberSortOptions],
+            ["Plan", planSortOptions],
+            ["Joined", joinedSortOptions],
+            ["Sessions", sessionsSortOptions],
+            ["Revenue", revenueSortOptions],
+          ]}
+          placeholder="Name, phone or plan"
+        >
+          <TableMonthFilter
+            value={monthFilter}
+            options={monthFilterOptions}
+            onValueChange={handleMonthFilterChange}
+            label="Filter members by joined month"
+            className="h-9 w-full sm:w-full"
+          />
+        </TableToolbar>
 
-          <Table
-            scrollLabel="Member directory"
-            aria-label="Member directory"
-            className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+        <Table
+          key={activePage}
+          scrollLabel="Member directory"
+          aria-label="Member directory"
+          className="member-records"
+        >
+          <TableHeader className="bg-muted/40">
+            <TableRow>
+              <SortableTableHead
+                className="w-[26%]"
+                label="Member"
+                value={sort}
+                options={memberSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <SortableTableHead
+                label="Plan"
+                value={sort}
+                options={planSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <SortableTableHead
+                label="Joined"
+                value={sort}
+                options={joinedSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <TableHead>Status</TableHead>
+              <SortableTableHead
+                align="end"
+                label="Sessions"
+                value={sort}
+                options={sessionsSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <SortableTableHead
+                align="end"
+                label="Revenue"
+                value={sort}
+                options={revenueSortOptions}
+                onValueChange={handleSortChange}
+              />
+              <TableHead className="w-14 text-center">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody
+            key={JSON.stringify([
+              normalizedSearch,
+              sort,
+              statusFilter,
+              monthFilter,
+              activePage,
+            ])}
           >
-            <TableHeader className="bg-muted/40">
-              <TableRow>
-                <SortableTableHead
-                  className="h-12 pl-6"
-                  label="Member"
-                  value={sort}
-                  options={memberSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <SortableTableHead
-                  className="h-12"
-                  label="Plan"
-                  value={sort}
-                  options={planSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <SortableTableHead
-                  className="h-12"
-                  label="Joined"
-                  value={sort}
-                  options={joinedSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <TableHead className="h-12">Status</TableHead>
-                <SortableTableHead
-                  className="h-12"
-                  label="Sessions"
-                  value={sort}
-                  options={sessionsSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <SortableTableHead
-                  className="h-12"
-                  label="Revenue"
-                  value={sort}
-                  options={revenueSortOptions}
-                  onValueChange={handleSortChange}
-                />
-                <TableHead className="h-12 w-[10%] text-center">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedMembers.length ? (
-                paginatedMembers.map((member) => (
-                  <TableRow
-                    key={member.id}
-                    className="h-[4.5rem] cursor-pointer"
-                    data-state={
-                      quickView.isOpen && viewed?.id === member.id
-                        ? "selected"
-                        : undefined
-                    }
-                    onClick={rowClickHandler(() => quickView.open(member.id))}
-                  >
-                    <TableCell className="pl-6">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="size-10">
-                          {member.avatarUrl ? (
-                            <AvatarImage
-                              src={member.avatarUrl}
-                              alt={member.name}
-                            />
-                          ) : null}
-                          <AvatarFallback>
-                            {getInitials(member.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => quickView.open(member.id)}
-                            className="rounded-sm text-left leading-5 font-medium break-words outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
-                          >
-                            {member.name}
-                          </button>
-                          <p className="text-xs break-words text-muted-foreground">
-                            {member.phone ?? "No phone number"}
-                          </p>
-                        </div>
+            {sortedMembers.length ? (
+              paginatedMembers.map((member) => (
+                <TableRow
+                  key={member.id}
+                  className="cursor-pointer"
+                  data-state={
+                    quickView.isOpen && viewed?.id === member.id
+                      ? "selected"
+                      : undefined
+                  }
+                  onClick={rowClickHandler(() =>
+                    router.push(`/members/${member.id}`)
+                  )}
+                >
+                  <TableCell className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Avatar className="size-8">
+                        {member.avatarUrl ? (
+                          <AvatarImage src={member.avatarUrl} alt="" />
+                        ) : null}
+                        <AvatarFallback
+                          className="text-[11px] font-semibold"
+                          style={{
+                            backgroundColor: `color-mix(in srgb,var(--chart-${(member.id.charCodeAt(0) % 5) + 1}) 30%,var(--card))`,
+                          }}
+                        >
+                          {getInitials(member.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/members/${member.id}`}
+                          title={member.name}
+                          className="block max-w-full truncate rounded-sm text-left leading-[18px] font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+                        >
+                          {member.name}
+                        </Link>
+                        <p className="member-contact truncate text-xs text-muted-foreground">
+                          {member.phone ?? "No phone number"}
+                        </p>
+                        <span className="member-small-status">
+                          <StatusBadge status={member.status} showDot>
+                            {statusLabels[member.status]}
+                          </StatusBadge>
+                        </span>
                       </div>
-                    </TableCell>
-                    <TableCell>{member.plan}</TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {dateFormatter.format(new Date(member.joinedAt))}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <StatusBadge status={member.status} showDot>
-                        {statusLabels[member.status]}
-                      </StatusBadge>
-                    </TableCell>
-                    <TableCell className="font-medium whitespace-nowrap tabular-nums">
-                      {member.sessions}
-                    </TableCell>
-                    <TableCell className="font-medium whitespace-nowrap tabular-nums">
-                      {currencyFormatter.format(member.revenue)}
-                    </TableCell>
-                    <TableCell className="w-[10%] text-center">
-                      <TableRowActions
-                        label={`Open actions for ${member.name}`}
-                        actions={[
-                          {
-                            href: `/members/${member.id}`,
-                            label: "View member",
-                          },
-                          ...(canEditMember
-                            ? [
-                                {
-                                  href: `/members/${member.id}/edit`,
-                                  label: "Edit member",
-                                },
-                              ]
-                            : []),
-                        ]}
-                        deleteAction={
-                          canDeleteMember && canCancelMemberPlan(member.status)
-                            ? {
-                                action: cancelMemberPlan,
-                                label: "Cancel plan",
-                                confirmLabel: "Cancel plan",
-                                description: `Cancel ${member.name}'s current plan? This keeps the member account and history, but cancels active or pending subscriptions, pending payments, and future scheduled PT sessions.`,
-                                inputName: "memberId",
-                                inputValue: member.id,
-                                successMessage: "Plan cancelled",
-                                title: "Cancel member plan?",
-                              }
-                            : undefined
-                        }
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-64">
-                    <Empty>
-                      <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <Users />
-                        </EmptyMedia>
-                        <EmptyTitle>No members found</EmptyTitle>
-                        <EmptyDescription>
-                          Try a different search term or status filter.
-                        </EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="block truncate" title={member.plan}>
+                      {member.plan}
+                    </span>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {dateFormatter.format(new Date(member.joinedAt))}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <StatusBadge status={member.status} showDot>
+                      {statusLabels[member.status]}
+                    </StatusBadge>
+                  </TableCell>
+                  <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
+                    {member.sessions}
+                  </TableCell>
+                  <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
+                    {currencyFormatter.format(member.revenue)}
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <TableRowActions
+                      label={`Open actions for ${member.name}`}
+                      deleteAction={
+                        canDeleteMember && canCancelMemberPlan(member.status)
+                          ? {
+                              action: cancelMemberPlan,
+                              label: "Cancel plan",
+                              confirmLabel: "Cancel plan",
+                              description: `Cancel ${member.name}'s current plan? This keeps the member account and history, but cancels active or pending subscriptions, pending payments, and future scheduled PT sessions.`,
+                              inputName: "memberId",
+                              inputValue: member.id,
+                              successMessage: "Plan cancelled",
+                              title: "Cancel member plan?",
+                            }
+                          : undefined
+                      }
+                    >
+                      <DropdownMenuItem
+                        onSelect={() => quickView.open(member.id)}
+                      >
+                        <Eye />
+                        Quick view
+                      </DropdownMenuItem>
+                      {canEditMember && (
+                        <DropdownMenuItem asChild>
+                          <Link
+                            scroll={false}
+                            href={`/members/${member.id}/edit`}
+                          >
+                            <Pencil />
+                            Edit
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
+                    </TableRowActions>
                   </TableCell>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-          <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <span>
-              Showing {visibleStart}-{visibleEnd} of {sortedMembers.length}{" "}
-              members
-            </span>
-            <TablePagination
-              activePage={activePage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-            />
-          </div>
-        </CardContent>
-      </Card>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={7} className="h-64">
+                  <Empty>
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <Users />
+                      </EmptyMedia>
+                      <EmptyTitle>No members found</EmptyTitle>
+                      <EmptyDescription>
+                        {members.length
+                          ? "Try a different name, plan or filter."
+                          : "No members have joined yet."}
+                      </EmptyDescription>
+                    </EmptyHeader>
+                    {members.length > 0 && (
+                      <Button variant="outline" onClick={clearFilters}>
+                        Clear filters
+                      </Button>
+                    )}
+                  </Empty>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+        <TablePageFooter
+          count={sortedMembers.length}
+          activePage={activePage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+        />
+      </PeopleDirectory>
 
       <RowQuickView
         open={quickView.isOpen}
@@ -597,6 +697,6 @@ export function MembersTable({
             : undefined
         }
       />
-    </div>
+    </>
   )
 }

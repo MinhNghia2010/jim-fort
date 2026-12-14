@@ -1,3 +1,4 @@
+import { BreadcrumbSkeleton } from "@/components/loading/BreadcrumbSkeleton"
 import {
   SkeletonCardHeader,
   SkeletonField,
@@ -6,20 +7,11 @@ import {
 import { Skeleton, SkeletonLine } from "@/components/loading/Skeleton"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 
-function FieldPair({ hints = [0, 0] }: { hints?: [number, number] }) {
+function FieldPair() {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {hints.map((lines, index) => (
-        <div key={index} className="flex flex-col gap-2">
-          <SkeletonField />
-          {lines > 0 ? (
-            <div>
-              <SkeletonLine className="w-5/6" />
-              {lines > 1 ? <SkeletonLine className="w-1/3" /> : null}
-            </div>
-          ) : null}
-        </div>
-      ))}
+      <SkeletonField />
+      <SkeletonField />
     </div>
   )
 }
@@ -38,13 +30,16 @@ export function FacilityFormSkeleton({
           ? "Create an individual machine record with its identifiers, purchase details, and initial status."
           : "Create a room and set its initial operating status."
       }
-      back={equipment ? "Back to room" : "Back to facility"}
-      eyebrow
+      back={<BreadcrumbSkeleton depth={equipment ? 4 : 3} />}
     >
-      <Card className={equipment ? "max-w-5xl" : "max-w-3xl"}>
+      <Card
+        className={
+          equipment ? "mx-auto w-full max-w-5xl" : "mx-auto w-full max-w-3xl"
+        }
+      >
         <SkeletonCardHeader />
         <CardContent className="flex flex-col gap-5">
-          <FieldPair hints={equipment ? [0, 2] : [2, 1]} />
+          <FieldPair />
           {equipment ? (
             <>
               <FieldPair />

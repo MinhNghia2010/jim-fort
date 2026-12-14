@@ -1,41 +1,49 @@
-import {
-  SkeletonCardHeader,
-  SkeletonFacts,
-} from "@/components/loading/PageSkeletons"
-import { Skeleton, SkeletonLine } from "@/components/loading/Skeleton"
-import { Card } from "@/components/ui/card"
+import { SkeletonTableCard } from "./PageSkeletons"
+import { SummaryTilesSkeleton } from "./SummaryTilesSkeleton"
 
-/** Trainers see the same responsive row layout for clients and their sessions. */
+const directories = {
+  clients: {
+    labels: ["Clients", "Upcoming", "Completed", "Feedback"],
+    columns: 8,
+  },
+  sessions: {
+    labels: ["Total sessions", "Upcoming", "Completed", "Feedback sent"],
+    columns: 5,
+  },
+  payments: {
+    labels: ["Payments", "Total paid", "Pending", "Refunded"],
+    columns: 5,
+  },
+  trainers: {
+    labels: ["Trainers", "One gym", "Multiple gyms", "Phone listed"],
+    columns: 4,
+  },
+  requests: {
+    labels: ["Requests", "Awaiting payment", "PT setup", "PT packages"],
+    columns: 5,
+  },
+  assignments: {
+    labels: ["Requests", "Awaiting member", "Accepted", "Closed"],
+    columns: 6,
+  },
+}
+
 export function ClientRecordsSkeleton({
-  sessions = false,
+  view = "clients",
 }: {
-  sessions?: boolean
+  view?: keyof typeof directories
 }) {
+  const { labels, columns } = directories[view]
   return (
-    <Card className="gap-0 py-0">
-      <SkeletonCardHeader className="border-b py-4" description={!sessions} />
-      <div className="divide-y">
-        {Array.from({ length: 5 }, (_, index) => (
-          <div
-            key={index}
-            className="grid items-center gap-x-6 gap-y-4 p-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"
-          >
-            <div className="grid gap-2">
-              <SkeletonLine className="w-32" />
-              {sessions ? (
-                <SkeletonLine className="w-52" />
-              ) : (
-                <SkeletonFacts count={4} className="grid-cols-4" />
-              )}
-            </div>
-            <SkeletonFacts
-              count={2}
-              className="grid-cols-2 lg:col-start-1 xl:col-start-auto"
-            />
-            <Skeleton className="h-11 w-36 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-auto xl:row-auto" />
-          </div>
-        ))}
-      </div>
-    </Card>
+    <>
+      <SummaryTilesSkeleton labels={labels} />
+      <SkeletonTableCard
+        columns={columns}
+        filters={view === "clients" || view === "trainers" ? "basic" : "month"}
+        avatar={view === "trainers"}
+        rowClassName="h-16 max-lg:h-32"
+        stacked
+      />
+    </>
   )
 }

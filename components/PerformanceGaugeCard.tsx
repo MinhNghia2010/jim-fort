@@ -16,6 +16,7 @@ interface PerformanceGaugeCardProps {
   className?: string
 }
 
+const GAUGE_START_MS = 440
 const TICKS = 38
 const CX = 130
 const CY = 128
@@ -43,6 +44,7 @@ export function PerformanceGaugeCard({
 
   return (
     <section
+      data-slot="card"
       className={cn(
         "flex min-w-0 flex-col gap-4 rounded-card bg-primary px-5 py-5 text-primary-foreground shadow-lift",
         className
@@ -74,7 +76,9 @@ export function PerformanceGaugeCard({
                 strokeOpacity={isOn ? 0.95 : 0.22}
                 className={isOn ? "gauge-tick-on" : undefined}
                 style={
-                  isOn ? { animationDelay: `${200 + index * 22}ms` } : undefined
+                  isOn
+                    ? { animationDelay: `${GAUGE_START_MS + index * 22}ms` }
+                    : undefined
                 }
                 strokeWidth={isMajor ? 2.5 : 2}
                 strokeLinecap="round"
@@ -94,7 +98,7 @@ export function PerformanceGaugeCard({
             style={{
               transformBox: "fill-box",
               transformOrigin: "center",
-              animationDelay: `${200 + Math.round((value / 100) * (TICKS - 1)) * 22}ms`,
+              animationDelay: `${GAUGE_START_MS + Math.round((value / 100) * (TICKS - 1)) * 22}ms`,
             }}
           >
             <circle
@@ -110,7 +114,7 @@ export function PerformanceGaugeCard({
         </svg>
         <div className="absolute inset-x-0 bottom-0 flex flex-col items-center">
           <span className="font-heading text-[2.4rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
-            <RollingNumber value={value} delay={250} />
+            <RollingNumber value={value} delay={GAUGE_START_MS} />
           </span>
           <span className="mt-1 text-xs text-primary-foreground/65">
             {scoreLabel}

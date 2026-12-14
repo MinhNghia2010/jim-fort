@@ -15,10 +15,7 @@ import { useWorkspace } from "@/components/WorkspaceContext"
 export default function Loading() {
   const manager = useWorkspace()?.role === "manager"
   return (
-    <SkeletonPage
-      label="Loading subscription"
-      back={manager ? "Subscriptions" : true}
-    >
+    <SkeletonPage label="Loading subscription" back>
       {manager ? (
         <>
           <SkeletonTiles description={[2]} />

@@ -1,32 +1,43 @@
-.month-range {
-  display: flex;
-  background: var(--surface-2);
+.chart-segment {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 3px;
-  border-radius: 99px;
-  position: relative;
-}
-.month-range::before {
-  content: "";
-  position: absolute;
-  inset: 3px 50% 3px 3px;
-  background: var(--glass-2);
-  border-radius: inherit;
-  box-shadow: 0 2px 6px #0001;
-  transition: transform 260ms var(--ease-out-quart);
-}
-.month-range:has(:last-child[aria-pressed="true"])::before {
-  transform: translateX(100%);
-}
-.month-range button {
-  position: relative;
-  width: 34px;
-  height: 26px;
+  border-radius: 999px;
+  background: var(--well);
+  color: var(--muted-foreground);
   font-size: 12px;
-  border-radius: inherit;
-  cursor: pointer;
+  font-weight: 600;
 }
-.month-range button[aria-pressed="true"] {
-  font-weight: 650;
+.chart-segment button,
+.chart-segment .nav-pill span {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  height: 32px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.chart-segment[data-compact="true"] :is(button, .nav-pill span) {
+  min-width: 34px;
+  height: 26px;
+  padding-inline: 0;
+}
+.chart-segment button:hover {
+  color: var(--foreground);
+}
+.chart-segment button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.chart-segment .nav-pill,
+.chart-segment :not([data-pill-ready]) > button[aria-pressed="true"] {
+  background: var(--pill);
+  color: var(--on-pill);
+}
+.chart-segment :not([data-pill-ready]) > .nav-pill {
+  visibility: hidden;
 }
 .month-chart {
   position: relative;
@@ -74,7 +85,7 @@
     repeating-linear-gradient(-45deg, var(--hatch) 0 2px, transparent 2px 7px),
     var(--hatch-bg);
   transform-origin: bottom;
-  animation: month-rise 540ms var(--ease-out-quart) backwards;
+  animation: month-rise 600ms var(--ease-out-quart) backwards;
   transition: height 340ms var(--ease-out-quart);
 }
 .month-highlight {
@@ -103,8 +114,8 @@
 }
 .month-average {
   border-color: var(--chart-4);
-  transform-origin: left;
-  animation: month-draw 600ms var(--ease-out-quart) 350ms backwards;
+  --sweep-top: -32px;
+  animation: chart-sweep 720ms ease-out 160ms backwards;
   transition: bottom 340ms var(--ease-out-quart);
 }
 .month-average span {
@@ -149,9 +160,31 @@
     transform: scaleY(0);
   }
 }
-@keyframes month-draw {
+@keyframes chart-sweep {
   from {
-    transform: scaleX(0);
+    clip-path: inset(var(--sweep-top, -4px) 100% -4px 0);
+  }
+  to {
+    clip-path: inset(var(--sweep-top, -4px) 0 -4px 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chart-sweep {
+    animation: chart-sweep 850ms cubic-bezier(0.35, 0, 0.2, 1) 100ms backwards;
+  }
+  .summary-chart .chart-sweep {
+    animation-delay: 250ms;
+  }
+  .payment-arc {
+    transition: stroke-dashoffset 560ms ease-in-out;
+  }
+  .chart-progress {
+    transition: width 560ms ease-in-out;
+  }
+  .timing-bar {
+    transition: height 560ms ease-in-out;
+    transform-origin: bottom;
+    animation: month-rise 540ms var(--ease-out-quart) backwards;
   }
 }
 .chart-key {
@@ -162,4 +195,10 @@
 }
 .chart-key[aria-pressed="true"] {
   background: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-entering="true"] .facility-bar {
+    animation: chart-sweep 850ms var(--ease-out-quart) 460ms backwards;
+  }
 }

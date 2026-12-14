@@ -1,11 +1,12 @@
 "use client"
 
+import Link from "next/link"
 import { useActionState } from "react"
 import { Loader2, MapPin, Save } from "lucide-react"
 
 import type { FacilityCreateFormState } from "@/app/(main)/facility/actions"
 import { FormSelect } from "@/components/FormSelect"
-import { PageShell } from "@/components/PageShell"
+import { EditorCancel, EditorPage } from "@/components/EditorPanel"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,12 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -53,29 +49,28 @@ export function OwnerCreateRoomForm({
   const [state, formAction, pending] = useActionState(action, {})
 
   return (
-    <PageShell
-      backHref={backHref}
-      backLabel="Back to facility"
-      eyebrow={facility.name}
+    <EditorPage
+      parents={[
+        { label: "Facilities", href: "/facility" },
+        { label: facility.name, href: backHref },
+      ]}
       title="Add room"
       description="Create a room and set its initial operating status."
     >
-      <form action={formAction} className="w-full max-w-3xl">
+      <form action={formAction} className="@container mx-auto w-full max-w-3xl">
         <input type="hidden" name="facilityId" value={facility.id} />
 
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <MapPin aria-hidden="true" className="size-4" />
-              Room details
+              Room information
             </CardTitle>
-            <CardDescription>
-              The room will be added to {facility.name}.
-            </CardDescription>
+            <CardDescription>{facility.name}</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-5">
+          <CardContent className="flex flex-col gap-5 [&_input]:rounded-[14px] [&_textarea]:rounded-[14px]">
             <FieldGroup>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 @lg:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="room-name">Room name</FieldLabel>
                   <Input
@@ -86,9 +81,6 @@ export function OwnerCreateRoomForm({
                     required
                     autoFocus
                   />
-                  <FieldDescription>
-                    Use a clear name that staff and members will recognize.
-                  </FieldDescription>
                 </Field>
 
                 <Field>
@@ -100,16 +92,11 @@ export function OwnerCreateRoomForm({
                     defaultValue="active"
                     required
                   />
-                  <FieldDescription>
-                    New rooms normally start as active.
-                  </FieldDescription>
                 </Field>
               </div>
 
               <Field>
-                <FieldLabel htmlFor="room-description">
-                  Description
-                </FieldLabel>
+                <FieldLabel htmlFor="room-description">Description</FieldLabel>
                 <Textarea
                   id="room-description"
                   name="description"
@@ -126,7 +113,12 @@ export function OwnerCreateRoomForm({
               </Alert>
             ) : null}
           </CardContent>
-          <CardFooter className="justify-end">
+          <CardFooter className="justify-end gap-2">
+            <EditorCancel>
+              <Button type="button" variant="outline" asChild>
+                <Link href={backHref}>Cancel</Link>
+              </Button>
+            </EditorCancel>
             <Button type="submit" disabled={pending}>
               {pending ? (
                 <>
@@ -143,6 +135,6 @@ export function OwnerCreateRoomForm({
           </CardFooter>
         </Card>
       </form>
-    </PageShell>
+    </EditorPage>
   )
 }

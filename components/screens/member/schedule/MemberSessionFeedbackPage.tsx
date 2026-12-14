@@ -38,7 +38,10 @@ export async function MemberSessionFeedbackPage({
 
   return (
     <PageShell
-      backHref={`/schedule/sessions/${sessionId}`}
+      parents={[
+        { label: "Schedule", href: "/schedule" },
+        { label: "Session", href: `/schedule/sessions/${sessionId}` },
+      ]}
       title={
         feedback?.membership_pt_sessions
           ? `Session ${feedback.membership_pt_sessions.session_number}`

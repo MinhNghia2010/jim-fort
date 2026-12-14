@@ -1,10 +1,12 @@
 "use server"
 
+import { equipmentSku } from "@/lib/facility-paths"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import {
   getEquipmentHref,
+  getFacilityDirectory,
   getFacilityHref,
   getRoomEquipmentHref,
   getRoomHref,
@@ -241,11 +243,13 @@ export async function createFacilityRoom(
     return { error: `Unable to create room: ${insertResult.error.message}` }
   }
 
-  const facilityHref = getFacilityHref(facilityId)
-  const roomHref = getRoomHref(
-    facilityId,
-    insertResult.data.id
+  const facility = (await getFacilityDirectory()).find(
+    (f) => f.id === facilityId
   )
+  const room = facility?.rooms.find((r) => r.id === insertResult.data.id)
+  if (!facility || !room) redirect("/facility")
+  const facilityHref = getFacilityHref(facility.slug)
+  const roomHref = getRoomHref(facility.slug, room.slug)
 
   revalidatePath("/facility")
   revalidatePath(facilityHref)
@@ -265,9 +269,7 @@ export async function createRoomEquipment(
   const brand = optionalString(formData, "brand")
   const model = optionalString(formData, "model")
   const description = optionalString(formData, "description")
-  const purchaseDate = parseOptionalDate(
-    stringValue(formData, "purchaseDate")
-  )
+  const purchaseDate = parseOptionalDate(stringValue(formData, "purchaseDate"))
   const purchasePrice = parseOptionalPrice(
     stringValue(formData, "purchasePrice")
   )
@@ -397,14 +399,18 @@ export async function createRoomEquipment(
     }
   }
 
-  const facilityHref = getFacilityHref(facilityId)
-  const roomHref = getRoomHref(facilityId, roomId)
-  const equipmentListHref = getRoomEquipmentHref(facilityId, roomId)
-  const equipmentHref = getEquipmentHref(
-    facilityId,
-    roomId,
-    insertResult.data.id
+  const facility = (await getFacilityDirectory()).find(
+    (f) => f.id === facilityId
   )
+  const room = facility?.rooms.find((r) => r.id === roomId)
+  if (!facility || !room) redirect("/facility")
+  const facilityHref = getFacilityHref(facility.slug)
+  const roomHref = getRoomHref(facility.slug, room.slug)
+  const equipmentListHref = getRoomEquipmentHref(facility.slug, room.slug)
+  const sku = equipmentSku(equipmentCode)
+  const equipmentHref = sku
+    ? getEquipmentHref(facility.slug, room.slug, sku)
+    : equipmentListHref
 
   revalidatePath("/facility")
   revalidatePath(facilityHref)

@@ -2,7 +2,15 @@
 
 import { useMemo, useState } from "react"
 
-import { MetricStrip } from "@/components/MetricStrip"
+import { MembershipPackageForm } from "./form/MembershipPackageForm"
+import { ActiveCount } from "../Catalog"
+import {
+  Bars,
+  Metric,
+  Ring,
+  shareOf,
+  SummaryGrid,
+} from "@/components/screens/shared/OverviewSummary"
 import { PageShell } from "@/components/PageShell"
 import { OwnerMembershipsTable } from "@/components/screens/owner/memberships/OwnerMembershipsTable"
 import type {
@@ -71,6 +79,7 @@ function filterPlansByFacility(
 }
 
 export function OwnerMembershipsClientContent({
+  editor,
   facilityLabel,
   facilityFilterOptions,
   plans,
@@ -105,84 +114,76 @@ export function OwnerMembershipsClientContent({
     [facilityFilteredPlans, monthFilter]
   )
 
-  const facilityActiveMembers = isAllFacilities
-    ? activeMembers
-    : facilityFilteredPlans.reduce(
-        (total, plan) => total + plan.activeMembers,
+  const statsMonth =
+    selectedSummary?.monthKey ??
+    getTableMonthKey(new Date().toISOString(), "Asia/Ho_Chi_Minh") ??
+    new Date().toISOString().slice(0, 7)
+  const monthLabel = getTableMonthFilterLabel(statsMonth, "This month")
+  const summary = monthlySummaries.find((item) => item.monthKey === statsMonth)
+  const facilityStats = displayedPlans.map((plan) =>
+    plan.monthlyStats.find((stat) => stat.monthKey === statsMonth)
+  )
+  const count = (pt?: boolean) =>
+    displayedPlans.reduce(
+      (total, plan) =>
+        total +
+        (pt === undefined || plan.hasPt === pt ? plan.activeMembers : 0),
+      0
+    )
+  const active = isAllFacilities
+    ? (selectedSummary?.activeMembers ?? activeMembers)
+    : count()
+  const pt = isAllFacilities
+    ? (selectedSummary?.ptMembers ?? ptMembers)
+    : count(true)
+  const access = isAllFacilities
+    ? (selectedSummary?.nonPtMembers ?? nonPtMembers)
+    : count(false)
+  const payments = isAllFacilities
+    ? summary?.paymentCount
+    : facilityStats.reduce(
+        (total, stat) => total + (stat?.paymentCount ?? 0),
         0
       )
-
-  const selectedFacilityLabel =
+  const scope =
     facilityFilterOptions.find((option) => option.value === facilityFilter)
       ?.label ?? facilityLabel
-
-  const selectedMonthLabel = selectedSummary?.monthLabel ?? "selected month"
-  const currentMonthKey =
-    getTableMonthKey(new Date().toISOString()) ?? ALL_MONTHS_VALUE
-  const currentMonthLabel = getTableMonthFilterLabel(
-    currentMonthKey,
-    "This month"
-  )
-  const selectedSnapshotDescription =
-    monthFilter === currentMonthKey
-      ? "Current active membership snapshot"
-      : `Active at the end of ${selectedMonthLabel}`
-  const currentSummary = monthlySummaries.find(
-    (summary) => summary.monthKey === currentMonthKey
-  )
-  const activationSummary = isAllMonths ? currentSummary : selectedSummary
-  const activationMonthLabel = isAllMonths
-    ? currentMonthLabel
-    : selectedMonthLabel
-  const activeMembersDescription = isAllMonths
-    ? activeMembersDetail.replace("this month", `in ${currentMonthLabel}`)
-    : selectedSnapshotDescription
-  const revenueDescription = isAllMonths
-    ? revenueDetail.replace("this month", `in ${currentMonthLabel}`)
-    : `${selectedSummary?.paymentCount ?? 0} paid payments in ${selectedMonthLabel}`
-  const getActivationDescription = (count: number) =>
-    `${count} ${count === 1 ? "activation" : "activations"} in ${activationMonthLabel}`
-  const metrics = [
-    {
-      label: "Active members",
-      value: isAllMonths
-        ? facilityActiveMembers
-        : (selectedSummary?.activeMembers ?? 0),
-      description: activeMembersDescription,
-    },
-    {
-      label: "PT members",
-      value: isAllMonths ? ptMembers : (selectedSummary?.ptMembers ?? 0),
-      description: getActivationDescription(
-        activationSummary?.ptActivations ?? 0
-      ),
-    },
-    {
-      label: "Non-PT members",
-      value: isAllMonths ? nonPtMembers : (selectedSummary?.nonPtMembers ?? 0),
-      description: getActivationDescription(
-        activationSummary?.nonPtActivations ?? 0
-      ),
-    },
-    {
-      label: isAllMonths ? "Paid revenue this month" : "Paid revenue",
-      value: isAllMonths
-        ? revenueThisMonth
-        : currencyFormatter.format(selectedSummary?.revenue ?? 0),
-      description: revenueDescription,
-    },
-  ]
+  // Use consecutive calendar months even when there were no payments.
+  const [year, month] = statsMonth.split("-").map(Number)
+  const revenueHistory = [2, 1, 0].map((offset) => {
+    const key = new Date(Date.UTC(year, month - 1 - offset, 1))
+      .toISOString()
+      .slice(0, 7)
+    if (isAllFacilities)
+      return monthlySummaries.find((row) => row.monthKey === key)?.revenue ?? 0
+    return facilityFilteredPlans.reduce(
+      (sum, plan) =>
+        sum +
+        (plan.monthlyStats.find((row) => row.monthKey === key)?.revenue ?? 0),
+      0
+    )
+  })
+  const [, previous, current] = revenueHistory
+  const growth =
+    previous > 0
+      ? Math.round(((current - previous) * 1000) / previous) / 10
+      : undefined
+  const paymentDetail =
+    payments === undefined
+      ? revenueDetail
+      : `${payments} ${payments === 1 ? "payment" : "payments"} in ${monthLabel}`
+  const enrollmentCounts = displayedPlans
+    .map((plan) => plan.activeMembers)
+    .sort((a, b) => a - b)
+    .slice(-10)
+  const activationLabel = (n: number) =>
+    `${n} ${n === 1 ? "activation" : "activations"} in ${monthLabel}`
+  const available = displayedPlans.filter(
+    (plan) => plan.status === "active"
+  ).length
 
   return (
-    <PageShell
-      eyebrow={isAllFacilities ? facilityLabel : selectedFacilityLabel}
-      title="Memberships"
-      description={
-        canManage
-          ? "Plans, pricing, active members, and paid package revenue."
-          : "Plans, pricing, and paid package revenue."
-      }
-    >
+    <PageShell title="Plans" actions={<ActiveCount count={available} />}>
       {errorMessage ? (
         <Alert variant="destructive">
           <AlertTitle>Membership data could not be loaded</AlertTitle>
@@ -190,11 +191,78 @@ export function OwnerMembershipsClientContent({
         </Alert>
       ) : null}
 
-      <MetricStrip label="Membership summary" items={metrics} />
-
       <OwnerMembershipsTable
+        renderSummary={(show) => (
+          <SummaryGrid label="Membership summary">
+            <Metric
+              title={isAllMonths ? "Revenue this month" : "Paid revenue"}
+              value={
+                isAllFacilities && isAllMonths
+                  ? revenueThisMonth
+                  : currencyFormatter.format(current)
+              }
+              info={`${paymentDetail}. Bars show the three months ending in ${monthLabel}.`}
+              caption={growth === undefined ? paymentDetail : "vs last month"}
+              growth={growth}
+              href="/revenue"
+              action="See revenue"
+            >
+              <Bars values={revenueHistory} />
+            </Metric>
+            <Metric
+              title={isAllFacilities ? "Active members" : "Active enrollments"}
+              value={active.toLocaleString("en-US")}
+              caption={
+                !isAllFacilities
+                  ? scope
+                  : isAllMonths
+                    ? activeMembersDetail
+                    : `Active in ${monthLabel}`
+              }
+              info="Bars compare active enrollments across the ten most popular plans in this selection."
+              href="#membership-results"
+              action="See top plans"
+              onAction={() => show("All")}
+            >
+              <Bars
+                thin={enrollmentCounts.length > 4}
+                values={enrollmentCounts}
+              />
+            </Metric>
+            <Metric
+              title={isAllFacilities ? "Non-PT members" : "Gym enrollments"}
+              value={access.toLocaleString("en-US")}
+              caption={
+                isAllFacilities && summary
+                  ? activationLabel(summary.nonPtActivations)
+                  : "Gym access without PT"
+              }
+              info="Share of the active group with a gym access plan without personal training."
+              href="#membership-results"
+              action="See gym plans"
+              onAction={() => show("Gym access")}
+            >
+              <Ring percent={shareOf(access, active)} />
+            </Metric>
+            <Metric
+              title={isAllFacilities ? "PT members" : "PT enrollments"}
+              value={pt.toLocaleString("en-US")}
+              caption={
+                isAllFacilities && summary
+                  ? activationLabel(summary.ptActivations)
+                  : "Personal training included"
+              }
+              info="Share of the active group with a personal training plan."
+              href="#membership-results"
+              action="See PT plans"
+              onAction={() => show("Personal training")}
+            >
+              <Ring percent={shareOf(pt, active)} />
+            </Metric>
+          </SummaryGrid>
+        )}
         plans={displayedPlans}
-        canManage={canManage}
+        canManage={canManage && !!editor}
         monthFilter={monthFilter}
         monthFilterOptions={monthFilterOptions}
         onMonthFilterChange={setMonthFilter}
@@ -203,6 +271,13 @@ export function OwnerMembershipsClientContent({
         onFacilityFilterChange={setFacilityFilter}
         showFacilityColumn={hasMultipleFacilities}
       />
+      {canManage && editor && (
+        <MembershipPackageForm
+          data={editor}
+          plans={plans}
+          facilityFilter={facilityFilter}
+        />
+      )}
     </PageShell>
   )
 }

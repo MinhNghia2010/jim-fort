@@ -17,7 +17,7 @@ export async function OwnerCreateRoomPage({
   facilityId,
 }: OwnerCreateRoomPageProps) {
   const data = await getFacilityDetailPageData(facilityId)
-  const backHref = getFacilityHref(data.facility?.id ?? facilityId)
+  const backHref = getFacilityHref(data.facility?.slug ?? facilityId)
 
   if (!data.facility && !data.errorMessage) {
     notFound()
@@ -26,8 +26,10 @@ export async function OwnerCreateRoomPage({
   if (!data.facility) {
     return (
       <PageShell
-        backHref={backHref}
-        backLabel="Back to facility"
+        parents={[
+          { label: "Facilities", href: "/facility" },
+          { label: "Facility", href: backHref },
+        ]}
         eyebrow="Facility"
         title="Room cannot be created"
         description="The selected facility could not be loaded."

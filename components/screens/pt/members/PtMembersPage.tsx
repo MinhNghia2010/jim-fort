@@ -1,16 +1,8 @@
-import Link from "next/link"
-import { ChevronRight, Users } from "lucide-react"
-
+import { Card, CardContent } from "@/components/ui/card"
+import { Users } from "lucide-react"
+import { RecordsTable } from "@/components/table/RecordsTable"
 import { PageShell } from "@/components/PageShell"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -144,95 +136,83 @@ export async function PtMembersPage() {
       ) : null}
 
       {clients.length ? (
-        <Card className="gap-0 py-0">
-          <CardHeader className="border-b py-4 sm:px-5">
-            <CardTitle>
-              <h2>Client directory</h2>
-            </CardTitle>
-            <CardDescription>
-              {clients.length} {clients.length === 1 ? "client" : "clients"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-0">
-            <ul role="list" className="divide-y">
-              {clients.map((client) => (
-                <li
-                  key={client.memberId}
-                  className="grid items-center gap-x-6 gap-y-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"
-                >
-                  <div className="min-w-0">
-                    <h3 className="font-semibold wrap-break-word">
-                      {client.name}
-                    </h3>
-                    <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
-                      {[
-                        { label: "Total", value: client.totalSessions },
-                        { label: "Upcoming", value: client.upcomingSessions },
-                        { label: "Completed", value: client.completedSessions },
-                        { label: "Feedback", value: client.feedbackCount },
-                      ].map(({ label, value }) => (
-                        <div key={label}>
-                          <dt className="text-xs text-muted-foreground">
-                            {label}
-                          </dt>
-                          <dd className="mt-0.5 font-medium tabular-nums">
-                            {value}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-
-                  <dl className="grid grid-cols-2 gap-3 lg:col-start-1 xl:col-start-auto">
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        Next session
-                      </dt>
-                      <dd className="mt-1">
-                        {client.nextSessionAt ? (
-                          <time dateTime={client.nextSessionAt}>
-                            {date.format(new Date(client.nextSessionAt))}
-                          </time>
-                        ) : (
-                          "None scheduled"
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        Last session
-                      </dt>
-                      <dd className="mt-1">
-                        {client.lastSessionAt ? (
-                          <time dateTime={client.lastSessionAt}>
-                            {date.format(new Date(client.lastSessionAt))}
-                          </time>
-                        ) : (
-                          "None yet"
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <Button
-                    asChild
-                    size="lg"
-                    variant="outline"
-                    className="justify-self-start lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-auto xl:row-auto"
-                  >
-                    <Link
-                      href={`/members/${client.memberId}/sessions`}
-                      aria-label={`View sessions for ${client.name}`}
-                    >
-                      View sessions
-                      <ChevronRight data-icon="inline-end" />
-                    </Link>
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <RecordsTable
+          title="Client directory"
+          noun="clients"
+          initialSort="name_asc"
+          columns={[
+            { key: "name", label: "Client" },
+            { key: "next", label: "Next session" },
+            { key: "last", label: "Last session" },
+            { key: "total", label: "Total", numeric: true },
+            { key: "upcoming", label: "Upcoming", numeric: true },
+            { key: "completed", label: "Completed", numeric: true },
+            { key: "feedback", label: "Feedback", numeric: true },
+          ]}
+          summary={[
+            {
+              label: "Clients",
+              tag: "all",
+              caption: "Training clients",
+              action: "View all",
+            },
+            {
+              label: "Upcoming",
+              tag: "upcoming",
+              caption: "With future sessions",
+              action: "View scheduled",
+            },
+            {
+              label: "Completed",
+              tag: "completed",
+              caption: "With completed sessions",
+              action: "View clients",
+            },
+            {
+              label: "Feedback",
+              tag: "feedback",
+              caption: "With trainer feedback",
+              action: "View feedback history",
+            },
+          ]}
+          rows={clients.map((c) => ({
+            id: c.memberId,
+            href: "/members/" + c.memberId + "/sessions",
+            tags: [
+              c.upcomingSessions ? "upcoming" : "",
+              c.completedSessions ? "completed" : "",
+              c.feedbackCount ? "feedback" : "",
+            ],
+            fields: {
+              name: { text: c.name },
+              next: {
+                text: c.nextSessionAt
+                  ? date.format(new Date(c.nextSessionAt))
+                  : "None scheduled",
+                sort: c.nextSessionAt,
+              },
+              last: {
+                text: c.lastSessionAt
+                  ? date.format(new Date(c.lastSessionAt))
+                  : "None yet",
+                sort: c.lastSessionAt,
+              },
+              total: { text: String(c.totalSessions), sort: c.totalSessions },
+              upcoming: {
+                text: String(c.upcomingSessions),
+                sort: c.upcomingSessions,
+              },
+              completed: {
+                text: String(c.completedSessions),
+                sort: c.completedSessions,
+              },
+              feedback: {
+                text: String(c.feedbackCount),
+                sort: c.feedbackCount,
+              },
+            },
+          }))}
+        />
       ) : !error ? (
         <Card>
           <CardContent>

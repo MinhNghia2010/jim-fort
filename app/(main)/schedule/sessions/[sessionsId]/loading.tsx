@@ -3,7 +3,6 @@
 import {
   SkeletonCard,
   SkeletonCardHeader,
-  SkeletonField,
   SkeletonPage,
 } from "@/components/loading/PageSkeletons"
 import { TrainerDetailsSkeleton } from "@/components/loading/ScheduleSkeletons"
@@ -17,7 +16,7 @@ export default function Loading() {
     return (
       <SkeletonPage
         label="Loading session"
-        back="Back to schedule"
+        back
         description="Review the appointment and share feedback with the member."
       >
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
@@ -29,16 +28,8 @@ export default function Loading() {
           </SkeletonCard>
           <SkeletonCard>
             <SkeletonCardHeader className="border-b pb-4" />
-            <div className="grid gap-5 px-5">
-              <div>
-                <div className="max-w-24">
-                  <SkeletonField />
-                </div>
-                <SkeletonLine className="w-44" lineClassName="mt-2 h-5" />
-              </div>
-              <SkeletonField tall />
-              <SkeletonField tall />
-              <Skeleton className="h-11 w-full sm:w-36" />
+            <div className="px-5">
+              <Skeleton className="h-8 w-32 rounded-full" />
             </div>
           </SkeletonCard>
         </div>

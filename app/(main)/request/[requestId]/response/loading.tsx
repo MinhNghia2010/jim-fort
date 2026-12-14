@@ -1,3 +1,4 @@
+import { BreadcrumbSkeleton } from "@/components/loading/BreadcrumbSkeleton"
 import {
   SkeletonCard,
   SkeletonCardHeader,
@@ -13,7 +14,7 @@ export default function Loading() {
     <SkeletonPage
       label="Loading response form"
       title="Create PT setup response"
-      back="PT setup request"
+      back={<BreadcrumbSkeleton depth={3} />}
     >
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.55fr)]">
         <TrainingPreferencesSkeleton className="xl:col-start-2 xl:row-start-1" />

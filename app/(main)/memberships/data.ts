@@ -4,9 +4,7 @@ import type {
   MembershipPlanView,
   OwnerMembershipsPageProps,
 } from "@/components/screens/owner/memberships/OwnerMembershipsPage"
-import { defaultMembershipColor } from "@/lib/features/owner/memberships/form/constants"
 import type {
-  MembershipPackageFormData,
   MembershipPackageFormValues,
   MembershipStatus,
 } from "@/lib/features/owner/memberships/form/types"
@@ -402,6 +400,7 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
   }
 
   const roomNameById = new Map(rooms.map((room) => [room.id, room.name]))
+  const roomIdsByPackage = new Map<string, string[]>()
   const roomNamesByPackage = new Map<string, string[]>()
 
   for (const packageRoom of packageRoomRows) {
@@ -411,6 +410,9 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
       continue
     }
 
+    const ids = roomIdsByPackage.get(packageRoom.package_id) ?? []
+    ids.push(packageRoom.room_id)
+    roomIdsByPackage.set(packageRoom.package_id, ids)
     const roomNames = roomNamesByPackage.get(packageRoom.package_id) ?? []
     roomNames.push(roomName)
     roomNamesByPackage.set(packageRoom.package_id, roomNames)
@@ -584,6 +586,7 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
       description:
         packageRow.description ?? "No package description has been added.",
       priceLabel: currencyFormatter.format(toNumber(packageRow.price)),
+      hasPt: packageRow.has_pt,
       termLabel: formatTerm(packageRow),
       status: normalizeStatus(packageRow.status),
       features: buildFeatures(packageRow, roomNames),
@@ -614,6 +617,34 @@ export async function getMembershipsPageData(): Promise<OwnerMembershipsPageProp
   }))
 
   return {
+    editor:
+      user.role === "owner" && !queryError
+        ? {
+            facilities,
+            rooms: rooms.map((room) => ({
+              id: room.id,
+              facilityId: room.facility_id,
+              name: room.name,
+            })),
+            packages: packageRows.map((row) =>
+              buildFormValues(row, roomIdsByPackage.get(row.id) ?? [])
+            ),
+            defaultValues: {
+              id: "",
+              facilityId: facilities[0]?.id ?? "",
+              name: "",
+              description: "",
+              price: "0",
+              planKind: "access",
+              durationDays: "30",
+              sessionCount: "10",
+              status: "active",
+              releaseDate: "",
+              endDate: "",
+              roomIds: [],
+            },
+          }
+        : undefined,
     facilityLabel: getFacilityLabel(facilities),
     facilityFilterOptions,
     plans,
@@ -642,19 +673,10 @@ function toFormNumber(value: string | number | null | undefined) {
   return String(value)
 }
 
-function buildFormValues({
-  packageRow,
-  roomIds,
-  activeMembers,
-  revenueLabel,
-  color,
-}: {
-  packageRow: MembershipPackageRow
-  roomIds: readonly string[]
-  activeMembers: number
-  revenueLabel: string
-  color: string
-}): MembershipPackageFormValues {
+function buildFormValues(
+  packageRow: MembershipPackageRow,
+  roomIds: string[]
+): MembershipPackageFormValues {
   return {
     id: packageRow.id,
     facilityId: packageRow.facility_id,
@@ -667,247 +689,6 @@ function buildFormValues({
     status: normalizeStatus(packageRow.status),
     releaseDate: packageRow.release_date ?? "",
     endDate: packageRow.end_date ?? "",
-    roomIds: [...roomIds],
-    color,
-    features: [],
-    activeMembers,
-    revenueLabel,
-  }
-}
-
-export async function getMembershipPackageFormData(
-  selectedPackageId?: string
-): Promise<MembershipPackageFormData> {
-  const user = await getAuthenticatedUser()
-  const supabase = await createClient()
-  const now = new Date()
-  const monthStart = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
-  )
-  const nextMonthStart = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)
-  )
-
-  let allowedFacilityIds: string[] | null = null
-
-  if (user.role === "manager") {
-    const { data: managerData } = await supabase
-      .from("facility_managers")
-      .select("facility_id")
-      .eq("manager_id", user.id)
-    if (managerData && managerData.length > 0) {
-      allowedFacilityIds = managerData.map((m) => m.facility_id)
-    } else {
-      allowedFacilityIds = []
-    }
-  } else if (user.role === "owner") {
-    const { data: ownedFacilities } = await supabase
-      .from("gym_facilities")
-      .select("id")
-      .eq("owner_id", user.id)
-    if (ownedFacilities && ownedFacilities.length > 0) {
-      allowedFacilityIds = ownedFacilities.map((f) => f.id)
-    } else {
-      allowedFacilityIds = []
-    }
-  }
-
-  const facilitiesQuery = supabase
-    .from("gym_facilities")
-    .select("id, name")
-    .order("created_at", { ascending: true })
-
-  if (allowedFacilityIds) {
-    if (allowedFacilityIds.length > 0) {
-      facilitiesQuery.in("id", allowedFacilityIds)
-    } else {
-      facilitiesQuery.eq("id", "none")
-    }
-  }
-
-  const roomsQuery = supabase
-    .from("rooms")
-    .select("id, facility_id, name")
-    .order("name", { ascending: true })
-
-  if (allowedFacilityIds) {
-    if (allowedFacilityIds.length > 0) {
-      roomsQuery.in("facility_id", allowedFacilityIds)
-    } else {
-      roomsQuery.eq("facility_id", "none")
-    }
-  }
-
-  const packagesQuery = supabase
-    .from("membership_packages")
-    .select(
-      "id, facility_id, name, description, price, has_pt, duration_days, session_count, status, release_date, end_date"
-    )
-    .order("price", { ascending: true })
-
-  if (allowedFacilityIds) {
-    if (allowedFacilityIds.length > 0) {
-      packagesQuery.in("facility_id", allowedFacilityIds)
-    } else {
-      packagesQuery.eq("facility_id", "none")
-    }
-  }
-
-  const [
-    facilitiesResult,
-    roomsResult,
-    packagesResult,
-    packageRoomsResult,
-    subscriptionsResult,
-    paymentsResult,
-  ] = await Promise.all([
-    facilitiesQuery,
-    roomsQuery,
-    packagesQuery,
-    supabase.from("membership_package_rooms").select("package_id, room_id"),
-    supabase
-      .from("membership_subscriptions")
-      .select(
-        "id, member_id, package_id, status, activated_at, starts_at, expires_at, cancelled_at, created_at"
-      ),
-    fetchAllPages(
-      supabase
-        .from("membership_payments")
-        .select("subscription_id, amount, paid_at")
-        .eq("status", "paid")
-        .gte("paid_at", monthStart.toISOString())
-        .lt("paid_at", nextMonthStart.toISOString())
-        .order("paid_at", { ascending: true })
-        .order("id", { ascending: true })
-    ),
-  ])
-
-  const queryError = [
-    facilitiesResult.error,
-    roomsResult.error,
-    packagesResult.error,
-    packageRoomsResult.error,
-    subscriptionsResult.error,
-    paymentsResult.error,
-  ].find(Boolean)
-
-  const facilities = (facilitiesResult.data ?? []) as FacilityRow[]
-  const rooms = (roomsResult.data ?? []) as RoomRow[]
-  const packageRows = (packagesResult.data ?? []) as MembershipPackageRow[]
-  const packageRoomRows = (packageRoomsResult.data ?? []) as PackageRoomRow[]
-  let subscriptions = (subscriptionsResult.data ?? []) as SubscriptionRow[]
-  const payments = (paymentsResult.data ?? []) as PaymentRow[]
-
-  if (allowedFacilityIds) {
-    const allowedPackageIds = new Set(packageRows.map((p) => p.id))
-    subscriptions = subscriptions.filter((s) =>
-      allowedPackageIds.has(s.package_id)
-    )
-  }
-  const roomNameById = new Map(rooms.map((room) => [room.id, room.name]))
-  const roomIdsByPackage = new Map<string, string[]>()
-  const roomNamesByPackage = new Map<string, string[]>()
-
-  for (const packageRoom of packageRoomRows) {
-    const roomIds = roomIdsByPackage.get(packageRoom.package_id) ?? []
-    roomIds.push(packageRoom.room_id)
-    roomIdsByPackage.set(packageRoom.package_id, roomIds)
-
-    const roomName = roomNameById.get(packageRoom.room_id)
-
-    if (!roomName) {
-      continue
-    }
-
-    const roomNames = roomNamesByPackage.get(packageRoom.package_id) ?? []
-    roomNames.push(roomName)
-    roomNamesByPackage.set(packageRoom.package_id, roomNames)
-  }
-
-  const activeMembersByPackage = new Map<string, Set<string>>()
-  const packageIdBySubscription = new Map<string, string>()
-
-  for (const subscription of subscriptions) {
-    packageIdBySubscription.set(subscription.id, subscription.package_id)
-
-    if (
-      subscription.status !== "active" ||
-      !isSubscriptionActiveAt(subscription, now)
-    ) {
-      continue
-    }
-
-    const packageMembers =
-      activeMembersByPackage.get(subscription.package_id) ?? new Set<string>()
-    packageMembers.add(subscription.member_id)
-    activeMembersByPackage.set(subscription.package_id, packageMembers)
-  }
-
-  const revenueByPackage = new Map<string, number>()
-
-  for (const payment of payments) {
-    const packageId = packageIdBySubscription.get(payment.subscription_id)
-
-    if (!packageId) {
-      continue
-    }
-
-    revenueByPackage.set(
-      packageId,
-      (revenueByPackage.get(packageId) ?? 0) + toNumber(payment.amount)
-    )
-  }
-
-  const packages = packageRows.map((packageRow, index) => {
-    const roomIds = (roomIdsByPackage.get(packageRow.id) ?? []).sort()
-
-    return buildFormValues({
-      packageRow,
-      roomIds,
-      activeMembers: activeMembersByPackage.get(packageRow.id)?.size ?? 0,
-      revenueLabel: currencyFormatter.format(
-        revenueByPackage.get(packageRow.id) ?? 0
-      ),
-      color: planColors[index % planColors.length],
-    })
-  })
-
-  const selectedPackage =
-    packages.find(
-      (membershipPackage) => membershipPackage.id === selectedPackageId
-    ) ??
-    packages[0] ??
-    null
-  const defaultFacilityId = facilities[0]?.id ?? ""
-  const defaultValues: MembershipPackageFormValues = {
-    id: "",
-    facilityId: defaultFacilityId,
-    name: "",
-    description: "",
-    price: "0",
-    planKind: "access",
-    durationDays: "30",
-    sessionCount: "10",
-    status: "active",
-    releaseDate: "",
-    endDate: "",
-    roomIds: [],
-    color: defaultMembershipColor,
-    features: [],
-    activeMembers: 0,
-    revenueLabel: "$0",
-  }
-
-  return {
-    facilities,
-    rooms: rooms.map((room) => ({
-      id: room.id,
-      facilityId: room.facility_id,
-      name: room.name,
-    })),
-    packages,
-    defaultValues,
-    selectedPackage,
-    errorMessage: queryError?.message,
+    roomIds,
   }
 }

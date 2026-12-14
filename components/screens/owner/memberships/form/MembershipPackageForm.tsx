@@ -1,718 +1,366 @@
 "use client"
 
-import { useActionState, useMemo, useState } from "react"
-import Link from "next/link"
-import { Archive, CircleAlert, CirclePlus, Loader2, Save } from "lucide-react"
+import { useActionState, useState, useTransition } from "react"
+import { useSearchParams } from "next/navigation"
+import { EditorPanel } from "@/components/ui/editor-panel"
+import { Dialog } from "radix-ui"
+import { Loader2, Plus } from "lucide-react"
 
 import {
   archiveMembershipPackage,
+  createMembershipPackage,
   deleteMembershipPackage,
+  updateMembershipPackage,
 } from "@/app/(main)/memberships/actions"
 import { DatePickerInput } from "@/components/DatePickerInput"
 import { DeleteConfirmationButton } from "@/components/DeleteConfirmationButton"
-import { PageShell } from "@/components/PageShell"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
+import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
-import { MembershipColorPicker } from "@/components/screens/owner/memberships/form/MembershipColorPicker"
-import { MembershipFeatureEditor } from "@/components/screens/owner/memberships/form/MembershipFeatureEditor"
-import { MembershipPlanPreview } from "@/components/screens/owner/memberships/form/MembershipPlanPreview"
-import { MembershipRoomSelector } from "@/components/screens/owner/memberships/form/MembershipRoomSelector"
-import type {
-  MembershipFormMode,
-  MembershipFormState,
-  MembershipPackageFormData,
-  MembershipPackageFormValues,
-  MembershipPlanKind,
-  MembershipStatus,
+import {
+  initialMembershipFormState,
+  type MembershipPackageFormData,
+  type MembershipPackageFormValues,
 } from "@/lib/features/owner/memberships/form/types"
-import { initialMembershipFormState } from "@/lib/features/owner/memberships/form/types"
+import type { MembershipPlanView } from "../OwnerMembershipsPage"
+import { MembershipRoomSelector } from "./MembershipRoomSelector"
 
-export type MembershipFormAction = (
-  state: MembershipFormState,
-  formData: FormData
-) => Promise<MembershipFormState>
+export function openMembershipPlan(id: string) {
+  const url = new URL(window.location.href)
+  url.searchParams.set("plan", id)
+  window.history.pushState({ membershipPanel: true }, "", url)
+}
 
-interface MembershipPackageFormProps {
-  mode: MembershipFormMode
+function closePlan() {
+  // Only pop entries opened from this list. A shared URL can be the first page.
+  if (window.history.state?.membershipPanel) {
+    window.history.back()
+    return
+  }
+  const url = new URL(window.location.href)
+  url.searchParams.delete("plan")
+  window.history.replaceState(null, "", url)
+}
+
+interface EditorProps {
   data: MembershipPackageFormData
-  action: MembershipFormAction
-}
-
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-})
-
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeZone: "UTC",
-})
-
-function formatCurrency(value: string) {
-  const number = Number(value)
-
-  if (!Number.isFinite(number)) {
-    return "$0"
-  }
-
-  return currencyFormatter.format(number)
-}
-
-function formatTerm(planKind: MembershipPlanKind, value: string) {
-  const number = Number(value)
-
-  if (!Number.isFinite(number) || number <= 0) {
-    return planKind === "pt" ? "0 sessions" : "0 days"
-  }
-
-  if (planKind === "pt") {
-    return `${number} ${number === 1 ? "session" : "sessions"}`
-  }
-
-  if (number % 365 === 0) {
-    const years = number / 365
-    return `${years} ${years === 1 ? "year" : "years"}`
-  }
-
-  if (number % 30 === 0) {
-    const months = number / 30
-    return `${months} ${months === 1 ? "month" : "months"}`
-  }
-
-  return `${number} days`
-}
-
-function formatDateLabel(value: string) {
-  if (!value) {
-    return null
-  }
-
-  const date = new Date(`${value}T00:00:00.000Z`)
-
-  if (Number.isNaN(date.valueOf())) {
-    return null
-  }
-
-  return dateFormatter.format(date)
-}
-
-function formatAvailabilityFeature(releaseDate: string, endDate: string) {
-  const releaseDateLabel = formatDateLabel(releaseDate)
-  const endDateLabel = formatDateLabel(endDate)
-
-  if (releaseDateLabel && endDateLabel) {
-    return `Available ${releaseDateLabel} through ${endDateLabel}`
-  }
-
-  if (releaseDateLabel) {
-    return `Available from ${releaseDateLabel}`
-  }
-
-  if (endDateLabel) {
-    return `Available until ${endDateLabel}`
-  }
-
-  return "Available immediately"
-}
-
-function visibleFeatures(
-  features: readonly string[],
-  fallbackFeatures: readonly string[]
-) {
-  const cleanedFeatures = features
-    .map((feature) => feature.trim())
-    .filter(Boolean)
-
-  return [...new Set([...fallbackFeatures, ...cleanedFeatures])]
+  plans: readonly MembershipPlanView[]
+  facilityFilter: string
 }
 
 export function MembershipPackageForm({
-  mode,
   data,
-  action,
-}: MembershipPackageFormProps) {
-  const initialValues =
-    mode === "edit" && data.selectedPackage
-      ? data.selectedPackage
-      : data.defaultValues
-  const [packageId, setPackageId] = useState(initialValues.id)
-  const [facilityId, setFacilityId] = useState(initialValues.facilityId)
-  const [name, setName] = useState(initialValues.name)
-  const [description, setDescription] = useState(initialValues.description)
-  const [price, setPrice] = useState(initialValues.price)
-  const [planKind, setPlanKind] = useState<MembershipPlanKind>(
-    initialValues.planKind
-  )
-  const [durationDays, setDurationDays] = useState(initialValues.durationDays)
-  const [sessionCount, setSessionCount] = useState(initialValues.sessionCount)
-  const [status, setStatus] = useState<MembershipStatus>(initialValues.status)
-  const [releaseDate, setReleaseDate] = useState(initialValues.releaseDate)
-  const [endDate, setEndDate] = useState(initialValues.endDate)
-  const [color, setColor] = useState(initialValues.color)
-  const [roomIds, setRoomIds] = useState<string[]>(initialValues.roomIds)
-  const [features, setFeatures] = useState<string[]>(initialValues.features)
-  const [activeMembers, setActiveMembers] = useState(
-    initialValues.activeMembers
-  )
-  const [revenueLabel, setRevenueLabel] = useState(initialValues.revenueLabel)
-  const [state, formAction, pending] = useActionState(
-    action,
-    initialMembershipFormState
-  )
-
-  const roomsForFacility = useMemo(
-    () => data.rooms.filter((room) => room.facilityId === facilityId),
-    [data.rooms, facilityId]
-  )
-  const selectedRoomNames = useMemo(
-    () =>
-      roomsForFacility
-        .filter((room) => roomIds.includes(room.id))
-        .map((room) => room.name),
-    [roomIds, roomsForFacility]
-  )
-  const fallbackFeatures = useMemo(() => {
-    const accessLabel =
-      planKind === "pt"
-        ? `${sessionCount || "0"} personal training sessions`
-        : `${durationDays || "0"} days of facility access`
-    const roomLabel = selectedRoomNames.length
-      ? `Room access: ${selectedRoomNames.join(", ")}`
-      : "No room access assigned"
-    const availabilityLabel = formatAvailabilityFeature(releaseDate, endDate)
-
-    return planKind === "pt"
-      ? [
-          accessLabel,
-          roomLabel,
-          availabilityLabel,
-          "Personal trainer assignment included",
-        ]
-      : [accessLabel, roomLabel, availabilityLabel]
-  }, [
-    durationDays,
-    endDate,
-    planKind,
-    releaseDate,
-    selectedRoomNames,
-    sessionCount,
-  ])
-  const previewFeatures = visibleFeatures(features, fallbackFeatures)
-  const termLabel = formatTerm(
-    planKind,
-    planKind === "pt" ? sessionCount : durationDays
-  )
-
-  function applyValues(nextValues: MembershipPackageFormValues) {
-    setPackageId(nextValues.id)
-    setFacilityId(nextValues.facilityId)
-    setName(nextValues.name)
-    setDescription(nextValues.description)
-    setPrice(nextValues.price)
-    setPlanKind(nextValues.planKind)
-    setDurationDays(nextValues.durationDays)
-    setSessionCount(nextValues.sessionCount)
-    setStatus(nextValues.status)
-    setReleaseDate(nextValues.releaseDate)
-    setEndDate(nextValues.endDate)
-    setColor(nextValues.color)
-    setRoomIds(nextValues.roomIds)
-    setFeatures(nextValues.features)
-    setActiveMembers(nextValues.activeMembers)
-    setRevenueLabel(nextValues.revenueLabel)
-  }
-
-  function handleFacilityChange(nextFacilityId: string) {
-    setFacilityId(nextFacilityId)
-    const nextFacilityRoomIds = new Set(
-      data.rooms
-        .filter((room) => room.facilityId === nextFacilityId)
-        .map((room) => room.id)
-    )
-    setRoomIds((currentRoomIds) =>
-      currentRoomIds.filter((roomId) => nextFacilityRoomIds.has(roomId))
-    )
-  }
-
-  const title =
-    mode === "create" ? "Create membership plan" : "Edit membership plan"
-  const descriptionText =
-    mode === "create"
-      ? "Build a package from real facility, room, and pricing data."
-      : "Update an existing package and preview the card before saving."
-  const canEdit = mode === "create" || data.packages.length > 0
-
-  if (!canEdit) {
-    return (
-      <PageShell
-        backHref="/memberships"
-        title={title}
-        description={descriptionText}
-      >
-        <Card>
-          <CardHeader>
-            <CardTitle>No membership plans found</CardTitle>
-            <CardDescription>
-              Create a package before opening the edit form.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild>
-              <Link href="/memberships/create">
-                <CirclePlus data-icon="inline-start" />
-                Create membership
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </PageShell>
-    )
-  }
+  plans,
+  facilityFilter,
+}: EditorProps) {
+  const id = useSearchParams().get("plan")
+  // Preserve the outgoing panel while Radix runs its exit animation.
+  const [lastId, setLastId] = useState(id)
+  if (id && id !== lastId) setLastId(id)
+  const selection = id ?? lastId
+  const adding = selection === "add"
+  const plan = plans.find((item) => item.id === selection)
+  const initial = adding
+    ? {
+        ...data.defaultValues,
+        facilityId:
+          facilityFilter === "all"
+            ? data.defaultValues.facilityId
+            : facilityFilter,
+      }
+    : data.packages.find((item) => item.id === selection)
 
   return (
-    <PageShell
-      backHref="/memberships"
-      title={title}
-      description={descriptionText}
+    <Dialog.Root
+      open={!!id}
+      onOpenChange={(open) => {
+        if (!open) closePlan()
+      }}
     >
-      {data.errorMessage ? (
-        <Alert variant="destructive">
-          <CircleAlert />
-          <AlertTitle>Membership form data could not be loaded</AlertTitle>
-          <AlertDescription>{data.errorMessage}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      <form
-        action={formAction}
-        className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]"
+      <EditorPanel
+        mode={adding ? "add" : "edit"}
+        title={
+          adding ? "Add membership plan" : (plan?.name ?? "Plan unavailable")
+        }
+        onCloseAutoFocus={(event) => {
+          const trigger =
+            document.getElementById(`membership-plan-${selection}`) ??
+            document.getElementById("membership-plan-add")
+          if (trigger) {
+            event.preventDefault()
+            trigger.focus({ preventScroll: true })
+          }
+        }}
       >
-        <input type="hidden" name="id" value={packageId} />
-        <input type="hidden" name="packageId" value={packageId} />
-        <input type="hidden" name="facilityId" value={facilityId} />
-        <input type="hidden" name="planKind" value={planKind} />
-        <input type="hidden" name="status" value={status} />
-        <input type="hidden" name="color" value={color} />
-        {roomIds.map((roomId) => (
-          <input key={roomId} type="hidden" name="roomIds" value={roomId} />
-        ))}
-        {features.map((feature, index) => (
-          <input key={index} type="hidden" name="features" value={feature} />
-        ))}
+        {initial ? (
+          <PlanFields
+            key={selection}
+            initial={initial}
+            data={data}
+            plan={plan}
+          />
+        ) : (
+          <p className="p-5">This membership plan is no longer available.</p>
+        )}
+      </EditorPanel>
+    </Dialog.Root>
+  )
+}
 
-        <div className="flex min-w-0 flex-col gap-4">
-          {mode === "edit" ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Plan to edit</CardTitle>
-                <CardDescription>
-                  Select any package available to your role.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Field>
-                  <FieldLabel>Membership plan</FieldLabel>
-                  <Select
-                    value={packageId}
-                    onValueChange={(nextPackageId) => {
-                      const nextValues = data.packages.find(
-                        (membershipPackage) =>
-                          membershipPackage.id === nextPackageId
-                      )
-
-                      if (nextValues) {
-                        applyValues(nextValues)
-                      }
-                    }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a plan" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {data.packages.map((membershipPackage) => (
-                          <SelectItem
-                            key={membershipPackage.id}
-                            value={membershipPackage.id}
-                          >
-                            {membershipPackage.name}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </CardContent>
-            </Card>
-          ) : null}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Plan details</CardTitle>
-              <CardDescription>
-                Name, facility, availability, and description.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="membership-name">Plan name</FieldLabel>
-                  <Input
-                    id="membership-name"
-                    name="name"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder="Elite 1 Year"
-                    required
-                  />
-                </Field>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field>
-                    <FieldLabel>Facility</FieldLabel>
-                    <Select
-                      value={facilityId}
-                      onValueChange={handleFacilityChange}
-                      disabled={!data.facilities.length}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select facility" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {data.facilities.map((facility) => (
-                            <SelectItem key={facility.id} value={facility.id}>
-                              {facility.name}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </div>
-
-                <Field
-                  orientation="horizontal"
-                  data-disabled={status === "archived" ? true : undefined}
-                  className="rounded-2xl border bg-card p-3"
-                >
-                  <FieldContent>
-                    <FieldLabel htmlFor="membership-active">
-                      {status === "archived" ? "Archived plan" : "Active plan"}
-                    </FieldLabel>
-                    <FieldDescription>
-                      {status === "archived"
-                        ? "Archived plans cannot be toggled active from this form."
-                        : "Turn this on when the plan should be available to sell."}
-                    </FieldDescription>
-                  </FieldContent>
-                  <Switch
-                    id="membership-active"
-                    checked={status === "active"}
-                    disabled={status === "archived"}
-                    onCheckedChange={(checked) =>
-                      setStatus(checked ? "active" : "inactive")
-                    }
-                    aria-label="Set membership plan active"
-                  />
-                </Field>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor="membership-release-date">
-                      Release date
-                    </FieldLabel>
-                    <DatePickerInput
-                      id="membership-release-date"
-                      name="releaseDate"
-                      value={releaseDate}
-                      onChange={setReleaseDate}
-                      ariaLabel="Membership release date"
-                    />
-                    <FieldDescription>
-                      Leave empty to release this plan immediately.
-                    </FieldDescription>
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="membership-end-date">
-                      End date
-                    </FieldLabel>
-                    <DatePickerInput
-                      id="membership-end-date"
-                      name="endDate"
-                      min={releaseDate || undefined}
-                      value={endDate}
-                      onChange={setEndDate}
-                      ariaLabel="Membership end date"
-                    />
-                    <FieldDescription>
-                      Optional. Leave empty if the plan has no end date.
-                    </FieldDescription>
-                  </Field>
-                </div>
-
-                <Field>
-                  <FieldLabel htmlFor="membership-description">
-                    Description
-                  </FieldLabel>
-                  <Textarea
-                    id="membership-description"
-                    name="description"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    placeholder="Best for committed members who need full access."
-                    rows={3}
-                  />
-                </Field>
-              </FieldGroup>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Pricing and package type</CardTitle>
-              <CardDescription>
-                Non-PT plans use duration days. PT plans use session count.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FieldGroup>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor="membership-price">Price</FieldLabel>
-                    <Input
-                      id="membership-price"
-                      name="price"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={price}
-                      onChange={(event) => setPrice(event.target.value)}
-                      required
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel>Package type</FieldLabel>
-                    <Select
-                      value={planKind}
-                      onValueChange={(nextPlanKind) =>
-                        setPlanKind(nextPlanKind as MembershipPlanKind)
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="access">
-                            Facility access
-                          </SelectItem>
-                          <SelectItem value="pt">Personal training</SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </div>
-
-                {planKind === "pt" ? (
-                  <Field>
-                    <FieldLabel htmlFor="membership-session-count">
-                      Session count
-                    </FieldLabel>
-                    <Input
-                      id="membership-session-count"
-                      name="sessionCount"
-                      type="number"
-                      min="1"
-                      step="1"
-                      value={sessionCount}
-                      onChange={(event) => setSessionCount(event.target.value)}
-                      required
-                    />
-                  </Field>
-                ) : (
-                  <Field>
-                    <FieldLabel htmlFor="membership-duration-days">
-                      Duration days
-                    </FieldLabel>
-                    <Input
-                      id="membership-duration-days"
-                      name="durationDays"
-                      type="number"
-                      min="1"
-                      step="1"
-                      value={durationDays}
-                      onChange={(event) => setDurationDays(event.target.value)}
-                      required
-                    />
-                  </Field>
-                )}
-              </FieldGroup>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Room access</CardTitle>
-              <CardDescription>
-                Assign rooms from the selected facility.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <MembershipRoomSelector
-                rooms={roomsForFacility}
-                selectedRoomIds={roomIds}
-                onChange={setRoomIds}
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Card style and preview highlights</CardTitle>
-              <CardDescription>
-                These controls tune the live card preview. The persisted data is
-                still the package fields above.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FieldGroup>
-                <Field>
-                  <FieldLabel>Color</FieldLabel>
-                  <MembershipColorPicker value={color} onChange={setColor} />
-                </Field>
-
-                <Field>
-                  <FieldLabel>Preview highlights</FieldLabel>
-                  <MembershipFeatureEditor
-                    features={features}
-                    onChange={setFeatures}
-                  />
-                  <FieldDescription>
-                    Duration and room access stay in the preview. Add optional
-                    highlights here for extra selling points.
-                  </FieldDescription>
-                </Field>
-              </FieldGroup>
-            </CardContent>
-          </Card>
-
-          {state.error ? (
-            <Alert variant="destructive">
-              <CircleAlert />
-              <AlertDescription>{state.error}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <div className="flex flex-col gap-2 rounded-2xl border bg-card p-3 sm:flex-row sm:justify-end">
-            {mode === "edit" ? (
-              <>
-                <DeleteConfirmationButton
-                  action={deleteMembershipPackage}
-                  description={`Delete ${name || "this membership plan"}? This permanently removes the plan and its room access. Plans with subscription history must be archived instead.`}
-                  inputName="packageId"
-                  inputValue={packageId}
-                  label="Delete"
-                  size="default"
-                  successMessage="Membership plan deleted"
-                  title="Delete membership plan?"
-                />
-                {status !== "archived" ? (
-                  <Button
-                    type="submit"
-                    formAction={archiveMembershipPackage}
-                    variant="destructive"
-                    disabled={pending}
-                    formNoValidate
-                  >
-                    <Archive data-icon="inline-start" />
-                    Archive plan
-                  </Button>
-                ) : null}
-              </>
-            ) : null}
-            <Button variant="outline" asChild>
-              <Link href="/memberships">Cancel</Link>
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? (
-                <>
-                  <Loader2 data-icon="inline-start" className="animate-spin" />
-                  Saving
-                </>
-              ) : mode === "create" ? (
-                <>
-                  <CirclePlus data-icon="inline-start" />
-                  Create membership
-                </>
-              ) : (
-                <>
-                  <Save data-icon="inline-start" />
-                  Save changes
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-
-        <aside className="h-fit lg:sticky lg:top-8">
-          <div className="flex flex-col gap-3">
-            <div>
-              <h2 className="font-heading text-lg font-semibold tracking-tight">
-                Plan card preview
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                This mirrors the membership card shown on the listing page.
+function PlanFields({
+  initial,
+  data,
+  plan,
+}: {
+  initial: MembershipPackageFormValues
+  data: MembershipPackageFormData
+  plan?: MembershipPlanView
+}) {
+  const [draft, setDraft] = useState(initial)
+  const [archiving, startArchive] = useTransition()
+  const [state, submit, saving] = useActionState(
+    initial.id ? updateMembershipPackage : createMembershipPackage,
+    initialMembershipFormState
+  )
+  const pending = saving || archiving
+  const pt = draft.planKind === "pt"
+  const rooms = data.rooms.filter(
+    (room) => room.facilityId === draft.facilityId
+  )
+  const update = (changes: Partial<MembershipPackageFormValues>) =>
+    setDraft((current) => ({ ...current, ...changes }))
+  return (
+    <form action={submit} className="flex min-h-0 flex-col">
+      <input type="hidden" name="id" value={initial.id} />
+      <input type="hidden" name="packageId" value={initial.id} />
+      {draft.roomIds.map((id) => (
+        <input key={id} type="hidden" name="roomIds" value={id} />
+      ))}
+      <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-5">
+        {plan && (
+          <div className="mb-5 flex items-center gap-4 border-b py-5">
+            <span
+              aria-hidden="true"
+              className="grid size-16 shrink-0 place-items-center rounded-2xl text-xl font-bold"
+              style={{
+                backgroundColor: `color-mix(in srgb, ${plan.color} 25%, var(--background))`,
+              }}
+            >
+              {plan.name
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((word) => word[0])
+                .join("")
+                .toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{plan.facilityName}</p>
+              <p className="text-xs text-muted-foreground">
+                {plan.activeMembers} active members · {plan.revenueLabel}{" "}
+                revenue
               </p>
             </div>
-            <MembershipPlanPreview
-              name={name}
-              description={description}
-              priceLabel={formatCurrency(price)}
-              termLabel={termLabel}
-              status={status}
-              color={color}
-              features={previewFeatures}
-              activeMembers={activeMembers}
-              revenueLabel={revenueLabel}
-            />
-            {mode === "edit" ? (
-              <p className="text-xs text-muted-foreground">
-                Member and revenue numbers are read-only statistics from the
-                current package.
-              </p>
-            ) : null}
           </div>
-        </aside>
-      </form>
-    </PageShell>
+        )}
+        <div className="grid grid-cols-1 gap-3.5 min-[420px]:grid-cols-2 [&_[data-slot=input-group]]:rounded-[14px] [&_input]:rounded-[14px] [&_input]:font-normal [&_input]:text-foreground [&_label]:flex [&_label]:min-w-0 [&_label]:flex-col [&_label]:gap-1.5 [&_label]:text-xs [&_label]:font-semibold [&_label]:text-muted-foreground [&_select]:rounded-[14px] [&_select]:font-normal [&_select]:text-foreground [&_textarea]:font-normal [&_textarea]:text-foreground">
+          <label className="col-span-full">
+            Plan name
+            <Input
+              name="name"
+              value={draft.name}
+              onChange={(e) => update({ name: e.target.value })}
+              placeholder="Elite 1 Year"
+              required
+            />
+          </label>
+          <label>
+            Facility
+            <NativeSelect
+              className="w-full"
+              name="facilityId"
+              required
+              value={draft.facilityId}
+              onChange={(e) =>
+                update({ facilityId: e.target.value, roomIds: [] })
+              }
+            >
+              {data.facilities.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          <label>
+            Status
+            <NativeSelect
+              className="w-full"
+              name="status"
+              value={draft.status}
+              disabled={initial.status === "archived"}
+              onChange={(e) =>
+                update({
+                  status: e.target.value === "active" ? "active" : "inactive",
+                })
+              }
+            >
+              {initial.status === "archived" ? (
+                <option value="archived">Archived</option>
+              ) : (
+                <>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </>
+              )}
+            </NativeSelect>
+          </label>
+          {initial.status === "archived" && (
+            <input type="hidden" name="status" value="archived" />
+          )}
+          <label>
+            Package type
+            <NativeSelect
+              className="w-full"
+              name="planKind"
+              value={draft.planKind}
+              onChange={(e) =>
+                update({ planKind: e.target.value === "pt" ? "pt" : "access" })
+              }
+            >
+              <option value="access">Facility access</option>
+              <option value="pt">Personal training</option>
+            </NativeSelect>
+          </label>
+          <label>
+            {pt ? "Session count" : "Duration (days)"}
+            <Input
+              name={pt ? "sessionCount" : "durationDays"}
+              type="number"
+              min="1"
+              required
+              value={pt ? draft.sessionCount : draft.durationDays}
+              onChange={(e) =>
+                update(
+                  pt
+                    ? { sessionCount: e.target.value }
+                    : { durationDays: e.target.value }
+                )
+              }
+            />
+          </label>
+          <label className="col-span-full">
+            Price (USD)
+            <Input
+              name="price"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              value={draft.price}
+              onChange={(e) => update({ price: e.target.value })}
+            />
+          </label>
+          <div>
+            <label className="mb-1.5" htmlFor="plan-start">
+              Release date
+            </label>
+            <DatePickerInput
+              id="plan-start"
+              name="releaseDate"
+              ariaLabel="Release date"
+              value={draft.releaseDate}
+              onChange={(releaseDate) => update({ releaseDate })}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5" htmlFor="plan-end">
+              End date
+            </label>
+            <DatePickerInput
+              id="plan-end"
+              name="endDate"
+              ariaLabel="End date"
+              min={draft.releaseDate || undefined}
+              value={draft.endDate}
+              onChange={(endDate) => update({ endDate })}
+            />
+          </div>
+          <label className="col-span-full">
+            Description
+            <Textarea
+              name="description"
+              className="min-h-20 rounded-[14px]"
+              value={draft.description}
+              placeholder="What does this plan include?"
+              onChange={(e) => update({ description: e.target.value })}
+            />
+          </label>
+        </div>
+        <fieldset className="mt-4 min-w-0">
+          <legend className="mb-2 text-xs font-semibold text-muted-foreground">
+            Room access
+          </legend>
+          <MembershipRoomSelector
+            rooms={rooms}
+            selectedRoomIds={draft.roomIds}
+            onChange={(roomIds) => update({ roomIds })}
+          />
+        </fieldset>
+        {plan && (
+          <div className="mt-5 flex flex-wrap gap-2 border-t pt-4">
+            {initial.status !== "archived" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  startArchive(async () => {
+                    const payload = new FormData()
+                    payload.set("packageId", initial.id)
+                    await archiveMembershipPackage(payload)
+                  })
+                }
+                disabled={pending}
+              >
+                Archive plan
+              </Button>
+            )}
+            <DeleteConfirmationButton
+              action={deleteMembershipPackage}
+              description={`Permanently delete ${plan.name} and its room access? Plans with subscription history must be archived instead.`}
+              inputName="packageId"
+              inputValue={plan.id}
+              title="Delete membership plan?"
+              successMessage="Membership plan deleted"
+              onDeleteSuccess={closePlan}
+              disabled={pending}
+            />
+          </div>
+        )}
+      </div>
+      <footer className="shrink-0 border-t px-5 py-4">
+        {(state.error || !data.facilities.length) && (
+          <p role="alert" className="mb-3 text-destructive">
+            {state.error || "Add a facility before creating a plan."}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Dialog.Close asChild>
+            <Button type="button" variant="outline" disabled={pending}>
+              Cancel
+            </Button>
+          </Dialog.Close>
+          <Button
+            type="submit"
+            disabled={pending || !data.facilities.length}
+            className="bg-[var(--pill)] text-[var(--on-pill)] hover:bg-[var(--pill)] hover:opacity-90"
+          >
+            {pending ? <Loader2 className="animate-spin" /> : !plan && <Plus />}
+            {pending ? "Saving" : plan ? "Save changes" : "Add plan"}
+          </Button>
+        </div>
+      </footer>
+    </form>
   )
 }

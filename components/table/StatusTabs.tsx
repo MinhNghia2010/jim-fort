@@ -27,6 +27,7 @@ export function StatusTabs<TValue extends string>({
   return (
     <div
       role="group"
+      data-slot="status-tabs"
       aria-label={label}
       className={cn(
         "-mx-1 no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto px-1 py-0.5",
@@ -41,7 +42,13 @@ export function StatusTabs<TValue extends string>({
             key={option.value}
             type="button"
             aria-pressed={selected}
-            onClick={() => onValueChange(option.value)}
+            onClick={(event) => {
+              event.currentTarget.scrollIntoView({
+                block: "nearest",
+                inline: "nearest",
+              })
+              onValueChange(option.value)
+            }}
             className={cn(
               "inline-flex h-9 shrink-0 items-center gap-2 rounded-full pr-2 pl-3.5 text-[13px] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 ease-out-quart outline-none focus-visible:ring-3 focus-visible:ring-ring/40 active:scale-[0.97]",
               selected

@@ -16,9 +16,15 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { formatSubscriptionLabel } from "@/lib/features/shared/subscriptions/detail-utils"
 
+const paymentParents = {
+  "/payments": "Payments",
+  "/revenue": "Revenue",
+  "/subscriptions": "Subscriptions",
+}
+
 interface MemberPaymentDetailPageProps {
   paymentId: string
-  backHref?: string
+  backHref?: keyof typeof paymentParents
   viewerLabel?: string
   canOpenSubscription?: boolean
 }
@@ -53,7 +59,7 @@ function PaymentNotFound({
 }: MemberPaymentDetailPageProps) {
   return (
     <PageShell
-      backHref={backHref}
+      parents={[{ href: backHref, label: paymentParents[backHref] }]}
       title="Payment not found"
       description="This payment is not available from your account."
     >
@@ -68,11 +74,6 @@ function PaymentNotFound({
             <span className="wrap-anywhere text-foreground">{paymentId}</span>.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button asChild>
-            <Link href={backHref}>Return</Link>
-          </Button>
-        </CardContent>
       </Card>
     </PageShell>
   )
@@ -92,7 +93,7 @@ export async function MemberPaymentDetailPage({
 
   return (
     <PageShell
-      backHref={backHref}
+      parents={[{ href: backHref, label: paymentParents[backHref] }]}
       eyebrow={viewerLabel}
       title="Payment detail"
       description={`Recorded ${formatDate(payment.createdAt)}`}

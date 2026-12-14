@@ -1,7 +1,7 @@
 "use server"
 
-import { getEquipmentHref } from "@/app/(main)/facility/data"
-import { getMembersPageData } from "@/app/(main)/members/data"
+import { getEquipmentLinks } from "@/app/(main)/facility/data"
+import { getMemberSearchData } from "@/app/(main)/members/data"
 import {
   getManagerStaffPageData,
   getOwnerStaffPageData,
@@ -39,7 +39,7 @@ function joinHint(...parts: Array<string | null | undefined>) {
 }
 
 async function memberRecords(): Promise<CommandRecord[]> {
-  const members = await getMembersPageData()
+  const members = await getMemberSearchData()
 
   return members.map((member) => ({
     id: `member-${member.id}`,
@@ -107,35 +107,24 @@ async function equipmentRecords(): Promise<CommandRecord[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("gym_equipments")
-    .select(
-      "id, name, equipment_code, room_id, status, facility:gym_facilities(id, name)"
-    )
+    .select("id, name, equipment_code, room_id, status, facility_id")
     .order("name")
     .limit(MAX_PER_GROUP)
 
   if (error) throw error
 
-  return (
-    data as unknown as Array<{
-      id: string
-      name: string
-      equipment_code: string | null
-      room_id: string | null
-      status: string
-      facility: Relation<{ id: string; name: string | null }>
-    }>
-  ).flatMap((equipment) => {
-    const facilityId = one(equipment.facility)?.id
-
-    if (!facilityId || !equipment.room_id) return []
-
+  const rows = data ?? []
+  const links = await getEquipmentLinks(rows)
+  return rows.flatMap((equipment) => {
+    const href = links.get(equipment.id)
+    if (!href) return []
     return [
       {
         id: `equipment-${equipment.id}`,
         group: "Equipment" as const,
         label: equipment.name,
         hint: joinHint(equipment.equipment_code, equipment.status),
-        href: getEquipmentHref(facilityId, equipment.room_id, equipment.id),
+        href,
       },
     ]
   })

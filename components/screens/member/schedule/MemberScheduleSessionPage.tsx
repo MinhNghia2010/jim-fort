@@ -80,7 +80,7 @@ export async function MemberScheduleSessionPage({
 
   return (
     <PageShell
-      backHref="/schedule"
+      parents={[{ label: "Schedule", href: "/schedule" }]}
       title={session ? `Session ${session.session_number}` : "Session"}
       description={
         session?.membership_subscriptions?.membership_packages?.name ??

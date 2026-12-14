@@ -52,8 +52,7 @@ function VoucherNotFoundContent({
 }: OwnerVoucherDetailPageRouteProps) {
   return (
     <PageShell
-      backHref="/vouchers"
-      backLabel="Back to vouchers"
+      parents={[{ label: "Vouchers", href: "/vouchers" }]}
       title="Voucher not found"
       description="This voucher could not be found from the current live voucher data."
     >
@@ -68,11 +67,6 @@ function VoucherNotFoundContent({
             <span className="font-mono text-foreground">{voucherCode}</span>.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button asChild>
-            <Link href="/vouchers">Return to voucher list</Link>
-          </Button>
-        </CardContent>
       </Card>
     </PageShell>
   )
@@ -87,7 +81,7 @@ function VoucherDetailContent({
 }: OwnerVoucherDetailPageProps) {
   return (
     <PageShell
-      backHref="/vouchers"
+      parents={[{ label: "Vouchers", href: "/vouchers" }]}
       eyebrow={facilityLabel}
       title={voucher.code}
       description="Voucher details, limits, dates, and redemption history."
@@ -189,10 +183,6 @@ function VoucherDetailContent({
       </Card>
 
       <Card className="gap-0 overflow-hidden py-0">
-        <CardHeader className="border-b py-4">
-          <CardTitle>Redemption history</CardTitle>
-          <CardDescription>Payments that used this voucher.</CardDescription>
-        </CardHeader>
         <CardContent className="px-0">
           <OwnerVoucherRedemptionsTable redemptions={redemptions} />
         </CardContent>

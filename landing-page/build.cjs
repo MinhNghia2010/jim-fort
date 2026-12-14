@@ -33,8 +33,8 @@ async function build() {
  export const useLinkStatus=()=>({pending:false})
  const params=new URLSearchParams(); export const useSearchParams=()=>window.demoParams || params; export const usePathname=()=>window.demoPath, useRouter=()=>({push:window.navigate,back:window.demoBack}),useUnreadMessageCount=()=>0
  const ignore=async()=>({})
- export const cancelPendingSubscriptionFromTable=ignore, createMemberSubscription=ignore, cancelPendingSubscription=ignore, cancelPtSession=ignore, markSessionFeedbackRead=ignore, applyVoucher=ignore, savePtPreference=ignore, checkoutSubscription=ignore, decidePtAssignment=ignore
- export const cancelMemberPlan=window.locked,archiveMembershipPackage=window.locked,deleteMembershipPackage=window.locked
+ export const respondFacilityFeedback=window.locked, createFacilityFeedback=ignore, cancelPendingSubscriptionFromTable=ignore, createMemberSubscription=ignore, cancelPendingSubscription=ignore, cancelPtSession=ignore, markSessionFeedbackRead=ignore, applyVoucher=ignore, savePtPreference=ignore, checkoutSubscription=ignore, decidePtAssignment=ignore
+ export const createMembershipPackage=window.locked,updateMembershipPackage=window.locked,cancelMemberPlan=window.locked,archiveMembershipPackage=window.locked,deleteMembershipPackage=window.locked
  export const getCommandIndex=async()=>[]; export const getFacilityHref=id=>'/facility/'+id
  export default function Link({href,onClick,prefetch,scroll,...props}){
    // Demo routes switch locally. Skip the tabs' optimistic Next.js pending

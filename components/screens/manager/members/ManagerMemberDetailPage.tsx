@@ -10,7 +10,6 @@ export function ManagerMemberDetailPage({
   return (
     <OwnerMemberDetailPage
       memberId={memberId}
-      viewerLabel="Manager"
       canEdit={false}
       canDelete={false}
     />

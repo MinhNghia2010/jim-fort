@@ -1,3 +1,4 @@
+import { BreadcrumbSkeleton } from "@/components/loading/BreadcrumbSkeleton"
 import type { ReactNode } from "react"
 
 import {
@@ -57,10 +58,12 @@ export function FormActions({ className }: { className: string }) {
 }
 
 export function DirectoryFormSkeleton({
+  editing = false,
   title,
   description,
   children,
 }: {
+  editing?: boolean
   title: string
   description: string
   children: ReactNode
@@ -70,7 +73,7 @@ export function DirectoryFormSkeleton({
       label={`Loading ${title} form`}
       title={title}
       description={description}
-      back
+      back={<BreadcrumbSkeleton depth={editing ? 3 : 2} />}
       eyebrow
     >
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -105,49 +108,6 @@ export function StaffFields({ addFor }: { addFor?: "owner" | "manager" }) {
   )
 }
 
-function PlanFields({ edit }: { edit: boolean }) {
-  return (
-    <>
-      {edit && (
-        <FieldCard>
-          <SkeletonField />
-        </FieldCard>
-      )}
-      <FieldCard>
-        <SkeletonField />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SkeletonField />
-        </div>
-        <Skeleton className="h-16 rounded-2xl" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FieldWithHint />
-          <FieldWithHint />
-        </div>
-        <SkeletonField tall />
-      </FieldCard>
-      <FieldCard>
-        <FieldRow />
-        <SkeletonField />
-      </FieldCard>
-      <FieldCard>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {[0, 1, 2, 3].map((index) => (
-            <Skeleton key={index} className="h-11 rounded-2xl" />
-          ))}
-        </div>
-      </FieldCard>
-      <FieldCard>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((index) => (
-            <Skeleton key={index} className="h-12 rounded-2xl" />
-          ))}
-        </div>
-        <SkeletonField />
-      </FieldCard>
-    </>
-  )
-}
-
 function VoucherFields() {
   return (
     <>
@@ -166,13 +126,11 @@ function VoucherFields() {
 export function FormSkeleton({
   title,
   description,
-  variant,
 }: {
   title: string
   description: string
-  variant: "create-plan" | "edit-plan" | "voucher"
+  variant: "voucher"
 }) {
-  const plan = variant !== "voucher"
   return (
     <SkeletonPage
       label={`Loading ${title} form`}
@@ -180,42 +138,20 @@ export function FormSkeleton({
       description={description}
       back
     >
-      <div
-        className={cn(
-          "grid items-start gap-6",
-          plan
-            ? "lg:grid-cols-[minmax(0,1fr)_23rem]"
-            : "lg:grid-cols-[1fr_22rem]"
-        )}
-      >
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          {plan ? (
-            <PlanFields edit={variant === "edit-plan"} />
-          ) : (
-            <VoucherFields />
-          )}
+          <VoucherFields />
           <FormActions className="flex-col rounded-2xl border bg-card p-3 max-sm:*:w-full sm:flex-row sm:justify-end" />
         </div>
         <aside className="grid gap-3 lg:sticky lg:top-8">
-          {plan && (
-            <div>
-              <SkeletonLine className="h-4 w-36" lineClassName="h-7" />
-              <SkeletonLine className="w-full" />
-              <SkeletonLine className="w-1/3" />
-            </div>
-          )}
           <SkeletonCard>
             <SkeletonCardHeader actions={1} />
             <CardContent className="grid gap-3">
-              <Skeleton
-                className={
-                  plan ? "h-[4.25rem] rounded-2xl" : "h-[7.625rem] rounded-2xl"
-                }
-              />
+              <Skeleton className="h-[7.625rem] rounded-2xl" />
               <SkeletonLine className="w-5/6" />
               <SkeletonLine className="w-2/3" />
               <SkeletonLine className="w-3/4" />
-              <Skeleton className={plan ? "h-16 rounded-2xl" : "h-4"} />
+              <Skeleton className="h-4" />
             </CardContent>
           </SkeletonCard>
         </aside>

@@ -4,6 +4,7 @@ import { createRoomEquipment } from "@/app/(main)/facility/actions"
 import {
   getFacilityRoomPageData,
   getRoomHref,
+  getFacilityHref,
 } from "@/app/(main)/facility/data"
 import { PageShell } from "@/components/PageShell"
 import { OwnerCreateEquipmentForm } from "@/components/screens/owner/facility/OwnerCreateEquipmentForm"
@@ -19,7 +20,8 @@ export async function OwnerCreateEquipmentPage({
   roomId,
 }: OwnerCreateEquipmentPageProps) {
   const data = await getFacilityRoomPageData(facilityId, roomId)
-  const backHref = getRoomHref(data.facility?.id ?? facilityId, roomId)
+  const facilityHref = getFacilityHref(data.facility?.slug ?? facilityId)
+  const backHref = getRoomHref(data.facility?.slug ?? facilityId, roomId)
 
   if (!data.room && !data.errorMessage) {
     notFound()
@@ -28,8 +30,11 @@ export async function OwnerCreateEquipmentPage({
   if (!data.facility || !data.room) {
     return (
       <PageShell
-        backHref={backHref}
-        backLabel="Back to room"
+        parents={[
+          { label: "Facilities", href: "/facility" },
+          { label: data.facility?.name ?? "Facility", href: facilityHref },
+          { label: data.room?.name ?? "Room", href: backHref },
+        ]}
         eyebrow="Facility equipment"
         title="Equipment cannot be created"
         description="The selected facility room could not be loaded."
@@ -55,6 +60,7 @@ export async function OwnerCreateEquipmentPage({
         id: data.room.id,
         name: data.room.name,
       }}
+      facilityHref={facilityHref}
       backHref={backHref}
     />
   )

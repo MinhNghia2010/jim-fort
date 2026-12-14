@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { MembershipDistributionChart } from "@/components/screens/owner/memberships/MembershipDistributionChart"
+import { DistributionChart } from "@/components/screens/shared/DistributionChart"
 import type { MembershipTypeMetric } from "@/lib/owner-overview"
 import { cn } from "@/lib/utils"
 
@@ -82,7 +82,7 @@ export function MembershipTypesCard({
                 ))}
               </ul>
             </div>
-            <MembershipDistributionChart
+            <DistributionChart
               data={distribution}
               active={active}
               select={select}

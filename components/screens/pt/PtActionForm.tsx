@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react"
 import { CircleAlert, Loader2 } from "lucide-react"
+import { EditorCancel, useEditor } from "@/components/EditorPanel"
 import { toast } from "sonner"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -30,6 +31,7 @@ export function PtActionForm({
   successMessage?: string
 }) {
   const [state, formAction, pending] = useActionState(action, {})
+  const editor = useEditor()
   const wasPending = useRef(false)
 
   useEffect(() => {
@@ -49,8 +51,9 @@ export function PtActionForm({
       return
     }
 
+    editor?.close()
     toast.success(successMessage)
-  }, [pending, state.error, successMessage])
+  }, [editor, pending, state.error, successMessage])
 
   return (
     <form action={formAction} className="grid gap-5">
@@ -61,21 +64,24 @@ export function PtActionForm({
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       ) : null}
-      <Button
-        type="submit"
-        size="lg"
-        className="min-h-10 sm:justify-self-start"
-        disabled={pending}
-      >
-        {pending ? (
-          <>
-            <Loader2 data-icon="inline-start" className="animate-spin" />
-            {pendingLabel}
-          </>
-        ) : (
-          submitLabel
-        )}
-      </Button>
+      <div className="editor-actions">
+        <EditorCancel />
+        <Button
+          type="submit"
+          size="lg"
+          className="min-h-10 sm:justify-self-start"
+          disabled={pending}
+        >
+          {pending ? (
+            <>
+              <Loader2 data-icon="inline-start" className="animate-spin" />
+              {pendingLabel}
+            </>
+          ) : (
+            submitLabel
+          )}
+        </Button>
+      </div>
     </form>
   )
 }

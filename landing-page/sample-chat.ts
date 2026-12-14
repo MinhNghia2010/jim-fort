@@ -43,6 +43,7 @@ export const contacts = threads.map((thread) => {
     unread_count: 0,
   };
 });
+export const chatSessions = [];
 export function createClient() {
   return {
     channel() {
@@ -56,8 +57,10 @@ export function createClient() {
       };
     },
     removeChannel() {},
-    from() {
-      let rows = threads.flat();
+    from(table) {
+      let rows = table === "users"
+        ? coaches.map(c => ({ id: c.pt_id, phone: c.users.phone }))
+        : table === "membership_pt_sessions" ? chatSessions : threads.flat();
       return {
         select() {
           return this;
@@ -69,8 +72,12 @@ export function createClient() {
           rows = rows.filter((row) => row[key] === value);
           return this;
         },
+        lte(key, value) {
+          rows = rows.filter(row => row[key] <= value);
+          return this;
+        },
         limit(n) {
-          return { data: rows.reverse().slice(0, n) };
+          return { data: rows.slice().reverse().slice(0, n), count: rows.length };
         },
       };
     },

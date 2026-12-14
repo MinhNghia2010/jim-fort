@@ -56,13 +56,7 @@ export type FeedbackRecord = {
   member: UserRelation | UserRelation[] | null
 }
 
-export type FacilityRecord = {
-  id: string
-}
-
-export type RoomRecord = {
-  id: string
-}
+type FacilityRecord = { rooms: { count: number }[] }
 
 export async function getManagerOverviewData(start: Date, end: Date) {
   const from = start.toISOString()
@@ -75,7 +69,6 @@ export async function getManagerOverviewData(start: Date, end: Date) {
     staffsResult,
     ptsResult,
     facilitiesResult,
-    roomsResult,
     feedbackResult,
   ] = await Promise.all([
     supabase
@@ -99,13 +92,13 @@ export async function getManagerOverviewData(start: Date, end: Date) {
     supabase.from("gym_equipments").select("id, name, status"),
     supabase.from("staffs").select("id, status, role"),
     supabase.from("facility_pts").select("pt_id"),
-    supabase.from("gym_facilities").select("id"),
-    supabase.from("rooms").select("id"),
+    supabase.from("gym_facilities").select("rooms(count)"),
     supabase
       .from("facility_feedbacks")
       .select(
         "id, subject, status, rating, manager_response, created_at, member:users!facility_feedbacks_member_id_fkey(full_name)"
       )
+      .or("manager_response.is.null,status.in.(open,in_review)")
       .order("created_at", { ascending: false }),
   ])
 
@@ -116,10 +109,11 @@ export async function getManagerOverviewData(start: Date, end: Date) {
     staffsResult.error,
     ptsResult.error,
     facilitiesResult.error,
-    roomsResult.error,
     feedbackResult.error,
   ].flatMap((error) => (error ? [error.message] : []))
 
+  const facilities = (facilitiesResult.data ??
+    []) as unknown as FacilityRecord[]
   return {
     errorMessages,
     subscriptions: (subscriptionsResult.data ??
@@ -128,8 +122,12 @@ export async function getManagerOverviewData(start: Date, end: Date) {
     equipments: (equipmentResult.data ?? []) as unknown as EquipmentRecord[],
     staffs: (staffsResult.data ?? []) as unknown as StaffRecord[],
     pts: (ptsResult.data ?? []) as unknown as FacilityPtRecord[],
-    facilities: (facilitiesResult.data ?? []) as unknown as FacilityRecord[],
-    rooms: (roomsResult.data ?? []) as unknown as RoomRecord[],
-    feedbacks: (feedbackResult.data ?? []) as unknown as FeedbackRecord[],
+    facilityCount: facilities.length,
+    roomCount: facilities.reduce(
+      (sum, row) => sum + (row.rooms[0]?.count ?? 0),
+      0
+    ),
+    unansweredFeedbacks: (feedbackResult.data ??
+      []) as unknown as FeedbackRecord[],
   }
 }

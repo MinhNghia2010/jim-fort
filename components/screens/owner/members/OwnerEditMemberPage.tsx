@@ -3,7 +3,7 @@ import { ShieldCheck } from "lucide-react"
 
 import { updateMember } from "@/app/(main)/members/actions"
 import { getOwnerMemberEditData } from "@/app/(main)/members/data"
-import { PageShell } from "@/components/PageShell"
+import { EditorPage } from "@/components/EditorPanel"
 import { ManagerActionForm } from "@/components/screens/manager/ManagerActionForm"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -27,8 +27,11 @@ export async function OwnerEditMemberPage({
   const member = await getOwnerMemberEditData(memberId)
 
   return (
-    <PageShell
-      backHref={`/members/${memberId}`}
+    <EditorPage
+      parents={[
+        { label: "Members", href: "/members" },
+        { label: member?.name ?? "Member", href: `/members/${memberId}` },
+      ]}
       eyebrow="Member directory"
       title="Edit Member"
       description="Update the member profile and login metadata."
@@ -98,6 +101,6 @@ export async function OwnerEditMemberPage({
           </AlertDescription>
         </Alert>
       </div>
-    </PageShell>
+    </EditorPage>
   )
 }

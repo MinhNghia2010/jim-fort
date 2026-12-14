@@ -2,9 +2,15 @@
 
 import { useState } from "react"
 
-
 import { PageShell } from "@/components/PageShell"
-import { MetricStrip } from "@/components/MetricStrip"
+import { ActiveCount } from "../Catalog"
+import {
+  Bars,
+  Metric,
+  Ring,
+  shareOf,
+  SummaryGrid,
+} from "@/components/screens/shared/OverviewSummary"
 import { OwnerVouchersTable } from "@/components/screens/owner/vouchers/OwnerVouchersTable"
 import type { OwnerVouchersPageProps } from "@/components/screens/owner/vouchers/OwnerVouchersPage"
 import {
@@ -57,11 +63,28 @@ export function OwnerVouchersClientContent({
     "Selected month"
   )
 
+  const quantity = summaryVouchers.reduce(
+    (total, voucher) => total + voucher.quantity,
+    0
+  )
+  const redeemed = isAllMonths ? redeemedVoucherCount : selectedRedemptionCount
+  const share = quantity
+    ? Math.min(100, Math.round((100 * redeemed) / quantity))
+    : 0
+  const active = isAllMonths ? activeVoucherCount : selectedActiveVoucherCount
+  const impacts = summaryVouchers
+    .map((v) => v.discountImpact)
+    .sort((a, b) => a - b)
+    .slice(-3)
+  const uses = summaryVouchers
+    .map((v) => v.usage)
+    .sort((a, b) => a - b)
+    .slice(-10)
+
   return (
     <PageShell
-      eyebrow={facilityLabel}
       title="Vouchers"
-      description="Discount codes, launch windows, quantities, and redemption impact."
+      actions={<ActiveCount count={activeVoucherCount} />}
     >
       {errorMessage ? (
         <Alert variant="destructive">
@@ -70,19 +93,63 @@ export function OwnerVouchersClientContent({
         </Alert>
       ) : null}
 
-      <MetricStrip label="Voucher summary" items={[{ label: "Available vouchers", value: isAllMonths ? activeVoucherCount : selectedActiveVoucherCount, description: isAllMonths
-              ? "Active and currently redeemable"
-              : `Active in ${selectedMonthLabel}` },
-{ label: "Redemptions", value: isAllMonths ? redeemedVoucherCount : selectedRedemptionCount, description: isAllMonths
-              ? "Total voucher redemptions"
-              : `Redemptions in ${selectedMonthLabel}` },
-{ label: "Discount impact", value: isAllMonths
-              ? discountImpactLabel
-              : currencyFormatter.format(selectedDiscountImpact), description: isAllMonths
-              ? "Total value from voucher redemptions"
-              : `Impact in ${selectedMonthLabel}` }]} />
-
       <OwnerVouchersTable
+        renderSummary={(show) => (
+          <SummaryGrid label="Voucher summary">
+            <Metric
+              title="Discount impact"
+              value={
+                isAllMonths
+                  ? discountImpactLabel
+                  : currencyFormatter.format(selectedDiscountImpact)
+              }
+              caption={
+                isAllMonths
+                  ? facilityLabel
+                  : "Codes starting in " + selectedMonthLabel
+              }
+              info="Total discounts applied. Bars compare the three codes with the highest discount totals."
+              href="#voucher-results"
+              action="See top discounts"
+              onAction={() => show("impact_desc")}
+            >
+              <Bars values={impacts} />
+            </Metric>
+            <Metric
+              title="Available vouchers"
+              value={active.toLocaleString("en-US")}
+              caption="Ready to redeem"
+              info="Share of voucher codes in this selection that are currently active."
+              href="#voucher-results"
+              action="See active codes"
+              onAction={() => show("expires_asc", "Active")}
+            >
+              <Ring percent={shareOf(active, summaryVouchers.length)} />
+            </Metric>
+            <Metric
+              title="Redemptions"
+              value={redeemed.toLocaleString("en-US")}
+              caption={`Across ${summaryVouchers.length} ${summaryVouchers.length === 1 ? "code" : "codes"}`}
+              info="Total uses of the selected codes. Bars compare the ten most used codes."
+              href="#voucher-results"
+              action="See most used"
+              onAction={() => show("usage_desc")}
+            >
+              <Bars thin={uses.length > 4} values={uses} />
+            </Metric>
+            <Metric
+              title="Redemption rate"
+              value={share + "%"}
+              caption={`${redeemed.toLocaleString("en-US")} of ${quantity.toLocaleString("en-US")} uses`}
+              info="Total redemptions divided by the combined usage limits of the selected vouchers."
+              href="#voucher-results"
+              action="Compare rates"
+              onAction={() => show("rate_desc")}
+            >
+              <Ring percent={share} />
+            </Metric>
+          </SummaryGrid>
+        )}
         vouchers={vouchers}
         canManage={canManage}
         monthFilter={monthFilter}

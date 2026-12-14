@@ -10,6 +10,7 @@ export type VoucherViewStatus =
 
 export interface VoucherView {
   code: string
+  discountType: "percentage" | "amount"
   discountLabel: string
   usage: number
   quantity: number

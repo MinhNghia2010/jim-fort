@@ -1,7 +1,9 @@
 "use client"
+import { getEquipmentHref } from "@/lib/facility-paths"
+import { TableToolbar } from "@/components/table/TableToolbar"
 
 import { useState } from "react"
-import { Dumbbell, Search } from "lucide-react"
+import { Dumbbell } from "lucide-react"
 
 import { StatusBadge } from "@/components/StatusBadge"
 import {
@@ -19,7 +21,7 @@ import {
   TableMonthFilter,
 } from "@/components/TableMonthFilter"
 import {
-  TablePagination,
+  TablePageFooter,
   TABLE_ROWS_PER_PAGE,
 } from "@/components/TablePagination"
 import {
@@ -29,11 +31,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
+
 import {
   Table,
   TableBody,
@@ -50,6 +48,7 @@ export type RoomEquipmentStatus =
   | "retired"
 
 export interface OwnerRoomEquipmentRow {
+  slug: string
   id: string
   name: string
   status: RoomEquipmentStatus
@@ -66,8 +65,8 @@ export interface OwnerRoomEquipmentRow {
 
 interface OwnerRoomEquipmentTableProps {
   equipments: readonly OwnerRoomEquipmentRow[]
-  facilityId?: string
-  roomId?: string
+  facilitySlug?: string
+  roomSlug?: string
   canAddEquipment?: boolean
 }
 
@@ -212,18 +211,10 @@ function sortEquipments(
   })
 }
 
-function getEquipmentDetailHref(
-  facilityId: string,
-  roomId: string,
-  equipmentId: string
-) {
-  return `/facility/${encodeURIComponent(facilityId)}/rooms/${roomId}/equipments/${equipmentId}`
-}
-
 export function OwnerRoomEquipmentTable({
   equipments,
-  facilityId,
-  roomId,
+  facilitySlug,
+  roomSlug,
   canAddEquipment = false,
 }: OwnerRoomEquipmentTableProps) {
   const [search, setSearch] = useState("")
@@ -264,7 +255,7 @@ export function OwnerRoomEquipmentTable({
   const filteredEquipments = searchedEquipments.filter(
     (equipment) => statusFilter === "all" || equipment.status === statusFilter
   )
-  const quickView = useQuickView(equipments, (equipment) => equipment.id)
+  const quickView = useQuickView(equipments, (equipment) => equipment.slug)
   const viewed = quickView.selected
   const sortedEquipments = sortEquipments(filteredEquipments, sort)
   const totalPages = Math.max(
@@ -277,12 +268,7 @@ export function OwnerRoomEquipmentTable({
     startIndex,
     startIndex + TABLE_ROWS_PER_PAGE
   )
-  const visibleStart = paginatedEquipments.length ? startIndex + 1 : 0
-  const visibleEnd = Math.min(
-    startIndex + TABLE_ROWS_PER_PAGE,
-    sortedEquipments.length
-  )
-  const canShowAction = Boolean(facilityId && roomId)
+  const canShowAction = Boolean(facilitySlug && roomSlug)
 
   function handleSearchChange(value: string) {
     setSearch(value)
@@ -306,103 +292,99 @@ export function OwnerRoomEquipmentTable({
 
   return (
     <>
-      <div className="border-b px-4 py-2.5">
-        <StatusTabs
-          label="Filter equipment by status"
-          value={statusFilter}
-          options={statusTabs}
-          onValueChange={handleStatusFilterChange}
-        />
-      </div>
-      <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-        <InputGroup className="w-full lg:w-96">
-          <InputGroupAddon>
-            <Search aria-hidden="true" />
-          </InputGroupAddon>
-          <InputGroupInput
-            value={search}
-            onChange={(event) => handleSearchChange(event.target.value)}
-            placeholder="Search equipment..."
-            aria-label="Search equipment"
+      <TableToolbar
+        title="Inventory"
+        noun="equipment"
+        count={sortedEquipments.length}
+        search={search}
+        onSearchChange={handleSearchChange}
+        sort={sort}
+        onSortChange={handleSortChange}
+        groups={[
+          ["Machine", machineSortOptions],
+          ["Code", codeSortOptions],
+          ["Serial", serialSortOptions],
+          ["Brand / Model", brandModelSortOptions],
+          ["Purchased", purchasedSortOptions],
+          ["Cost", costSortOptions],
+          ["Note", noteSortOptions],
+        ]}
+        tabs={
+          <StatusTabs
+            label="Filter equipment by status"
+            value={statusFilter}
+            options={statusTabs}
+            onValueChange={handleStatusFilterChange}
           />
-        </InputGroup>
+        }
+      >
         <TableMonthFilter
           value={monthFilter}
           options={monthFilterOptions}
           onValueChange={handleMonthFilterChange}
           label="Filter equipment by purchase month"
         />
-      </div>
+      </TableToolbar>
       <Table
+        key={activePage}
+        data-records="equipment"
         scrollLabel="Room equipment"
         aria-label="Room equipment"
-        className="table-fixed text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+        className="table-fixed [&_td]:whitespace-normal [&_th]:whitespace-normal"
       >
-        <colgroup>
-          <col className={canShowAction ? "w-[15%]" : "w-[17%]"} />
-          <col className={canShowAction ? "w-[11%]" : "w-[12%]"} />
-          <col className={canShowAction ? "w-[9%]" : "w-[10%]"} />
-          <col className="w-[10%]" />
-          <col className={canShowAction ? "w-[15%]" : "w-[17%]"} />
-          <col className={canShowAction ? "w-[10%]" : "w-[11%]"} />
-          <col className="w-[8%]" />
-          <col className="w-[15%]" />
-          {canShowAction ? <col className="w-[7%]" /> : null}
-        </colgroup>
         <TableHeader className="bg-muted/40">
           <TableRow>
             <SortableTableHead
-              className="h-12 pl-6"
               label="Machine"
               value={sort}
               options={machineSortOptions}
               onValueChange={handleSortChange}
             />
-            <TableHead className="h-12">Status</TableHead>
+            <TableHead className="w-[max(140px,13cqw)]">Status</TableHead>
             <SortableTableHead
-              className="h-12"
+              className="w-[max(94px,10cqw)]"
               label="Code"
               value={sort}
               options={codeSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
+              className="w-[max(110px,12cqw)]"
               label="Serial"
               value={sort}
               options={serialSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
+              className="w-[max(129px,13cqw)]"
               label="Brand / Model"
               value={sort}
               options={brandModelSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
+              className="w-[max(120px,12cqw)]"
               label="Purchased"
               value={sort}
               options={purchasedSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
+              className="w-[max(96px,9cqw)]"
               label="Cost"
+              align="end"
               value={sort}
               options={costSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12 pr-6"
               label="Note"
               value={sort}
               options={noteSortOptions}
               onValueChange={handleSortChange}
             />
             {canShowAction ? (
-              <TableHead className="h-12 text-center">
+              <TableHead className="w-16 text-center">
                 <span className="sr-only">Actions</span>
               </TableHead>
             ) : null}
@@ -413,18 +395,18 @@ export function OwnerRoomEquipmentTable({
             paginatedEquipments.map((equipment) => (
               <TableRow
                 key={equipment.id}
-                className="h-[4.5rem] cursor-pointer"
+                className="cursor-pointer"
                 data-state={
                   quickView.isOpen && viewed?.id === equipment.id
                     ? "selected"
                     : undefined
                 }
-                onClick={rowClickHandler(() => quickView.open(equipment.id))}
+                onClick={rowClickHandler(() => quickView.open(equipment.slug))}
               >
-                <TableCell className="pl-6 font-medium">
+                <TableCell className="font-medium">
                   <button
                     type="button"
-                    onClick={() => quickView.open(equipment.id)}
+                    onClick={() => quickView.open(equipment.slug)}
                     className="rounded-sm text-left break-words outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
                   >
                     {equipment.name}
@@ -452,24 +434,24 @@ export function OwnerRoomEquipmentTable({
                 <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
                   {equipment.purchasedAtLabel}
                 </TableCell>
-                <TableCell className="font-mono font-medium whitespace-nowrap tabular-nums">
+                <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
                   {equipment.costLabel}
                 </TableCell>
-                <TableCell className="overflow-hidden pr-6">
+                <TableCell className="overflow-hidden">
                   <p className="truncate text-muted-foreground">
                     {equipment.note ?? "No note"}
                   </p>
                 </TableCell>
                 {canShowAction ? (
-                  <TableCell className="text-center">
+                  <TableCell className="w-16 text-center">
                     <TableRowActions
                       label={`Open actions for ${equipment.name}`}
                       actions={[
                         {
-                          href: getEquipmentDetailHref(
-                            facilityId!,
-                            roomId!,
-                            equipment.id
+                          href: getEquipmentHref(
+                            facilitySlug!,
+                            roomSlug!,
+                            equipment.slug
                           ),
                           label: "Details",
                         },
@@ -500,17 +482,12 @@ export function OwnerRoomEquipmentTable({
           )}
         </TableBody>
       </Table>
-      <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <span>
-          Showing {visibleStart}-{visibleEnd} of {sortedEquipments.length}{" "}
-          equipment records
-        </span>
-        <TablePagination
-          activePage={activePage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-        />
-      </div>
+      <TablePageFooter
+        count={sortedEquipments.length}
+        activePage={activePage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       <RowQuickView
         open={quickView.isOpen}
@@ -543,7 +520,7 @@ export function OwnerRoomEquipmentTable({
           viewed && canShowAction
             ? {
                 label: "Open details",
-                href: getEquipmentDetailHref(facilityId!, roomId!, viewed.id),
+                href: getEquipmentHref(facilitySlug!, roomSlug!, viewed.slug),
               }
             : undefined
         }

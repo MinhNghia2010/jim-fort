@@ -78,6 +78,10 @@ export interface MonthBucket {
 }
 
 export interface OwnerOverviewPageProps {
+  unavailable?: Record<
+    "revenue" | "members" | "types" | "distribution" | "equipment",
+    boolean
+  >
   totalRevenue: number
   previousRevenue: number
   revenueChange: number

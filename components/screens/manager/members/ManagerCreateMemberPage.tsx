@@ -4,7 +4,7 @@ import { ShieldCheck } from "lucide-react"
 import { createManagedMember } from "@/app/(main)/manager-actions"
 import type { ManagerCreateMemberPlanOption } from "@/app/(main)/members/data"
 import { FormSelect } from "@/components/FormSelect"
-import { PageShell } from "@/components/PageShell"
+import { EditorPage } from "@/components/EditorPanel"
 import { ManagerActionForm } from "@/components/screens/manager/ManagerActionForm"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -33,14 +33,13 @@ export function ManagerCreateMemberPage({
   planOptions,
 }: ManagerCreateMemberPageProps) {
   return (
-    <PageShell
-      backHref="/members"
-      backLabel="Members"
+    <EditorPage
+      parents={[{ label: "Members", href: "/members" }]}
       title="Create member"
       description="Set up a member login and select their first membership plan."
     >
       {planOptions.length ? (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.5fr)]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <Card className="min-w-0">
             <CardHeader className="border-b">
               <CardTitle role="heading" aria-level={2}>
@@ -131,28 +130,6 @@ export function ManagerCreateMemberPage({
                 </CardDescription>
               </CardHeader>
             </Card>
-            <Card className="gap-0 py-0">
-              <CardHeader className="border-b py-4">
-                <CardTitle role="heading" aria-level={2}>
-                  Plan previews
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-0">
-                <ul role="list" className="divide-y">
-                  {planOptions.slice(0, 3).map((plan) => (
-                    <li
-                      key={plan.id}
-                      className="px-4 py-3 wrap-anywhere sm:px-6"
-                    >
-                      <p className="font-medium">{plan.label}</p>
-                      <p className="text-muted-foreground">
-                        {plan.description}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
           </div>
         </div>
       ) : (
@@ -164,6 +141,6 @@ export function ManagerCreateMemberPage({
           </AlertDescription>
         </Alert>
       )}
-    </PageShell>
+    </EditorPage>
   )
 }

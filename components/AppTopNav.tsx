@@ -185,6 +185,7 @@ export function AppTopNav({ user, actions }: AppTopNavProps) {
                 <Link
                   key={section.key}
                   href={section.href}
+                  prefetch={false}
                   data-tab={section.key}
                   data-active={section.key === activeKey}
                   aria-current={

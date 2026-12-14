@@ -1,28 +1,18 @@
+import { SummaryTilesSkeleton } from "./SummaryTilesSkeleton"
 import { ManagerRecordsSkeleton } from "@/components/loading/ManagerRecordsSkeleton"
 import {
   SkeletonCard,
   SkeletonCardHeader,
   SkeletonList,
   SkeletonPage,
-  SkeletonTiles,
 } from "@/components/loading/PageSkeletons"
-import {
-  Skeleton,
-  SkeletonLine,
-  SkeletonText,
-} from "@/components/loading/Skeleton"
+import { Skeleton, SkeletonLine } from "@/components/loading/Skeleton"
 import type { Role } from "@/lib/routes"
 import { cn } from "@/lib/utils"
 
 const emphasis =
   "bg-primary text-primary-foreground shadow-lift [--skeleton-sheen:color-mix(in_oklab,var(--primary-foreground)_14%,transparent)] [--skeleton-tone:14%]"
 
-const tileTones = [
-  emphasis,
-  "bg-card shadow-card",
-  "bg-secondary",
-  "bg-secondary",
-]
 const titles = {
   owner: ["Total revenue", "This month", "Active members", "Active plans"],
   manager: [
@@ -31,49 +21,15 @@ const titles = {
     "New this month",
     "Revenue this month",
   ],
+  pt: ["Sessions today", "Clients", "Upcoming sessions", "Feedback to send"],
   member: ["Next session", "Active plans", "Total paid", "Feedback sent"],
 }
 
 const valueWidths = {
   owner: ["w-28", "w-24", "w-14", "w-14"],
   manager: ["w-12", "w-16", "w-12", "w-24"],
+  pt: ["w-12", "w-12", "w-12", "w-12"],
   member: ["w-20", "w-10", "w-24", "w-10"],
-}
-
-function OverviewTiles({ role }: { role: Role }) {
-  if (role === "pt") return <SkeletonTiles description={false} />
-
-  return (
-    <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-      {tileTones.map((tone, index) => (
-        <div
-          key={index}
-          className={cn(
-            "flex min-w-0 flex-col gap-3 rounded-card px-5 py-[1.125rem]",
-            tone
-          )}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <p className="min-w-0 text-[13px] leading-snug font-semibold">
-              <SkeletonText>{titles[role][index]}</SkeletonText>
-            </p>
-            <Skeleton className="size-8 shrink-0" />
-          </div>
-          <Skeleton
-            className={cn(
-              "h-7 max-w-full rounded-lg sm:h-[1.95rem]",
-              valueWidths[role][index]
-            )}
-          />
-          {role === "owner" && index < 3 && <Skeleton className="h-5 w-14" />}
-          <SkeletonLine
-            className="h-2.5 w-28 max-w-full"
-            lineClassName="mt-auto h-4"
-          />
-        </div>
-      ))}
-    </div>
-  )
 }
 
 function BarChart() {
@@ -284,7 +240,7 @@ export function OverviewSkeleton({ role }: { role: Role }) {
       description={false}
       actions={role === "pt" ? 1 : role === "member" ? 3 : 2}
     >
-      <OverviewTiles role={role} />
+      <SummaryTilesSkeleton labels={titles[role]} widths={valueWidths[role]} />
       {role === "owner" && <OwnerPanels />}
       {role === "manager" && <ManagerPanels />}
       {(role === "member" || role === "pt") && (

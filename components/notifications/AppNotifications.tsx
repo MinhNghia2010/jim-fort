@@ -22,10 +22,9 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import {
-  getNotifications,
-  type AppNotification,
-  type AppNotificationKind,
+import type {
+  AppNotification,
+  AppNotificationKind,
 } from "@/app/(main)/notification-actions"
 import { Button } from "@/components/ui/button"
 import {
@@ -34,6 +33,16 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
+
+// A read-only request stays independent of Next's navigation and mutation queue.
+async function getNotifications(): Promise<AppNotification[]> {
+  const response = await fetch("/api/notifications", {
+    cache: "no-store",
+    redirect: "error",
+  })
+  if (!response.ok) throw new Error("Notifications could not be loaded")
+  return response.json()
+}
 
 const kindIcons: Record<AppNotificationKind, LucideIcon> = {
   signup: UserPlus,
@@ -134,10 +143,10 @@ export function AppNotifications({ userId }: { userId: string }) {
   const lastLoad = useRef(0)
   const unreadCount = items.filter((item) => !readIds.includes(item.id)).length
 
-  const load = useCallback((force = false) => {
+  const load = useCallback(() => {
     const now = Date.now()
 
-    if (!force && now - lastLoad.current < REFRESH_AFTER_MS) return
+    if (now - lastLoad.current < REFRESH_AFTER_MS) return
     lastLoad.current = now
 
     getNotifications().then(
@@ -153,7 +162,7 @@ export function AppNotifications({ userId }: { userId: string }) {
   useEffect(() => {
     const onFocus = () => load()
 
-    load(true)
+    load()
     window.addEventListener("focus", onFocus)
 
     return () => window.removeEventListener("focus", onFocus)

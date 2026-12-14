@@ -38,8 +38,7 @@ export async function ManagerSubscriptionDetailPage({ subscriptionId }: Props) {
 
   return (
     <PageShell
-      backHref="/subscriptions"
-      backLabel="Subscriptions"
+      parents={[{ label: "Subscriptions", href: "/subscriptions" }]}
       title={planName}
       description={`${memberName} · ${facilityName}`}
     >

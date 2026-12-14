@@ -1,6 +1,6 @@
 import { ShieldAlert } from "lucide-react"
 
-import { HistoryBackButton } from "@/components/HistoryBackButton"
+import { PageBreadcrumbs } from "@/components/PageBreadcrumbs"
 import {
   Empty,
   EmptyContent,
@@ -59,7 +59,15 @@ export default async function UnauthorizedPage({
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <HistoryBackButton fallbackHref={returnTo} />
+          <PageBreadcrumbs
+            parents={[
+              {
+                href: returnTo,
+                label: returnTo === "/overview" ? "Overview" : "Previous page",
+              },
+            ]}
+            current="Access denied"
+          />
         </EmptyContent>
       </Empty>
     </section>

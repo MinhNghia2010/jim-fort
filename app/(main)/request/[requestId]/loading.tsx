@@ -40,7 +40,7 @@ export default function Loading() {
     return (
       <SkeletonPage
         label="Loading request"
-        back="Back to requests"
+        back
         description="Review the proposed training schedule and the member’s response."
       >
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -63,7 +63,7 @@ export default function Loading() {
   }
 
   return (
-    <SkeletonPage label="Loading request" back="Requests">
+    <SkeletonPage label="Loading request" back>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,0.55fr)]">
         <SkeletonCard className="xl:col-start-2 xl:row-start-1">
           <div className="flex items-center justify-between border-b px-5 pb-4">

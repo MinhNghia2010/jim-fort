@@ -12,7 +12,7 @@ export default function Loading() {
       label="Loading profile"
       title="Edit profile"
       description="Update your name and contact number."
-      back="Back to profile"
+      back
     >
       <div className="grid max-w-5xl items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>

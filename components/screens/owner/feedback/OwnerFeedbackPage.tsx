@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server"
 
 type UserRelation = {
   full_name: string | null
+  id?: string
+  avatar_url?: string | null
   phone?: string | null
   role?: string | null
 }
@@ -20,6 +22,7 @@ type FeedbackRecord = {
   manager_response: string | null
   responded_at: string | null
   created_at: string
+  facility: { name: string } | null
   member: UserRelation | UserRelation[] | null
   respondent: UserRelation | UserRelation[] | null
 }
@@ -61,6 +64,9 @@ function mapFeedback(feedback: FeedbackRecord): OwnerFeedbackRow {
     managerResponse: feedback.manager_response,
     respondedAt: feedback.responded_at,
     createdAt: feedback.created_at,
+    facilityName: feedback.facility?.name,
+    memberId: member?.id,
+    memberAvatar: member?.avatar_url,
     memberName: member?.full_name?.trim() || "Unknown member",
     memberPhone: member?.phone?.trim() || "No phone number",
     responderName: respondent?.full_name?.trim() || null,
@@ -84,7 +90,10 @@ export async function OwnerFeedbackPage({
         manager_response,
         responded_at,
         created_at,
+        facility:gym_facilities!facility_feedbacks_facility_id_fkey(name),
         member:users!facility_feedbacks_member_id_fkey(
+          id,
+          avatar_url,
           full_name,
           phone
         ),

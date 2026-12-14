@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react"
 
+import { WorkspaceTitleProvider } from "@/components/WorkspaceTitle"
 import type { Role } from "@/lib/routes"
 
 export type Workspace = {
@@ -19,7 +20,7 @@ export function WorkspaceProvider({
 }: Workspace & { children: ReactNode }) {
   return (
     <WorkspaceContext value={{ role, facilityId }}>
-      {children}
+      <WorkspaceTitleProvider>{children}</WorkspaceTitleProvider>
     </WorkspaceContext>
   )
 }

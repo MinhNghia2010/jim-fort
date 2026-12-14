@@ -121,3 +121,26 @@ export function TablePagination({
     </Pagination>
   )
 }
+
+export function TablePageFooter({
+  count,
+  activePage,
+  totalPages,
+  onPageChange,
+}: TablePaginationProps & { count: number }) {
+  if (totalPages <= 1) return null
+  const offset = (activePage - 1) * TABLE_ROWS_PER_PAGE
+  return (
+    <div className="table-pages">
+      <span aria-live="polite">
+        Showing {offset + 1}–{Math.min(offset + TABLE_ROWS_PER_PAGE, count)} of{" "}
+        {count}
+      </span>
+      <TablePagination
+        activePage={activePage}
+        totalPages={totalPages}
+        onPageChange={onPageChange}
+      />
+    </div>
+  )
+}

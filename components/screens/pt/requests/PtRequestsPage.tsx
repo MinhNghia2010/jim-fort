@@ -55,11 +55,7 @@ export async function PtRequestsPage() {
       ) : null}
 
       {assignments.length ? (
-        <Card className="gap-0 py-0">
-          <CardContent className="px-0">
-            <PtRequestsList assignments={assignments} />
-          </CardContent>
-        </Card>
+        <PtRequestsList assignments={assignments} />
       ) : !error ? (
         <Card>
           <CardContent>
