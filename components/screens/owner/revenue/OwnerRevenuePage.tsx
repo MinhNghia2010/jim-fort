@@ -3,13 +3,14 @@ import { OwnerRevenueClientContent } from "@/components/screens/owner/revenue/Ow
 
 export interface RevenueHistoryRow {
   id: string
+  memberId: string
   type: "Membership subscription"
   memberName: string
   memberPhone: string
   packageName: string
   subscriptionStatus: string
   methodLabel: string
-  paidAt: string | null
+  paidAt: string
   paidAtLabel: string
   paidDateKey: string
   amount: number
@@ -18,35 +19,19 @@ export interface RevenueHistoryRow {
 
 export interface OwnerRevenuePageProps {
   rows: readonly RevenueHistoryRow[]
-  todayTotalLabel: string
-  monthTotalLabel: string
-  yearTotalLabel: string
-  membershipPaymentCount: number
+  demo?: boolean
+  todayKey: string
   errorMessage?: string
 }
 
-export function OwnerRevenueContent({
-  rows,
-  todayTotalLabel,
-  monthTotalLabel,
-  yearTotalLabel,
-  membershipPaymentCount,
-  errorMessage,
-}: OwnerRevenuePageProps) {
+export async function OwnerRevenuePage({ demo }: { demo: boolean }) {
+  const revenuePageProps = await getOwnerRevenuePageData(demo)
+
   return (
     <OwnerRevenueClientContent
-      rows={rows}
-      todayTotalLabel={todayTotalLabel}
-      monthTotalLabel={monthTotalLabel}
-      yearTotalLabel={yearTotalLabel}
-      membershipPaymentCount={membershipPaymentCount}
-      errorMessage={errorMessage}
+      key={demo ? "demo" : "live"}
+      demo={demo}
+      {...revenuePageProps}
     />
   )
-}
-
-export async function OwnerRevenuePage() {
-  const revenuePageProps = await getOwnerRevenuePageData()
-
-  return <OwnerRevenueContent {...revenuePageProps} />
 }

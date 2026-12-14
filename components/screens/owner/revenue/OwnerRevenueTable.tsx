@@ -1,7 +1,12 @@
 "use client"
+import {
+  TableMonthFilter,
+  getTableMonthFilterLabel,
+} from "@/components/TableMonthFilter"
+import { TableToolbar } from "@/components/table/TableToolbar"
 
 import { useState } from "react"
-import { ReceiptText, Search } from "lucide-react"
+import { ReceiptText } from "lucide-react"
 
 import { ExportCsvButton } from "@/components/table/ExportCsvButton"
 import {
@@ -14,13 +19,7 @@ import type { CsvColumn } from "@/lib/csv"
 import { TableRowActions } from "@/components/TableRowActions"
 import type { RevenueHistoryRow } from "@/components/screens/owner/revenue/OwnerRevenuePage"
 import {
-  ALL_MONTHS_VALUE,
-  getTableMonthFilterOptions,
-  matchesTableMonthFilter,
-  TableMonthFilter,
-} from "@/components/TableMonthFilter"
-import {
-  TablePagination,
+  TablePageFooter,
   TABLE_ROWS_PER_PAGE,
 } from "@/components/TablePagination"
 import { Badge } from "@/components/ui/badge"
@@ -31,11 +30,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
+
 import {
   Table,
   TableBody,
@@ -57,9 +52,9 @@ const csvColumns: CsvColumn<RevenueHistoryRow>[] = [
 ]
 
 interface OwnerRevenueTableProps {
+  demo?: boolean
+  history: readonly RevenueHistoryRow[]
   rows: readonly RevenueHistoryRow[]
-  monthFilter?: string
-  onMonthFilterChange?: (value: string) => void
 }
 
 const paidAtSortOptions = [
@@ -162,21 +157,24 @@ function sortRevenueRows(rows: RevenueHistoryRow[], sort: RevenueSort) {
 }
 
 export function OwnerRevenueTable({
-  rows,
-  monthFilter: controlledMonthFilter,
-  onMonthFilterChange,
+  rows: period,
+  history,
+  demo,
 }: OwnerRevenueTableProps) {
+  const [month, setMonth] = useState("period")
+  const rows =
+    month === "period"
+      ? period
+      : month === "all"
+        ? history
+        : history.filter((row) => row.paidDateKey.startsWith(month))
+  const months = [...new Set(history.map((row) => row.paidDateKey.slice(0, 7)))]
+    .sort()
+    .reverse()
   const [search, setSearch] = useState("")
   const [sort, setSort] = useState<RevenueSort>("paid_desc")
-  const [internalMonthFilter, setInternalMonthFilter] =
-    useState(ALL_MONTHS_VALUE)
   const [currentPage, setCurrentPage] = useState(1)
-  const monthFilter = controlledMonthFilter ?? internalMonthFilter
   const normalizedSearch = search.trim().toLowerCase()
-  const monthFilterOptions = getTableMonthFilterOptions(
-    rows,
-    (row) => row.paidAt
-  )
   const filteredRows = rows.filter((row) => {
     const searchableText = [
       row.paidAtLabel,
@@ -192,12 +190,9 @@ export function OwnerRevenueTable({
       .join(" ")
       .toLowerCase()
 
-    return (
-      (!normalizedSearch || searchableText.includes(normalizedSearch)) &&
-      matchesTableMonthFilter(row.paidAt, monthFilter)
-    )
+    return !normalizedSearch || searchableText.includes(normalizedSearch)
   })
-  const sortedRows = sortRevenueRows([...filteredRows], sort)
+  const sortedRows = sortRevenueRows(filteredRows, sort)
   const totalPages = Math.max(
     1,
     Math.ceil(sortedRows.length / TABLE_ROWS_PER_PAGE)
@@ -207,11 +202,6 @@ export function OwnerRevenueTable({
   const paginatedRows = sortedRows.slice(
     startIndex,
     startIndex + TABLE_ROWS_PER_PAGE
-  )
-  const visibleStart = paginatedRows.length ? startIndex + 1 : 0
-  const visibleEnd = Math.min(
-    startIndex + TABLE_ROWS_PER_PAGE,
-    sortedRows.length
   )
 
   function handleSearchChange(value: string) {
@@ -224,98 +214,102 @@ export function OwnerRevenueTable({
     setCurrentPage(1)
   }
 
-  function handleMonthFilterChange(value: string) {
-    if (onMonthFilterChange) {
-      onMonthFilterChange(value)
-    } else {
-      setInternalMonthFilter(value)
-    }
-
-    setCurrentPage(1)
-  }
-
-  const quickView = useQuickView(rows, (row) => row.id)
+  const quickView = useQuickView(history, (row) => row.id)
   const viewed = quickView.selected
 
   return (
     <>
-      <div className="flex flex-col gap-3 border-b px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-        <InputGroup className="w-full lg:w-96">
-          <InputGroupAddon>
-            <Search aria-hidden="true" />
-          </InputGroupAddon>
-          <InputGroupInput
-            value={search}
-            onChange={(event) => handleSearchChange(event.target.value)}
-            placeholder="Search revenue..."
-            aria-label="Search revenue"
-          />
-        </InputGroup>
-        <div className="flex flex-wrap items-center gap-2">
-          <TableMonthFilter
-            value={monthFilter}
-            options={monthFilterOptions}
-            onValueChange={handleMonthFilterChange}
-            label="Filter revenue by paid month"
-          />
-          <ExportCsvButton
-            name="revenue"
-            noun="payments"
-            rows={sortedRows}
-            columns={csvColumns}
-          />
-        </div>
-      </div>
+      <TableToolbar
+        title="Membership payments"
+        noun="revenue"
+        count={sortedRows.length}
+        search={search}
+        onSearchChange={handleSearchChange}
+        sort={sort}
+        onSortChange={handleSortChange}
+        groups={[
+          ["Paid at", paidAtSortOptions],
+          ["Member", memberSortOptions],
+          ["Package", packageSortOptions],
+          ["Source", sourceSortOptions],
+          ["Method", methodSortOptions],
+          ["Amount", amountSortOptions],
+        ]}
+      >
+        <TableMonthFilter
+          label="Payment history period"
+          value={month}
+          options={[
+            { value: "period", label: "Selected period" },
+            { value: "all", label: "All history" },
+            ...months.map((value) => ({
+              value,
+              label: getTableMonthFilterLabel(value),
+            })),
+          ]}
+          onValueChange={(value) => {
+            setMonth(value)
+            setCurrentPage(1)
+          }}
+        />
+        <ExportCsvButton
+          name={demo ? "demo-revenue" : "revenue"}
+          noun="payments"
+          rows={sortedRows}
+          columns={csvColumns}
+        />
+      </TableToolbar>
       <Table
+        key={activePage}
+        data-records="payments"
         scrollLabel="Membership payments"
         aria-label="Membership payments"
-        className="table-auto text-[0.925rem] [&_td]:whitespace-normal [&_th]:whitespace-normal"
+        className="table-fixed [&_td]:whitespace-normal [&_th]:whitespace-normal"
       >
         <TableHeader className="bg-muted/40">
           <TableRow>
             <SortableTableHead
-              className="h-12 pl-6"
+              className="w-[max(130px,16cqw)]"
               label="Paid at"
               value={sort}
               options={paidAtSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
               label="Member"
               value={sort}
               options={memberSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
               label="Package"
               value={sort}
               options={packageSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
+              className="w-[max(120px,13cqw)]"
               label="Source"
               value={sort}
               options={sourceSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
+              className="w-[max(100px,12cqw)]"
               label="Method"
               value={sort}
               options={methodSortOptions}
               onValueChange={handleSortChange}
             />
             <SortableTableHead
-              className="h-12"
+              className="w-[max(104px,12cqw)]"
               label="Amount"
+              align="end"
               value={sort}
               options={amountSortOptions}
               onValueChange={handleSortChange}
             />
-            <TableHead className="h-12 w-[10%] text-center">
+            <TableHead className="w-16 text-center">
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>
@@ -325,7 +319,7 @@ export function OwnerRevenueTable({
             paginatedRows.map((row) => (
               <TableRow
                 key={row.id}
-                className="h-[4.5rem] cursor-pointer"
+                className="cursor-pointer"
                 data-state={
                   quickView.isOpen && viewed?.id === row.id
                     ? "selected"
@@ -333,7 +327,7 @@ export function OwnerRevenueTable({
                 }
                 onClick={rowClickHandler(() => quickView.open(row.id))}
               >
-                <TableCell className="pl-6 font-mono text-xs whitespace-nowrap text-muted-foreground">
+                <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
                   {row.paidAtLabel}
                 </TableCell>
                 <TableCell>
@@ -362,19 +356,29 @@ export function OwnerRevenueTable({
                 <TableCell className="text-muted-foreground">
                   {row.methodLabel}
                 </TableCell>
-                <TableCell className="font-mono font-medium whitespace-nowrap tabular-nums">
+                <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
                   {row.amountLabel}
                 </TableCell>
-                <TableCell className="w-[10%] text-center">
-                  <TableRowActions
-                    label={`Open actions for ${row.packageName}`}
-                    actions={[
-                      {
-                        href: `/payments/${row.id}`,
-                        label: "View detail",
-                      },
-                    ]}
-                  />
+                <TableCell className="w-16 text-center">
+                  {demo ? (
+                    <button
+                      type="button"
+                      className="text-xs underline"
+                      onClick={() => quickView.open(row.id)}
+                    >
+                      View
+                    </button>
+                  ) : (
+                    <TableRowActions
+                      label={`Open actions for ${row.packageName}`}
+                      actions={[
+                        {
+                          href: `/payments/${row.id}`,
+                          label: "View detail",
+                        },
+                      ]}
+                    />
+                  )}
                 </TableCell>
               </TableRow>
             ))
@@ -400,16 +404,12 @@ export function OwnerRevenueTable({
           )}
         </TableBody>
       </Table>
-      <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <span>
-          Showing {visibleStart}-{visibleEnd} of {sortedRows.length} payments
-        </span>
-        <TablePagination
-          activePage={activePage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-        />
-      </div>
+      <TablePageFooter
+        count={sortedRows.length}
+        activePage={activePage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       <RowQuickView
         open={quickView.isOpen}
@@ -439,7 +439,7 @@ export function OwnerRevenueTable({
             : []
         }
         primaryAction={
-          viewed
+          viewed && !demo
             ? { label: "Open payment", href: `/payments/${viewed.id}` }
             : undefined
         }

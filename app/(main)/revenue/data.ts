@@ -22,9 +22,10 @@ type SubscriptionRecord = {
 
 type PaymentRecord = {
   id: string
+  member_id: string
   amount: string | number
   method: string | null
-  paid_at: string | null
+  paid_at: string
   member: UserRecord | UserRecord[] | null
   subscription: SubscriptionRecord | SubscriptionRecord[] | null
 }
@@ -79,27 +80,15 @@ function getDateKey(value: string | Date) {
   return dateKeyFormatter.format(new Date(value))
 }
 
-function getMonthKey(dateKey: string) {
-  return dateKey.slice(0, 7)
-}
-
-function getYearKey(dateKey: string) {
-  return dateKey.slice(0, 4)
-}
-
-function sumRows(rows: readonly RevenueHistoryRow[]) {
-  return rows.reduce((total, row) => total + row.amount, 0)
-}
-
 function mapPayment(payment: PaymentRecord): RevenueHistoryRow {
   const member = getOne(payment.member)
   const subscription = getOne(payment.subscription)
   const membershipPackage = getOne(subscription?.package ?? null)
-  const paidAt = payment.paid_at ?? new Date().toISOString()
   const amount = toNumber(payment.amount)
 
   return {
     id: payment.id,
+    memberId: payment.member_id,
     type: "Membership subscription",
     memberName: member?.full_name?.trim() || "Unknown member",
     memberPhone: member?.phone?.trim() || "No phone number",
@@ -107,23 +96,63 @@ function mapPayment(payment: PaymentRecord): RevenueHistoryRow {
     subscriptionStatus: subscription?.status ?? "unknown",
     methodLabel: formatMethod(payment.method),
     paidAt: payment.paid_at,
-    paidAtLabel: payment.paid_at
-      ? paidAtFormatter.format(new Date(payment.paid_at))
-      : "Not recorded",
-    paidDateKey: getDateKey(paidAt),
+    paidAtLabel: paidAtFormatter.format(new Date(payment.paid_at)),
+    paidDateKey: getDateKey(payment.paid_at),
     amount,
     amountLabel: currencyFormatter.format(amount),
   }
 }
 
-export async function getOwnerRevenuePageData(): Promise<OwnerRevenuePageProps> {
+type DemoPayment = Pick<
+  RevenueHistoryRow,
+  "id" | "memberId" | "amount" | "methodLabel" | "packageName" | "paidAt"
+>
+
+function mapDemoPayment(payment: DemoPayment): RevenueHistoryRow {
+  return {
+    ...payment,
+    type: "Membership subscription",
+    memberName: "Member " + payment.memberId,
+    memberPhone: "Demo member",
+    subscriptionStatus: "Simulated",
+    paidAtLabel: paidAtFormatter.format(new Date(payment.paidAt)),
+    paidDateKey: getDateKey(payment.paidAt),
+    amountLabel: currencyFormatter.format(payment.amount),
+  }
+}
+
+export async function getOwnerRevenuePageData(
+  demo = false
+): Promise<OwnerRevenuePageProps> {
   const supabase = await createClient()
+
+  if (demo) {
+    const { data, error } = await supabase
+      .from("revenue_demo_snapshots")
+      .select("as_of,payments")
+      .order("as_of", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (error || !data) {
+      return {
+        rows: [],
+        todayKey: getDateKey(new Date()),
+        errorMessage:
+          "The demo dataset is unavailable. Switch to Live to see recorded payments.",
+      }
+    }
+    return {
+      todayKey: data.as_of,
+      rows: (data.payments as DemoPayment[]).map(mapDemoPayment),
+    }
+  }
 
   const paymentsQuery = supabase
     .from("membership_payments")
     .select(
       `
         id,
+        member_id,
         amount,
         method,
         paid_at,
@@ -147,21 +176,9 @@ export async function getOwnerRevenuePageData(): Promise<OwnerRevenuePageProps> 
   const { data, error } = await fetchAllPages(paymentsQuery)
 
   const rows = ((data ?? []) as unknown as PaymentRecord[]).map(mapPayment)
-  const todayKey = getDateKey(new Date())
-  const monthKey = getMonthKey(todayKey)
-  const yearKey = getYearKey(todayKey)
-  const todayRows = rows.filter((row) => row.paidDateKey === todayKey)
-  const monthRows = rows.filter(
-    (row) => getMonthKey(row.paidDateKey) === monthKey
-  )
-  const yearRows = rows.filter((row) => getYearKey(row.paidDateKey) === yearKey)
-
   return {
     rows,
-    todayTotalLabel: currencyFormatter.format(sumRows(todayRows)),
-    monthTotalLabel: currencyFormatter.format(sumRows(monthRows)),
-    yearTotalLabel: currencyFormatter.format(sumRows(yearRows)),
-    membershipPaymentCount: rows.length,
+    todayKey: getDateKey(new Date()),
     errorMessage: error?.message,
   }
 }
