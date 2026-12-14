@@ -4,6 +4,7 @@ import {
   SkeletonPage,
   SkeletonTableCard,
 } from "@/components/loading/PageSkeletons"
+import { BreadcrumbSkeleton } from "@/components/loading/BreadcrumbSkeleton"
 import { useWorkspace } from "@/components/WorkspaceContext"
 
 export default function Loading() {
@@ -13,10 +14,11 @@ export default function Loading() {
     <SkeletonPage
       label="Loading room equipment"
       description="Review room machines, status, identifiers, purchase details, and notes."
-      back
-      eyebrow
+      back={<BreadcrumbSkeleton depth={4} />}
+      title="Equipment"
+      actions={owner ? 2 : 1}
     >
-      <SkeletonTableCard columns={9} actions={owner ? 1 : 0} />
+      <SkeletonTableCard columns={9} />
     </SkeletonPage>
   )
 }

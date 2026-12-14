@@ -15,7 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 
-const ISSUE_REPORTS_PER_PAGE = 2
+const ISSUE_REPORTS_PER_PAGE = 4
 
 interface OwnerEquipmentIssueReportsCardProps {
   className?: string
@@ -56,16 +56,16 @@ export function OwnerEquipmentIssueReportsCard({
           Issue reports
         </CardTitle>
         <CardDescription>
-          Latest manager status updates, shown {ISSUE_REPORTS_PER_PAGE} per
-          page.
+          {issueReports.length}{" "}
+          {issueReports.length === 1 ? "report" : "reports"}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
         {issueReports.length ? (
           <>
-            <div className="grid gap-3">
+            <div className="divide-y">
               {visibleReports.map((report) => (
-                <div key={report.id} className="rounded-2xl border p-4">
+                <div key={report.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <p className="text-sm font-medium">
@@ -88,23 +88,25 @@ export function OwnerEquipmentIssueReportsCard({
                       </StatusBadge>
                     </div>
                   </div>
-                  <p className="mt-3 text-sm whitespace-pre-wrap">
+                  <p className="mt-3 text-sm wrap-anywhere whitespace-pre-wrap">
                     {report.issue}
                   </p>
                 </div>
               ))}
             </div>
-            <div className="flex flex-col gap-3 border-t pt-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                Showing {visibleStart}-{visibleEnd} of {issueReports.length}{" "}
-                reports
-              </span>
-              <TablePagination
-                activePage={activePage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-              />
-            </div>
+            {totalPages > 1 && (
+              <div className="flex flex-col gap-3 border-t pt-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+                <span>
+                  Showing {visibleStart}-{visibleEnd} of {issueReports.length}{" "}
+                  reports
+                </span>
+                <TablePagination
+                  activePage={activePage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                />
+              </div>
+            )}
           </>
         ) : (
           <div className="rounded-2xl bg-muted/40 p-4">

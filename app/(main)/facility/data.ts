@@ -1,3 +1,17 @@
+import {
+  getEquipmentHref,
+  resolveSegment,
+  withSlugs,
+  equipmentSku,
+} from "@/lib/facility-paths"
+export {
+  getEquipmentHref,
+  getFacilityHref,
+  getRoomHref,
+  getCreateRoomHref,
+  getRoomEquipmentHref,
+  getCreateEquipmentHref,
+} from "@/lib/facility-paths"
 import { cache } from "react"
 import type {
   OwnerRoomEquipmentRow,
@@ -9,6 +23,7 @@ import { getAuthenticatedUser } from "@/lib/auth/current-user"
 export type RoomStatus = "active" | "maintenance" | "closed"
 
 export interface FacilityListItem {
+  slug: string
   id: string
   name: string
   address: string
@@ -23,6 +38,7 @@ export interface FacilityListItem {
 }
 
 export interface FacilityRoomView {
+  slug: string
   id: string
   name: string
   description: string
@@ -34,6 +50,9 @@ export interface FacilityRoomView {
 }
 
 export interface FacilityDetailView extends FacilityListItem {
+  totalStaff: number
+  totalMembers: number
+  statusCounts: Record<RoomEquipmentStatus, number>
   createdAtLabel: string
   updatedAtLabel: string
   rooms: FacilityRoomView[]
@@ -62,6 +81,7 @@ export interface FacilityRoomPageData {
 }
 
 export interface RoomEquipmentPageData {
+  statusCounts: Record<RoomEquipmentStatus, number>
   facility: FacilityListItem | null
   room: FacilityRoomView | null
   equipments: OwnerRoomEquipmentRow[]
@@ -94,6 +114,7 @@ export interface EquipmentDetailPageData {
 }
 
 type FacilityRecord = {
+  slug: string
   id: string
   name: string
   address: string | null
@@ -104,6 +125,7 @@ type FacilityRecord = {
 }
 
 type RoomRecord = {
+  slug: string
   id: string
   facility_id: string
   name: string
@@ -174,34 +196,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
   timeStyle: "short",
   timeZone: "Asia/Ho_Chi_Minh",
 })
-
-export function getFacilityHref(facilityId: string) {
-  return `/facility/${encodeURIComponent(facilityId)}`
-}
-
-export function getRoomHref(facilityId: string, roomId: string) {
-  return `${getFacilityHref(facilityId)}/rooms/${roomId}`
-}
-
-export function getCreateRoomHref(facilityId: string) {
-  return `${getFacilityHref(facilityId)}/rooms/create`
-}
-
-export function getRoomEquipmentHref(facilityId: string, roomId: string) {
-  return `${getRoomHref(facilityId, roomId)}/equipments`
-}
-
-export function getCreateEquipmentHref(facilityId: string, roomId: string) {
-  return `${getRoomEquipmentHref(facilityId, roomId)}/create`
-}
-
-export function getEquipmentHref(
-  facilityId: string,
-  roomId: string,
-  equipmentId: string
-) {
-  return `${getRoomEquipmentHref(facilityId, roomId)}/${equipmentId}`
-}
 
 function normalizeRoomStatus(status: string | null | undefined): RoomStatus {
   if (status === "maintenance" || status === "closed") {
@@ -296,6 +290,7 @@ function buildFacilityListItem({
 }): FacilityListItem {
   return {
     id: facility.id,
+    slug: facility.slug,
     name: facility.name,
     address: facility.address ?? "No address recorded",
     phone: facility.phone ?? "No phone recorded",
@@ -325,6 +320,7 @@ function buildRoomView({
 }): FacilityRoomView {
   return {
     id: room.id,
+    slug: room.slug,
     name: room.name,
     description: room.description ?? "No room description has been added.",
     status: normalizeRoomStatus(room.status),
@@ -341,11 +337,14 @@ function buildRoomView({
   }
 }
 
-function mapEquipment(equipment: EquipmentRecord): OwnerRoomEquipmentRow {
+function mapEquipment(
+  equipment: EquipmentRecord & { slug: string }
+): OwnerRoomEquipmentRow {
   const cost = toNumber(equipment.purchase_price)
 
   return {
     id: equipment.id,
+    slug: equipment.slug,
     name: equipment.name,
     status: normalizeEquipmentStatus(equipment.status),
     code: equipment.equipment_code ?? "No code",
@@ -360,7 +359,9 @@ function mapEquipment(equipment: EquipmentRecord): OwnerRoomEquipmentRow {
   }
 }
 
-function mapEquipmentDetail(equipment: EquipmentRecord): EquipmentDetailView {
+function mapEquipmentDetail(
+  equipment: EquipmentRecord & { slug: string }
+): EquipmentDetailView {
   return {
     ...mapEquipment(equipment),
     category: equipment.category ?? "Uncategorized",
@@ -387,49 +388,81 @@ function mapEquipmentIssueReport(
   }
 }
 
-async function getFacilityById(facilityId: string) {
-  const supabase = await createClient()
-
-  const facilityResult = await supabase
-    .from("gym_facilities")
-    .select("id, name, address, phone, description, created_at, updated_at")
-    .eq("id", facilityId)
-    .maybeSingle()
-
-  return {
-    supabase,
-    facility: facilityResult.data as FacilityRecord | null,
-    error: facilityResult.error,
-  }
-}
-
-// Share one access lookup across redirects, loading states and the page in this request.
-export const getAccessibleFacilityIds = cache(async (): Promise<string[]> => {
+// One request-scoped lookup for the user's facilities and their room paths.
+export const getFacilityDirectory = cache(async () => {
   const user = await getAuthenticatedUser()
+  if (user.role !== "manager" && user.role !== "owner") return []
   const supabase = await createClient()
-  if (user.role === "manager") {
-    const { data, error } = await supabase
-      .from("facility_managers")
-      .select("facility_id")
-      .eq("manager_id", user.id)
-    if (error)
-      throw new Error(`Unable to load manager facilities: ${error.message}`)
-    return [...new Set((data ?? []).map((row) => String(row.facility_id)))]
-  }
-  if (user.role === "owner") {
-    const { data, error } = await supabase
-      .from("gym_facilities")
-      .select("id")
-      .eq("owner_id", user.id)
-    if (error)
-      throw new Error(`Unable to load owned facilities: ${error.message}`)
-    return (data ?? []).map((row) => row.id)
-  }
-  return []
+  const fields =
+    "id, name, address, phone, description, created_at, updated_at, rooms(id, facility_id, name, description, status, created_at, updated_at)"
+  const query = supabase.from("gym_facilities")
+  const result = await (
+    user.role === "manager"
+      ? query
+          .select(fields + ", facility_managers!inner(manager_id)")
+          .eq("facility_managers.manager_id", user.id)
+      : query.select(fields).eq("owner_id", user.id)
+  ).order("created_at")
+  if (result.error)
+    throw new Error(`Unable to load facilities: ${result.error.message}`)
+  const rows = (result.data ?? []) as unknown as (Omit<
+    FacilityRecord,
+    "slug"
+  > & { rooms: Omit<RoomRecord, "slug">[] })[]
+  return withSlugs(rows, "facility").map((facility) => ({
+    ...facility,
+    rooms: withSlugs(facility.rooms, "room").sort((a, b) =>
+      a.name.localeCompare(b.name)
+    ),
+  }))
 })
 
+export async function getEquipmentLinks(
+  items: {
+    id: string
+    facility_id: string
+    room_id: string | null
+    equipment_code: string | null
+  }[]
+) {
+  const links = new Map<string, string>()
+  if (!items.length) return links
+  const directory = await getFacilityDirectory()
+  // Missing SKUs need the complete room's name ordering to resolve duplicates.
+  const rooms = [
+    ...new Set(
+      items.flatMap((item) =>
+        item.room_id && !equipmentSku(item.equipment_code) ? [item.room_id] : []
+      )
+    ),
+  ]
+  const names = new Map<string, string>()
+  if (rooms.length) {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from("gym_equipments")
+      .select("id, room_id, name, equipment_code, created_at")
+      .in("room_id", rooms)
+    if (error) throw error
+    for (const room of rooms) {
+      const rows = (data ?? []).filter((row) => row.room_id === room)
+      for (const row of withSlugs(rows, "equipment"))
+        names.set(row.id, row.slug)
+    }
+  }
+  for (const item of items) {
+    const facility = directory.find((f) => f.id === item.facility_id)
+    const room = facility?.rooms.find((r) => r.id === item.room_id)
+    const slug = equipmentSku(item.equipment_code) ?? names.get(item.id)
+    if (facility && room && slug)
+      links.set(item.id, getEquipmentHref(facility.slug, room.slug, slug))
+  }
+  return links
+}
+
 export async function getFacilityPageData(): Promise<FacilityPageData> {
-  const allowedFacilityIds = await getAccessibleFacilityIds()
+  const facilities = await getFacilityDirectory()
+  const allowedFacilityIds = facilities.map((f) => f.id)
   if (!allowedFacilityIds.length) {
     return {
       facilities: [],
@@ -440,21 +473,6 @@ export async function getFacilityPageData(): Promise<FacilityPageData> {
     }
   }
   const supabase = await createClient()
-
-  const facilitiesQuery = supabase
-    .from("gym_facilities")
-    .select("id, name, address, phone, description, created_at, updated_at")
-    .order("created_at", { ascending: true })
-
-  facilitiesQuery.in("id", allowedFacilityIds)
-
-  const roomsQuery = supabase
-    .from("rooms")
-    .select(
-      "id, facility_id, name, description, status, created_at, updated_at"
-    )
-
-  roomsQuery.in("facility_id", allowedFacilityIds)
 
   const equipmentQuery = supabase
     .from("gym_equipments")
@@ -474,41 +492,26 @@ export async function getFacilityPageData(): Promise<FacilityPageData> {
 
   subscriptionsQuery.in("facility_id", allowedFacilityIds)
 
-  const [
-    facilitiesResult,
-    roomsResult,
-    equipmentResult,
-    staffsResult,
-    subscriptionsResult,
-  ] = await Promise.all([
-    facilitiesQuery,
-    roomsQuery,
-    equipmentQuery,
-    staffsQuery,
-    subscriptionsQuery,
-  ])
+  const [equipmentResult, staffsResult, subscriptionsResult] =
+    await Promise.all([equipmentQuery, staffsQuery, subscriptionsQuery])
 
-  const facilities = (facilitiesResult.data ?? []) as FacilityRecord[]
-  const rooms = (roomsResult.data ?? []) as RoomRecord[]
+  const rooms = facilities.flatMap((f) => f.rooms)
   const equipments = (equipmentResult.data ?? []) as EquipmentRecord[]
   const staffs = (staffsResult.data ?? []) as StaffRecord[]
   const subscriptions = (subscriptionsResult.data ?? []) as SubscriptionRecord[]
-  const roomsByFacility = groupByFacility(rooms)
   const equipmentByFacility = groupByFacility(equipments)
   const staffsByFacility = groupByFacility(staffs)
   const subscriptionsByFacility = groupByFacility(subscriptions)
   const facilityItems = facilities.map((facility) =>
     buildFacilityListItem({
       facility,
-      rooms: roomsByFacility.get(facility.id) ?? [],
+      rooms: facility.rooms,
       equipments: equipmentByFacility.get(facility.id) ?? [],
       staffs: staffsByFacility.get(facility.id) ?? [],
       subscriptions: subscriptionsByFacility.get(facility.id) ?? [],
     })
   )
   const queryError = [
-    facilitiesResult.error,
-    roomsResult.error,
     equipmentResult.error,
     staffsResult.error,
     subscriptionsResult.error,
@@ -529,28 +532,12 @@ export async function getFacilityPageData(): Promise<FacilityPageData> {
 export async function getFacilityDetailPageData(
   facilityId: string
 ): Promise<FacilityDetailPageData> {
-  const {
-    supabase,
-    facility,
-    error: facilityError,
-  } = await getFacilityById(facilityId)
-
-  if (!facility) {
-    return {
-      facility: null,
-      errorMessage: facilityError?.message,
-    }
-  }
-
-  const [roomsResult, equipmentResult, staffsResult, subscriptionsResult] =
+  const facility = resolveSegment(await getFacilityDirectory(), facilityId)
+  if (!facility) return { facility: null }
+  const rooms = facility.rooms
+  const supabase = await createClient()
+  const [equipmentResult, staffsResult, subscriptionsResult] =
     await Promise.all([
-      supabase
-        .from("rooms")
-        .select(
-          "id, facility_id, name, description, status, created_at, updated_at"
-        )
-        .eq("facility_id", facility.id)
-        .order("name", { ascending: true }),
       supabase
         .from("gym_equipments")
         .select(
@@ -566,7 +553,6 @@ export async function getFacilityDetailPageData(
         .select("id, facility_id, member_id, status")
         .eq("facility_id", facility.id),
     ])
-  const rooms = (roomsResult.data ?? []) as RoomRecord[]
   const equipments = (equipmentResult.data ?? []) as EquipmentRecord[]
   const equipmentsByRoom = new Map<string, EquipmentRecord[]>()
 
@@ -583,8 +569,6 @@ export async function getFacilityDetailPageData(
   const staffs = (staffsResult.data ?? []) as StaffRecord[]
   const subscriptions = (subscriptionsResult.data ?? []) as SubscriptionRecord[]
   const queryError = [
-    facilityError,
-    roomsResult.error,
     equipmentResult.error,
     staffsResult.error,
     subscriptionsResult.error,
@@ -599,6 +583,9 @@ export async function getFacilityDetailPageData(
         staffs,
         subscriptions,
       }),
+      totalStaff: staffs.length,
+      totalMembers: new Set(subscriptions.map((row) => row.member_id)).size,
+      statusCounts: getEquipmentStatusCounts(equipments),
       createdAtLabel: formatDate(facility.created_at),
       updatedAtLabel: formatDate(facility.updated_at),
       rooms: rooms.map((room) =>
@@ -632,44 +619,30 @@ function getEquipmentStatusCounts(equipments: readonly EquipmentRecord[]) {
 }
 
 async function getFacilityRoomContext(facilityId: string, roomId: string) {
-  const {
-    supabase,
-    facility,
-    error: facilityError,
-  } = await getFacilityById(facilityId)
-
-  if (!facility) {
+  const facility = resolveSegment(await getFacilityDirectory(), facilityId)
+  const room = facility && resolveSegment(facility.rooms, roomId)
+  if (!facility || !room) {
     return {
       facility: null,
       room: null,
       equipmentRecords: [],
       statusCounts: getEmptyEquipmentStatusCounts(),
-      errorMessage: facilityError?.message,
     }
   }
-
-  const [roomResult, equipmentResult] = await Promise.all([
-    supabase
-      .from("rooms")
-      .select(
-        "id, facility_id, name, description, status, created_at, updated_at"
-      )
-      .eq("id", roomId)
-      .eq("facility_id", facility.id)
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from("gym_equipments")
-      .select(
-        "id, facility_id, room_id, name, category, equipment_code, serial_number, brand, model, description, purchase_date, purchase_price, status, note, created_at, updated_at"
-      )
-      .eq("room_id", roomId)
-      .order("name", { ascending: true }),
-  ])
-
-  const room = roomResult.data as RoomRecord | null
-  const equipmentRecords = (equipmentResult.data ?? []) as EquipmentRecord[]
-  const rooms = room ? [room] : []
+  const supabase = await createClient()
+  const equipmentResult = await supabase
+    .from("gym_equipments")
+    .select(
+      "id, facility_id, room_id, name, category, equipment_code, serial_number, brand, model, description, purchase_date, purchase_price, status, note, created_at, updated_at"
+    )
+    .eq("room_id", room.id)
+    .eq("facility_id", facility.id)
+    .order("name", { ascending: true })
+  const equipmentRecords = withSlugs(
+    (equipmentResult.data ?? []) as EquipmentRecord[],
+    "equipment"
+  )
+  const rooms = [room]
   const facilityView = buildFacilityListItem({
     facility,
     rooms,
@@ -680,13 +653,10 @@ async function getFacilityRoomContext(facilityId: string, roomId: string) {
 
   return {
     facility: facilityView,
-    room: room ? buildRoomView({ room, equipments: equipmentRecords }) : null,
+    room: buildRoomView({ room, equipments: equipmentRecords }),
     equipmentRecords,
     statusCounts: getEquipmentStatusCounts(equipmentRecords),
-    errorMessage:
-      facilityError?.message ??
-      roomResult.error?.message ??
-      equipmentResult.error?.message,
+    errorMessage: equipmentResult.error?.message,
   }
 }
 
@@ -714,6 +684,7 @@ export async function getRoomEquipmentPageData(
   return {
     facility: roomData.facility,
     room: roomData.room,
+    statusCounts: roomData.statusCounts,
     equipments: roomData.equipmentRecords.map(mapEquipment),
     errorMessage: roomData.errorMessage,
   }
@@ -726,9 +697,7 @@ export async function getEquipmentDetailPageData(
 ): Promise<EquipmentDetailPageData> {
   const roomData = await getFacilityRoomContext(facilityId, roomId)
   const equipmentRecord =
-    roomData.equipmentRecords.find(
-      (equipment) => equipment.id === equipmentId
-    ) ?? null
+    resolveSegment(roomData.equipmentRecords, equipmentId) ?? null
   const supabase = await createClient()
   const issueReportsResult = equipmentRecord
     ? await supabase
@@ -745,7 +714,7 @@ export async function getEquipmentDetailPageData(
             )
           `
         )
-        .eq("equipment_id", equipmentId)
+        .eq("equipment_id", equipmentRecord.id)
         .order("created_at", { ascending: false })
     : { data: [], error: null }
 

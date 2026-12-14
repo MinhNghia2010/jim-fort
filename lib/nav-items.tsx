@@ -83,16 +83,6 @@ export const roleLabels: Record<Role, string> = {
 
 const allRoles: Role[] = [...roles]
 
-function getFacilityHref(ctx: NavContext) {
-  const facilityId = ctx.facilityId?.trim()
-
-  if (!facilityId) {
-    return "/facility"
-  }
-
-  return `/facility/${encodeURIComponent(facilityId)}`
-}
-
 export const navItemConfigs: NavItemConfig[] = [
   {
     id: "overview",
@@ -182,7 +172,7 @@ export const navItemConfigs: NavItemConfig[] = [
   {
     id: "facility",
     title: "Facility",
-    href: getFacilityHref,
+    href: "/facility",
     icon: Building2,
     roles: ["owner", "manager"],
     matches: ["/facility"],

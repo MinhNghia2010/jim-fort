@@ -202,8 +202,6 @@ export function CommandPalette({
       <button
         type="button"
         onClick={openPalette}
-        onPointerEnter={loadIndex}
-        onFocus={loadIndex}
         aria-label="Search"
         aria-keyshortcuts="Control+K Meta+K"
         className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-card px-3 text-sm text-muted-foreground shadow-card transition-[box-shadow,color] duration-200 outline-none hover:text-foreground hover:shadow-lift focus-visible:ring-3 focus-visible:ring-ring/40 2xl:pr-2 2xl:pl-3.5"

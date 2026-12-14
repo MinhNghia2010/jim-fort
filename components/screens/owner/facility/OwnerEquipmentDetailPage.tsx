@@ -1,26 +1,23 @@
+import { FormPanel } from "@/components/EditorPanel"
 import { notFound } from "next/navigation"
-import { Hash, Send } from "lucide-react"
+import { Facts } from "./FacilityViews"
 
 import { reportEquipmentIssue } from "@/app/(main)/manager-actions"
 import {
   getEquipmentDetailPageData,
   getRoomEquipmentHref,
+  getFacilityHref,
+  getRoomHref,
 } from "@/app/(main)/facility/data"
 import { FormSelect } from "@/components/FormSelect"
+import { FacilityTrail } from "./FacilityDirectoryLink"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
 import { ManagerActionForm } from "@/components/screens/manager/ManagerActionForm"
 import { OwnerEquipmentIssueReportsCard } from "@/components/screens/owner/facility/OwnerEquipmentIssueReportsCard"
-import { MetricStrip } from "@/components/MetricStrip"
 import type { RoomEquipmentStatus } from "@/components/screens/owner/facility/OwnerRoomEquipmentTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -44,14 +41,10 @@ export async function OwnerEquipmentDetailPage({
   equipmentId,
   canManageEquipment = false,
 }: OwnerEquipmentDetailPageProps) {
-  const data = await getEquipmentDetailPageData(
-    facilityId,
-    roomId,
-    equipmentId
-  )
+  const data = await getEquipmentDetailPageData(facilityId, roomId, equipmentId)
   const equipmentListBackHref = getRoomEquipmentHref(
-    data.facility?.id ?? facilityId,
-    data.room?.id ?? roomId
+    data.facility?.slug ?? facilityId,
+    data.room?.slug ?? roomId
   )
 
   if (!data.equipment && !data.errorMessage) {
@@ -61,8 +54,12 @@ export async function OwnerEquipmentDetailPage({
   if (!data.facility || !data.room || !data.equipment) {
     return (
       <PageShell
-        backHref={equipmentListBackHref}
-        eyebrow="Equipment"
+        back={
+          <FacilityTrail
+            links={[{ label: "Equipment", href: equipmentListBackHref }]}
+            current="Equipment not available"
+          />
+        }
         title="Equipment not available"
         description="The requested equipment record could not be loaded."
       >
@@ -80,132 +77,26 @@ export async function OwnerEquipmentDetailPage({
 
   return (
     <PageShell
-      backHref={equipmentListBackHref}
-      eyebrow={`${facility.name} / ${room.name}`}
+      back={
+        <FacilityTrail
+          current={equipment.name}
+          links={[
+            { label: facility.name, href: getFacilityHref(facility.slug) },
+            { label: room.name, href: getRoomHref(facility.slug, room.slug) },
+            { label: "Equipment", href: equipmentListBackHref },
+          ]}
+        />
+      }
       title={equipment.name}
-      description={equipment.description}
-    >
-      {data.errorMessage ? (
-        <Alert variant="destructive">
-          <AlertTitle>Equipment data could not be loaded</AlertTitle>
-          <AlertDescription>{data.errorMessage}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      <MetricStrip
-        label="Equipment details"
-        items={[
-          {
-            label: "Status",
-            value: statusLabels[equipment.status],
-            description: "Current equipment lifecycle",
-          },
-          {
-            label: "Purchase cost",
-            value: equipment.costLabel,
-            description: "Recorded purchase price",
-          },
-          {
-            label: "Purchased",
-            value: equipment.purchasedAtLabel,
-            description: "Purchase date",
-          },
-          {
-            label: "Code",
-            value: equipment.code,
-            description: "Facility equipment identifier",
-          },
-        ]}
-      />
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Equipment details</CardTitle>
-            <CardDescription>
-              Identifiers, category, and status.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="text-xs text-muted-foreground">Status</p>
-              <StatusBadge status={equipment.status} showDot>
-                {statusLabels[equipment.status]}
-              </StatusBadge>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Category</p>
-              <p className="text-sm font-medium">{equipment.category}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Brand</p>
-              <p className="text-sm font-medium">{equipment.brand}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Model</p>
-              <p className="text-sm font-medium">{equipment.model}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Serial</p>
-              <p className="font-mono text-sm font-medium">
-                {equipment.serial}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Equipment code</p>
-              <p className="font-mono text-sm font-medium">{equipment.code}</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Hash
-                aria-hidden="true"
-                className="size-4 text-muted-foreground"
-              />
-              Notes and audit
-            </CardTitle>
-            <CardDescription>Maintenance note and timestamps.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="rounded-2xl bg-muted/40 p-4">
-              <p className="text-xs text-muted-foreground">Note</p>
-              <p className="text-sm">{equipment.note ?? "No note recorded."}</p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl bg-muted/40 p-4">
-                <p className="text-xs text-muted-foreground">Created</p>
-                <p className="text-sm font-medium">
-                  {equipment.createdAtLabel}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-muted/40 p-4">
-                <p className="text-xs text-muted-foreground">Updated</p>
-                <p className="text-sm font-medium">
-                  {equipment.updatedAtLabel}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        {canManageEquipment ? (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Send
-                  aria-hidden="true"
-                  className="size-4 text-muted-foreground"
-                />
-                Update status
-              </CardTitle>
-              <CardDescription>Record the current issue.</CardDescription>
-            </CardHeader>
-            <CardContent>
+      actions={
+        <>
+          <StatusBadge status={equipment.status} showDot />
+          {canManageEquipment && (
+            <FormPanel
+              mode="add"
+              title="Report equipment issue"
+              trigger="Report issue"
+            >
               <ManagerActionForm
                 action={reportEquipmentIssue}
                 submitLabel="Send to owner"
@@ -213,12 +104,6 @@ export async function OwnerEquipmentDetailPage({
                 successMessage="Equipment issue sent"
               >
                 <input type="hidden" name="equipmentId" value={equipment.id} />
-                <input type="hidden" name="roomId" value={room.id} />
-                <input
-                  type="hidden"
-                  name="facilityId"
-                  value={facility.id}
-                />
 
                 <div className="grid gap-2">
                   <Label htmlFor="status">Status</Label>
@@ -247,15 +132,55 @@ export async function OwnerEquipmentDetailPage({
                   />
                 </div>
               </ManagerActionForm>
-            </CardContent>
+            </FormPanel>
+          )}
+        </>
+      }
+    >
+      {data.errorMessage && (
+        <Alert variant="destructive">
+          <AlertTitle>Equipment data could not be loaded</AlertTitle>
+          <AlertDescription>{data.errorMessage}</AlertDescription>
+        </Alert>
+      )}
+      <div className="facility-panels grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="grid min-w-0 gap-4">
+          <Facts
+            title="Equipment details"
+            items={[
+              ["Equipment code", equipment.code],
+              ["Serial number", equipment.serial],
+              ["Category", equipment.category],
+              ["Brand", equipment.brand],
+              ["Model", equipment.model],
+            ]}
+          >
+            <p className="text-[13px] wrap-anywhere text-muted-foreground">
+              {equipment.description}
+            </p>
+          </Facts>
+          <Facts
+            title="Purchase & records"
+            items={[
+              ["Purchase cost", equipment.costLabel],
+              ["Purchased", equipment.purchasedAtLabel],
+              ["Created", equipment.createdAtLabel],
+              ["Last updated", equipment.updatedAtLabel],
+            ]}
+          />
+        </div>
+        <div className="grid min-w-0 gap-4">
+          <Card className="gap-2 px-5">
+            <CardTitle>Maintenance note</CardTitle>
+            <p className="text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+              {equipment.note || "No maintenance note recorded."}
+            </p>
           </Card>
-        ) : null}
-
-        <OwnerEquipmentIssueReportsCard
-          className={canManageEquipment ? undefined : "xl:col-span-2"}
-          issueReports={data.issueReports}
-          statusLabels={statusLabels}
-        />
+          <OwnerEquipmentIssueReportsCard
+            issueReports={data.issueReports}
+            statusLabels={statusLabels}
+          />
+        </div>
       </div>
     </PageShell>
   )

@@ -1,24 +1,18 @@
 import { notFound } from "next/navigation"
-import Link from "next/link"
-import { CirclePlus, Dumbbell } from "lucide-react"
+import { RoomActions } from "./FacilityViews"
 
 import {
   getCreateEquipmentHref,
   getRoomEquipmentPageData,
   getRoomHref,
+  getFacilityHref,
+  getRoomEquipmentHref,
 } from "@/app/(main)/facility/data"
+import { FacilityTrail } from "./FacilityDirectoryLink"
 import { PageShell } from "@/components/PageShell"
 import { OwnerRoomEquipmentTable } from "@/components/screens/owner/facility/OwnerRoomEquipmentTable"
-import { TableActionButton } from "@/components/TableActionButton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 
 interface OwnerRoomEquipmentPageProps {
   facilityId: string
@@ -39,14 +33,34 @@ export async function OwnerRoomEquipmentPage({
 
   const facilityNameLabel = data.facility?.name ?? "Facility"
   const roomName = data.room?.name ?? "Room"
-  const roomBackHref = getRoomHref(data.facility?.id ?? facilityId, roomId)
+  const roomBackHref = getRoomHref(data.facility?.slug ?? facilityId, roomId)
 
   return (
     <PageShell
-      backHref={roomBackHref}
-      eyebrow={facilityNameLabel}
-      title={`${roomName} equipment`}
-      description="Review room machines, status, identifiers, purchase details, and notes."
+      back={
+        <FacilityTrail
+          current="Equipment"
+          links={[
+            { label: facilityNameLabel, href: getFacilityHref(facilityId) },
+            { label: roomName, href: roomBackHref },
+          ]}
+        />
+      }
+      title="Equipment"
+      actions={
+        data.room && (
+          <RoomActions
+            inventory
+            roomHref={roomBackHref}
+            inventoryHref={getRoomEquipmentHref(facilityId, roomId)}
+            createHref={
+              canAddEquipment
+                ? getCreateEquipmentHref(facilityId, roomId)
+                : undefined
+            }
+          />
+        )
+      }
     >
       {data.errorMessage ? (
         <Alert variant="destructive">
@@ -56,38 +70,11 @@ export async function OwnerRoomEquipmentPage({
       ) : null}
 
       <Card className="gap-0 overflow-hidden py-0">
-        <CardHeader className="border-b py-4">
-          <CardTitle className="flex items-center gap-2">
-            <Dumbbell
-              aria-hidden="true"
-              className="size-5 text-muted-foreground"
-            />
-            Room equipment
-          </CardTitle>
-          <CardDescription>
-            Showing {data.equipments.length} equipment records for {roomName}.
-          </CardDescription>
-          {data.facility && data.room && canAddEquipment ? (
-            <CardAction>
-              <TableActionButton asChild tone="create">
-                <Link
-                  href={getCreateEquipmentHref(
-                    data.facility.id,
-                    data.room.id
-                  )}
-                >
-                  <CirclePlus data-icon="inline-start" />
-                  Add equipment
-                </Link>
-              </TableActionButton>
-            </CardAction>
-          ) : null}
-        </CardHeader>
         <CardContent className="px-0">
           <OwnerRoomEquipmentTable
             equipments={data.equipments}
-            facilityId={data.facility?.id}
-            roomId={data.room?.id}
+            facilitySlug={data.facility?.slug}
+            roomSlug={data.room?.slug}
             canAddEquipment={canAddEquipment}
           />
         </CardContent>

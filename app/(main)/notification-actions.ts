@@ -1,6 +1,6 @@
-"use server"
+import "server-only"
 
-import { getEquipmentHref } from "@/app/(main)/facility/data"
+import { getEquipmentLinks } from "@/app/(main)/facility/data"
 import { getAuthenticatedUser } from "@/lib/auth/current-user"
 import { createClient } from "@/lib/supabase/server"
 
@@ -49,6 +49,7 @@ async function openFeedback(supabase: Supabase): Promise<AppNotification[]> {
     .eq("status", "open")
     .order("created_at", { ascending: false })
     .limit(LIMIT)
+    .abortSignal(AbortSignal.timeout(5000))
 
   if (error) throw error
 
@@ -79,40 +80,43 @@ async function equipmentIssues(supabase: Supabase): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from("equipment_issue_reports")
     .select(
-      "id, new_status, issue, created_at, equipment:gym_equipments(id, name, room_id, facility:gym_facilities(id, name))"
+      "id, new_status, issue, created_at, equipment:gym_equipments(id, name, equipment_code, room_id, facility_id)"
     )
     .gte("created_at", daysFromNow(-30))
     .order("created_at", { ascending: false })
     .limit(LIMIT)
+    .abortSignal(AbortSignal.timeout(5000))
 
   if (error) throw error
 
-  return (
-    data as unknown as Array<{
+  const reports = data as unknown as Array<{
+    id: string
+    new_status: string
+    issue: string | null
+    created_at: string
+    equipment: Relation<{
       id: string
-      new_status: string
-      issue: string | null
-      created_at: string
-      equipment: Relation<{
-        id: string
-        name: string
-        room_id: string | null
-        facility: Relation<{ id: string; name: string | null }>
-      }>
+      name: string
+      equipment_code: string | null
+      room_id: string | null
+      facility_id: string
     }>
-  ).map((row) => {
+  }>
+  const links = await getEquipmentLinks(
+    reports.flatMap((row) => {
+      const equipment = one(row.equipment)
+      return equipment ? [equipment] : []
+    })
+  )
+  return reports.map((row) => {
     const equipment = one(row.equipment)
-    const facilityId = equipment ? one(equipment.facility)?.id : null
 
     return {
       id: `equipment-${row.id}`,
       kind: "equipment",
       title: `${equipment?.name ?? "Equipment"} marked ${row.new_status}`,
       detail: row.issue ?? undefined,
-      href:
-        equipment && facilityId && equipment.room_id
-          ? getEquipmentHref(facilityId, equipment.room_id, equipment.id)
-          : "/facility",
+      href: (equipment && links.get(equipment.id)) || "/facility",
       at: row.created_at,
     }
   })
@@ -129,6 +133,7 @@ async function trainerSetupRequests(
     .eq("status", "pending_pt_setup")
     .order("created_at", { ascending: false })
     .limit(LIMIT)
+    .abortSignal(AbortSignal.timeout(5000))
 
   if (error) throw error
 
@@ -158,6 +163,7 @@ async function recentSignups(supabase: Supabase): Promise<AppNotification[]> {
     .gte("created_at", daysFromNow(-14))
     .order("created_at", { ascending: false })
     .limit(LIMIT)
+    .abortSignal(AbortSignal.timeout(5000))
 
   if (error) throw error
 

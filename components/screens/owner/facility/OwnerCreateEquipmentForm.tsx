@@ -1,12 +1,13 @@
 "use client"
 
+import Link from "next/link"
 import { useActionState } from "react"
 import { Dumbbell, Loader2, Save } from "lucide-react"
 
 import type { FacilityCreateFormState } from "@/app/(main)/facility/actions"
 import { DatePickerField } from "@/components/DatePickerField"
 import { FormSelect } from "@/components/FormSelect"
-import { PageShell } from "@/components/PageShell"
+import { EditorCancel, EditorPage } from "@/components/EditorPanel"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,7 +20,6 @@ import {
 } from "@/components/ui/card"
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSeparator,
@@ -42,6 +42,7 @@ interface OwnerCreateEquipmentFormProps {
     id: string
     name: string
   }
+  facilityHref: string
   backHref: string
 }
 
@@ -56,19 +57,22 @@ export function OwnerCreateEquipmentForm({
   action,
   facility,
   room,
+  facilityHref,
   backHref,
 }: OwnerCreateEquipmentFormProps) {
   const [state, formAction, pending] = useActionState(action, {})
 
   return (
-    <PageShell
-      backHref={backHref}
-      backLabel="Back to room"
-      eyebrow={`${facility.name} / ${room.name}`}
+    <EditorPage
+      parents={[
+        { label: "Facilities", href: "/facility" },
+        { label: facility.name, href: facilityHref },
+        { label: room.name, href: backHref },
+      ]}
       title="Add equipment"
       description="Create an individual machine record with its identifiers, purchase details, and initial status."
     >
-      <form action={formAction} className="w-full max-w-5xl">
+      <form action={formAction} className="@container mx-auto w-full max-w-5xl">
         <input type="hidden" name="facilityId" value={facility.id} />
         <input type="hidden" name="roomId" value={room.id} />
 
@@ -79,12 +83,12 @@ export function OwnerCreateEquipmentForm({
               Equipment details
             </CardTitle>
             <CardDescription>
-              This equipment will be assigned to {room.name}.
+              {facility.name} · {room.name}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-5">
+          <CardContent className="flex flex-col gap-5 [&_input]:rounded-[14px] [&_textarea]:rounded-[14px]">
             <FieldGroup>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 @lg:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="equipment-name">
                     Equipment name
@@ -111,18 +115,12 @@ export function OwnerCreateEquipmentForm({
                     autoCapitalize="characters"
                     required
                   />
-                  <FieldDescription>
-                    Unique within the facility. Letters, numbers, underscores,
-                    and hyphens are allowed.
-                  </FieldDescription>
                 </Field>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 @lg:grid-cols-2">
                 <Field>
-                  <FieldLabel htmlFor="equipment-category">
-                    Category
-                  </FieldLabel>
+                  <FieldLabel htmlFor="equipment-category">Category</FieldLabel>
                   <Input
                     id="equipment-category"
                     name="category"
@@ -145,7 +143,7 @@ export function OwnerCreateEquipmentForm({
 
               <FieldSeparator>Manufacturer</FieldSeparator>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 @lg:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="equipment-brand">Brand</FieldLabel>
                   <Input
@@ -181,7 +179,7 @@ export function OwnerCreateEquipmentForm({
 
               <FieldSeparator>Purchase information</FieldSeparator>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 @lg:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="equipment-purchase-date">
                     Purchase date
@@ -209,6 +207,7 @@ export function OwnerCreateEquipmentForm({
                 </Field>
               </div>
 
+              <FieldSeparator>Notes</FieldSeparator>
               <Field>
                 <FieldLabel htmlFor="equipment-description">
                   Description
@@ -240,7 +239,12 @@ export function OwnerCreateEquipmentForm({
               </Alert>
             ) : null}
           </CardContent>
-          <CardFooter className="justify-end">
+          <CardFooter className="justify-end gap-2">
+            <EditorCancel>
+              <Button type="button" variant="outline" asChild>
+                <Link href={backHref}>Cancel</Link>
+              </Button>
+            </EditorCancel>
             <Button type="submit" disabled={pending}>
               {pending ? (
                 <>
@@ -257,6 +261,6 @@ export function OwnerCreateEquipmentForm({
           </CardFooter>
         </Card>
       </form>
-    </PageShell>
+    </EditorPage>
   )
 }

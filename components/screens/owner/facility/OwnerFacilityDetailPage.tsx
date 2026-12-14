@@ -1,42 +1,29 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowRight, CirclePlus, MapPin } from "lucide-react"
+import { Plus } from "lucide-react"
 
 import {
   getCreateRoomHref,
   getFacilityDetailPageData,
   getRoomHref,
-  type RoomStatus,
 } from "@/app/(main)/facility/data"
-import { FacilityDirectoryLink } from "./FacilityDirectoryLink"
-import { MetricStrip } from "@/components/MetricStrip"
+import { FacilityTrail } from "./FacilityDirectoryLink"
+import {
+  Bars,
+  Metric,
+  Ring,
+  shareOf,
+  SummaryGrid,
+} from "@/components/screens/shared/OverviewSummary"
 import { PageShell } from "@/components/PageShell"
-import { StatusBadge } from "@/components/StatusBadge"
+import { EquipmentHealth, Facts } from "./FacilityViews"
+import { RoomDirectory } from "./RoomDirectory"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
 
 interface OwnerFacilityDetailPageProps {
   facilityId: string
   canAddRoom?: boolean
-}
-
-const roomStatusLabels: Record<RoomStatus, string> = {
-  active: "Active",
-  maintenance: "Maintenance",
-  closed: "Closed",
 }
 
 export async function OwnerFacilityDetailPage({
@@ -68,17 +55,19 @@ export async function OwnerFacilityDetailPage({
     )
   }
 
+  const activeRooms = facility.rooms.filter(
+    (room) => room.status === "active"
+  ).length
   return (
     <PageShell
-      eyebrow="Facility"
       title={facility.name}
       description={facility.description}
-      back={<FacilityDirectoryLink />}
+      back={<FacilityTrail current={facility.name} />}
       actions={
         canAddRoom ? (
           <Button asChild>
-            <Link href={getCreateRoomHref(facility.id)}>
-              <CirclePlus data-icon="inline-start" />
+            <Link href={getCreateRoomHref(facility.slug)} scroll={false}>
+              <Plus data-icon="inline-start" />
               Add room
             </Link>
           </Button>
@@ -92,88 +81,86 @@ export async function OwnerFacilityDetailPage({
         </Alert>
       ) : null}
 
-      <MetricStrip label="Facility summary" items={[{ label: "Rooms", value: facility.roomCount, description: "Configured facility rooms" },
-{ label: "Equipment", value: facility.equipmentCount, description: `${facility.activeEquipmentCount} active equipment records` },
-{ label: "Active staff", value: facility.activeStaffCount, description: "Staff currently active" },
-{ label: "Members", value: facility.activeMemberCount, description: "Active membership subscriptions" }]} />
-
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Card className="gap-0 overflow-hidden py-0">
-          <CardHeader className="border-b py-4">
-            <h2 className="text-lg font-semibold">Rooms</h2>
-          </CardHeader>
-          <CardContent>
-            {facility.rooms.length ? (
-              <ul className="divide-y">
-                {facility.rooms.map((room) => (
-                  <li key={room.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
-                    <div className="min-w-0 flex-1 basis-48">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold wrap-anywhere">{room.name}</h3>
-                        <StatusBadge status={room.status} showDot>
-                          {roomStatusLabels[room.status]}
-                        </StatusBadge>
-                      </div>
-                      <p className="wrap-anywhere text-muted-foreground">{room.description}</p>
-                      <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                        <div className="flex gap-1">
-                          <dt className="text-muted-foreground">Equipment</dt>
-                          <dd className="font-semibold tabular-nums">{room.equipmentCount}</dd>
-                        </div>
-                        <div className="flex gap-1">
-                          <dt className="text-muted-foreground">Issues</dt>
-                          <dd className="font-semibold tabular-nums">{room.issueEquipmentCount}</dd>
-                        </div>
-                      </dl>
-                      <p className="mt-1 text-xs text-muted-foreground">Updated {room.updatedAtLabel}</p>
-                    </div>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href={getRoomHref(facility.id, room.id)}
-                        aria-label={`View ${room.name}`}
-                      >
-                        View room
-                        <ArrowRight data-icon="inline-end" aria-hidden="true" />
-                      </Link>
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty className="min-h-64">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <MapPin />
-                  </EmptyMedia>
-                  <EmptyTitle>No rooms found</EmptyTitle>
-                  <EmptyDescription>
-                    Rooms for this facility will appear here.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
+      <SummaryGrid label="Facility summary">
+        <Metric
+          title="Rooms"
+          value={facility.roomCount}
+          caption={activeRooms + " active"}
+          info="Rooms by status, from left to right. Active, under maintenance and closed."
+          href="#rooms"
+          action="See rooms"
+        >
+          <Bars
+            values={["active", "maintenance", "closed"].map(
+              (status) =>
+                facility.rooms.filter((room) => room.status === status).length
             )}
-          </CardContent>
-        </Card>
-        <Card className="gap-0">
-          <CardHeader>
-            <CardTitle>Location details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="divide-y">
-              {[
-                { label: "Address", value: facility.address },
-                { label: "Phone", value: facility.phone },
-                { label: "Created", value: facility.createdAtLabel },
-                { label: "Last updated", value: facility.updatedAtLabel },
-              ].map(({ label, value }) => (
-                <div key={label} className="grid gap-1 py-2.5">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-medium wrap-anywhere">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </CardContent>
-        </Card>
+          />
+        </Metric>
+        <Metric
+          title="Equipment"
+          value={facility.equipmentCount}
+          caption={facility.activeEquipmentCount + " active"}
+          info="Share of equipment marked active at this facility."
+          href="#equipment-health"
+          action="See status"
+        >
+          <Ring
+            percent={shareOf(
+              facility.activeEquipmentCount,
+              facility.equipmentCount
+            )}
+          />
+        </Metric>
+        <Metric
+          title="Active staff"
+          value={facility.activeStaffCount}
+          caption={`Of ${facility.totalStaff} staff`}
+          info="Share of this location’s staff records marked active."
+          href="/staffs"
+          action="Staff directory"
+        >
+          <Ring
+            percent={shareOf(facility.activeStaffCount, facility.totalStaff)}
+          />
+        </Metric>
+        <Metric
+          title="Active members"
+          value={facility.activeMemberCount}
+          caption={`Of ${facility.totalMembers} members`}
+          info="Share of members at this location with at least one active subscription."
+          href="/members"
+          action="Member directory"
+        >
+          <Ring
+            percent={shareOf(facility.activeMemberCount, facility.totalMembers)}
+          />
+        </Metric>
+      </SummaryGrid>
+      <div className="facility-panels grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <RoomDirectory
+          rooms={facility.rooms.map((room) => ({
+            ...room,
+            href: getRoomHref(facility.slug, room.slug),
+          }))}
+        />
+        <div className="grid min-w-0 gap-4">
+          <EquipmentHealth counts={facility.statusCounts} />
+          <Facts
+            title="Location details"
+            items={[
+              ["Name", facility.name],
+              ["Address", facility.address],
+              ["Phone", facility.phone],
+              ["Created", facility.createdAtLabel],
+              ["Last updated", facility.updatedAtLabel],
+            ]}
+          >
+            <p className="text-[13px] wrap-anywhere text-muted-foreground">
+              {facility.description}
+            </p>
+          </Facts>
+        </div>
       </div>
     </PageShell>
   )
