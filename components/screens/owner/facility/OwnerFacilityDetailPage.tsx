@@ -8,6 +8,7 @@ import {
   getRoomHref,
   type RoomStatus,
 } from "@/app/(main)/facility/data"
+import { FacilityDirectoryLink } from "./FacilityDirectoryLink"
 import { MetricStrip } from "@/components/MetricStrip"
 import { PageShell } from "@/components/PageShell"
 import { StatusBadge } from "@/components/StatusBadge"
@@ -72,8 +73,7 @@ export async function OwnerFacilityDetailPage({
       eyebrow="Facility"
       title={facility.name}
       description={facility.description}
-      backHref="/facility"
-      backLabel="Back to facilities"
+      back={<FacilityDirectoryLink />}
       actions={
         canAddRoom ? (
           <Button asChild>
