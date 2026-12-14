@@ -2,6 +2,26 @@
 
 Jim Fort is a gym operations app for running a fitness business from one place. It keeps the owner, manager, PT, and member workflows in one system so the team can handle facilities, memberships, subscriptions, requests, schedules, payments, vouchers, feedback, and profiles without jumping between tools.
 
+## Websites
+
+Both Vercel projects use this repository and deploy from `main`.
+
+| Website | Vercel project | Root directory |
+| --- | --- | --- |
+| [Gym app](https://jim-fort-app.vercel.app/) | `jim-fort` | Repository root |
+| [Landing page](https://jim-fort.vercel.app/) | `jim-fort-marketing` | `landing-page` |
+
+Edit [the landing page](landing-page/public/index.html), its [styles](landing-page/public/style.css) and [tour](landing-page/public/tour.js) directly. The [sample workspace](landing-page/demo.tsx) imports app components and uses fictional data. Keep access to files outside the marketing root enabled in Vercel so it can build from the shared source.
+
+To preview the landing page locally, run these commands from the repository root after installing dependencies.
+
+```sh
+npm run build:landing
+python3 -m http.server 4173 --bind 127.0.0.1 --directory landing-page/public
+```
+
+Rebuild after changing the demo or the shared components. The build generates `demo.js` and `demo.css` in `landing-page/public`.
+
 ## What The App Does
 
 - Owners manage facilities, rooms, equipment, memberships, vouchers, staff, revenue, and feedback.

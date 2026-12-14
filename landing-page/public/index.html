@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27/%3E%3Cpath stroke=%27white%27 stroke-width=%273%27 d=%27M5 16H27M9 9V23M23 9V23%27/%3E%3C/svg%3E"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Jim Fort — Gym management for owners, staff and members</title>
+    <meta
+      name="description"
+      content="Explore Jim Fort, a workspace for gym memberships, revenue, facilities and personal training schedules."
+    />
+    <link
+      rel="preload"
+      href="manrope.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="tour.js"></script>
+  </head>
+  <body>
+    <main>
+      <div class="intro" id="home">
+        <header>
+          <a class="brand" href="#home"><i data-icon="dumbbell"></i>Jim Fort</a>
+          <nav id="links" aria-label="Main">
+            <a href="#demo">Product tour</a><a href="#features">Features</a
+            ><a href="#team">For teams</a><a href="#faq">FAQ</a>
+          </nav>
+          <a class="button small" href="https://jim-fort-app.vercel.app/"
+            >Sign in</a
+          >
+          <button
+            id="menu"
+            aria-label="Toggle navigation"
+            aria-expanded="false"
+            aria-controls="links"
+          >
+            <i data-icon="menu"></i>
+          </button>
+        </header>
+        <section class="hero">
+          <h1>Your whole gym,<br />in one workspace.</h1>
+          <p>
+            Manage memberships, revenue and training schedules with Jim Fort.
+          </p>
+          <div class="actions">
+            <a class="button" href="https://jim-fort-app.vercel.app/"
+              ><i data-icon="dumbbell"></i>Open Jim Fort</a
+            >
+            <button class="button glass" id="play">
+              <i data-icon="play"></i>Play demo
+            </button>
+          </div>
+        </section>
+        <section
+          class="preview"
+          id="demo"
+          aria-label="Interactive Jim Fort demo with sample data"
+        >
+          <div class="workspace">
+            <iframe
+              title="Jim Fort owner workspace with sample data"
+              src="demo.html"
+            ></iframe>
+          </div>
+          <div class="caption">
+            <button id="toggle" aria-label="Play demo">
+              <i data-icon="play"></i></button
+            ><span id="step" aria-live="polite"></span
+            ><span class="sample">Sample data</span>
+          </div>
+        </section>
+      </div>
+      <section id="features" class="wrap showcase">
+        <h2>Where revenue comes from.</h2>
+        <p>Compare monthly payments and see which plans your members choose.</p>
+        <div class="gallery pair">
+          <article>
+            <div class="sky">
+              <iframe
+                loading="lazy"
+                title="Five months of payments"
+                src="demo.html#revenue"
+              ></iframe>
+            </div>
+            <p>
+              <strong>Five months of payments.</strong> Compare the latest month
+              with your average and spot the peaks.
+            </p>
+          </article>
+          <article>
+            <div class="sky">
+              <iframe
+                loading="lazy"
+                title="Membership mix"
+                src="demo.html#mix"
+              ></iframe>
+            </div>
+            <p>
+              <strong>Membership mix.</strong> See how many members have each
+              plan and which one leads.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="wrap showcase">
+        <h2>Inside your gym.</h2>
+        <p>
+          Follow new sign-ups, room access and equipment status across your
+          locations.
+        </p>
+        <div class="gallery">
+          <article>
+            <div class="sky">
+              <iframe
+                loading="lazy"
+                title="New members"
+                src="demo.html#members"
+              ></iframe>
+            </div>
+            <p>
+              <strong>New members.</strong> Track how many people join each
+              month.
+            </p>
+          </article>
+          <article>
+            <div class="sky">
+              <iframe
+                loading="lazy"
+                title="Room access"
+                src="demo.html#rooms"
+              ></iframe>
+            </div>
+            <p>
+              <strong>Room access.</strong> See which rooms are included in the
+              most active memberships.
+            </p>
+          </article>
+          <article>
+            <div class="sky">
+              <iframe
+                loading="lazy"
+                title="Equipment status"
+                src="demo.html#equipment"
+              ></iframe>
+            </div>
+            <p>
+              <strong>Equipment status.</strong> Check how many machines are in
+              service and how many need attention.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="team" class="wrap split">
+        <div>
+          <h2>One gym.<br />Four ways in.</h2>
+          <p>Everyone gets a workspace built around their day.</p>
+        </div>
+        <div id="roles"></div>
+      </section>
+      <section id="faq" class="wrap split">
+        <h2>Questions, answered.</h2>
+        <div>
+          <details>
+            <summary>Who can use Jim Fort?</summary>
+            <p>
+              Gym owners, managers, personal trainers and members each have
+              their own view. Sign in with the account your gym provides.
+            </p>
+          </details>
+          <details>
+            <summary>Can I manage more than one facility?</summary>
+            <p>
+              Owners can manage multiple facilities, their rooms and equipment.
+              Managers handle the day-to-day work at their assigned facility.
+            </p>
+          </details>
+          <details>
+            <summary>Can members contact their trainer?</summary>
+            <p>
+              Yes. Members and personal trainers can message each other in Jim
+              Fort and check their session schedules.
+            </p>
+          </details>
+          <details>
+            <summary>Can I explore the app before signing in?</summary>
+            <p>
+              Yes. Use the <a href="#demo">interactive tour</a> to explore a
+              sample owner workspace. Sign in to see your gym’s records.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="closing">
+        <h2>Back to the gym.</h2>
+        <a class="button" href="https://jim-fort-app.vercel.app/"
+          >Open Jim Fort</a
+        >
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#home"><i data-icon="dumbbell"></i>Jim Fort</a
+      ><a href="#home">Back to top</a>
+    </footer>
+  </body>
+</html>

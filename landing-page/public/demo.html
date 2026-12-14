@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preload" href="urbanist.woff2" as="font" crossorigin />
+    <title>Jim Fort · Sample workspace</title>
+    <link rel="stylesheet" href="demo.css" />
+    <style>
+      @font-face {
+        font-family: Urbanist;
+        src: url(urbanist.woff2);
+        font-weight: 100 900;
+      }
+      html {
+        --font-sans: Urbanist, sans-serif;
+        font-family: var(--font-sans);
+        scrollbar-width: thin;
+      }
+      html.spot,
+      .spot body {
+        background: transparent;
+        overflow: hidden;
+      }
+      .spot body::before {
+        display: none;
+      }
+      .spot #root {
+        height: 100svh;
+        display: grid;
+        align-items: center;
+        padding: 0 7%;
+        --card: #101a2ec4;
+        --muted-foreground: #d2dbec;
+        --foreground: #fff;
+        --primary: #fff;
+        --primary-foreground: #121212;
+      }
+      .spot #root > [data-slot="card"] {
+        box-shadow: 0 16px 32px #08163340;
+        border: 1px solid #ffffff38;
+        backdrop-filter: blur(22px);
+      }
+      .spot #root {
+        --chart-2: #99bce6;
+        --chart-4: #cadbeb;
+        --chart-5: #6798ce;
+        --hatch: #ffffffa0;
+      }
+      .spot #root .recharts-wrapper svg text {
+        fill: #dae6fb !important;
+      }
+      @media (max-width: 365px) {
+        .spot #root {
+          padding: 0 4%;
+        }
+        .spot .size-32 {
+          width: 84px;
+          height: 84px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="demo.js"></script>
+  </body>
+</html>

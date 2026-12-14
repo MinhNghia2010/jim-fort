@@ -38,3 +38,8 @@ next-env.d.ts
 
 # skills 
 .agents
+
+# Generated landing page demo bundles
+/landing-page/public/demo.js
+/landing-page/public/demo.css
+.vercel/
